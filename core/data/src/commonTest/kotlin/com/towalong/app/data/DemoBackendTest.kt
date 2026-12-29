@@ -34,6 +34,15 @@ class DemoBackendTest {
     }
 
     @Test
+    fun jobsBelongToWhicheverAccountItFollows() = runTest {
+        backend.follow(com.towalong.app.model.Profile("uid-1", "Cara", "5065550123"))
+        backend.request(request, null)
+        assertEquals("uid-1", backend.observeMyJobs().value().single().customerId)
+        backend.follow(com.towalong.app.model.Profile("uid-2", "Bo", "5065550124"))
+        assertTrue(backend.observeMyJobs().value().isEmpty())
+    }
+
+    @Test
     fun onlyProvidersSeeNearbyJobs() = runTest {
         assertTrue(backend.observeNearbyJobs().value().isEmpty())
         becomeProvider()

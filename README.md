@@ -10,29 +10,12 @@ The account type is chosen at sign-up. A company can be listed and take jobs onc
 
 Open in Android Studio and run `androidApp`, or open `iosApp` in Xcode (needs a Mac).
 
-With no configuration the app runs in **demo mode**: in-memory data, any email and any 6-digit code,
-one seeded truck (Moncton → Fredericton) and one waiting job. Provider applications are approved
-instantly and nothing is saved.
+With no Firebase configuration the app runs in **demo mode**: any email and a 6-character password,
+in-memory data with one seeded truck and one waiting job, and nothing is saved.
 
-## Connect Supabase
-
-1. Create a project (PostGIS must not already be enabled in the `public` schema).
-2. Run `supabase/migrations/*.sql` in the SQL editor, or `supabase db push`.
-3. In Authentication → Email Templates → Magic Link, include `{{ .Token }}` so the email shows a code.
-4. Add to `local.properties` (not committed):
-
-   ```properties
-   towalong.supabaseUrl=https://YOUR-PROJECT.supabase.co
-   towalong.supabaseAnonKey=YOUR-ANON-KEY
-   ```
-
-   CI can use `TOWALONG_SUPABASE_URL` and `TOWALONG_SUPABASE_ANON_KEY`. Only ever use the anon key.
-
-Approve a provider after checking their documents (Storage → `provider-documents`):
-
-```sql
-update providers set status = 'APPROVED' where business_name = '...';
-```
+For real accounts, follow [docs/firebase-setup.md](docs/firebase-setup.md). Accounts, roles and company
+profiles are then stored in Firebase. **Trips and jobs are still in memory on each device**, so two phones
+don't see each other yet.
 
 ## Layout
 
@@ -43,10 +26,10 @@ feature/                 auth, request, jobs, drive, account
 core/model               Domain types and route matching (pure Kotlin)
 core/mvi                 MviViewModel and effect collection
 core/data                Repository interfaces and the demo backend
-core/supabase            Supabase implementation of those interfaces
+core/firebase            Firebase accounts and profiles
 core/designsystem        Tokens, theme and components (no Material); see docs/design-system.md
 build-logic/             Gradle convention plugins
-supabase/                Schema, access rules and their tests
+firebase/                Firestore security rules and their tests
 ```
 
 ### MVI
@@ -70,19 +53,19 @@ A feature may not depend on another feature (the build fails); connect them in `
 
 ```bash
 ./gradlew testAndroidHostTest        # unit tests and an end-to-end UI flow (no device needed)
-./supabase/tests/run.sh              # database rules; needs local Postgres with PostGIS
+cd firebase && npm ci && npm test    # security rules on the local emulator; needs Java 21 and Node
 ```
-
-The matching rules exist twice, in `RouteMatcher.kt` and `match_trips` (SQL). Change them together.
 
 ## Not built yet
 
+- Shared trips and jobs in Firebase, with rules so a job can only be accepted once.
+- Uploading company documents.
 - Maps, dropped pins and device location: places are picked from a list of towns, and routes follow a
   built-in highway list. "Added minutes" is an estimate, not real driving time.
 - Live truck tracking and push notifications.
 - Card payments (Stripe Connect). Trips only show the provider's asking price.
 - French. All text is English and lives in the code.
-- A review screen for applications; approval is the SQL above.
+- A review screen for applications; approval is a field edited in the Firebase console.
 
 Before launch: check New Brunswick towing, commercial vehicle and insurance requirements, and who is
 liable for damage in transit.

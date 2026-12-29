@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Field names match core/firebase Documents.kt; change them together.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isMe(uid) { return request.auth != null && request.auth.uid == uid; }
+    function text(value) { return value is string && value.size() > 0 && value.size() <= 100; }
+
+    // Name, phone and role. The role is chosen once.
+    match /users/{uid} {
+      allow get: if isMe(uid);
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'role'])
+        && request.resource.data.keys().hasAll(['name', 'phone', 'role'])
+        && text(request.resource.data.name)
+        && text(request.resource.data.phone)
+        && request.resource.data.role in ['CUSTOMER', 'TOWING_COMPANY'];
+      allow update: if isMe(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone'])
+        && text(request.resource.data.name)
+        && text(request.resource.data.phone);
+    }
+
+    // A towing company. Approval is set by an administrator in the console, never by the app.
+    match /companies/{uid} {
+      allow get: if isMe(uid);
+      allow create: if isMe(uid)
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'TOWING_COMPANY'
+        && request.resource.data.keys().hasOnly(
+          ['businessName', 'truckType', 'maxWeightKg', 'status', 'availableName', 'availableLat',
+           'availableLng', 'availableRadiusKm'])
+        && text(request.resource.data.businessName)
+        && request.resource.data.truckType in ['FLATBED', 'WHEEL_LIFT']
+        && request.resource.data.maxWeightKg is int
+        && request.resource.data.maxWeightKg > 0
+        && request.resource.data.status == 'PENDING';
+      // Only an approved company may change where it is taking jobs.
+      allow update: if isMe(uid)
+        && resource.data.status == 'APPROVED'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['availableName', 'availableLat', 'availableLng', 'availableRadiusKm']);
+    }
+  }
+}

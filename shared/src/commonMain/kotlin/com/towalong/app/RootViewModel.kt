@@ -13,14 +13,14 @@ import kotlinx.coroutines.flow.collectLatest
 sealed interface RootState {
     data object Loading : RootState
     data object SignedOut : RootState
-    /** Signed in, but a truck or customer could not phone them yet. */
-    data class NeedsContact(val userId: String) : RootState
+    /** Signed in, but the account has no role or contact details yet. */
+    data class NeedsProfile(val userId: String) : RootState
     /** A towing company and a customer get different apps. */
     data class Ready(val userId: String, val isCompany: Boolean) : RootState
     data class Unavailable(val error: AppError) : RootState
 }
 
-class RootViewModel(auth: AuthRepository, profiles: ProfileRepository) :
+class RootViewModel(private val auth: AuthRepository, profiles: ProfileRepository) :
     MviViewModel<Nothing, RootState, RootState, Nothing>(RootState.Loading) {
 
     init {
@@ -38,7 +38,7 @@ class RootViewModel(auth: AuthRepository, profiles: ProfileRepository) :
                                     if (outcome.value.isComplete) {
                                         RootState.Ready(session.userId, outcome.value.isCompany)
                                     } else {
-                                        RootState.NeedsContact(session.userId)
+                                        RootState.NeedsProfile(session.userId)
                                     }
                             },
                         )
@@ -46,6 +46,10 @@ class RootViewModel(auth: AuthRepository, profiles: ProfileRepository) :
                 }
             }
         }
+    }
+
+    fun signOut() {
+        launchOnce("signOut") { auth.signOut() }
     }
 
     override fun handle(intent: Nothing) = Unit
