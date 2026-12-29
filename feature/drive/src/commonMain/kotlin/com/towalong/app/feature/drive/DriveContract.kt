@@ -24,6 +24,7 @@ data class TripForm(
 
 data class DriveState(
     val loading: Boolean = true,
+    val acceptsDocuments: Boolean = true,
     /** Null until the account has applied. */
     val provider: ProviderDetails? = null,
     val application: Application = Application(),

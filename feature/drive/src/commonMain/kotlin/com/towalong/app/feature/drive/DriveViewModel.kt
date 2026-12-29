@@ -13,7 +13,9 @@ class DriveViewModel(
     private val profiles: ProfileRepository,
     private val trips: TripRepository,
     jobs: JobRepository,
-) : MviViewModel<DriveIntent, DriveMutation, DriveState, Nothing>(DriveState()) {
+) : MviViewModel<DriveIntent, DriveMutation, DriveState, Nothing>(
+    DriveState(acceptsDocuments = profiles.acceptsDocuments),
+) {
 
     init {
         launch {

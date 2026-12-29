@@ -1,0 +1,82 @@
+# Firebase setup
+
+You do this once. Until the two config files are added, the app runs in demo mode.
+
+## 1. Create the project
+
+In the [Firebase console](https://console.firebase.google.com):
+
+1. **Add project**.
+2. **Build → Authentication → Sign-in method**: enable **Email/Password**.
+3. **Build → Firestore Database → Create database**, in production mode. Pick a Canadian region
+   (`northamerica-northeast1`); it cannot be changed later.
+
+## 2. Publish the security rules
+
+Either paste `firebase/firestore.rules` into **Firestore → Rules** and press **Publish**, or:
+
+```bash
+npx firebase-tools deploy --only firestore:rules --project YOUR_PROJECT_ID
+```
+
+Until this is done the app can sign in but shows "Your account can't do that yet".
+
+## 3. Android
+
+1. **Project settings → Your apps → Add app → Android**, package name `com.towalong.app`.
+2. Download `google-services.json` into `androidApp/`.
+3. Build and run.
+
+## 4. iOS
+
+1. **Add app → iOS**, bundle ID: the `PRODUCT_BUNDLE_IDENTIFIER` shown in Xcode under
+   **Signing & Capabilities** (it is set in `iosApp/Configuration/Config.xcconfig`).
+2. Download `GoogleService-Info.plist` into `iosApp/iosApp/`. Xcode picks it up from the folder.
+3. Open `iosApp` in Xcode and wait for the Swift packages to resolve (the first time takes a few minutes).
+
+`iosApp/KotlinMultiplatformLinkedPackage` links the Firebase Apple SDK. It is generated; if Xcode says the
+Swift package linkage is out of date, regenerate it on the Mac and build again:
+
+```bash
+XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
+```
+
+## 5. Analytics and Crashlytics
+
+Enable **Google Analytics** on the project (offered when you create it) and open **Crashlytics** once in the
+console. Both then work with no more setup.
+
+- Events: `sign_up`, `login`, `account_set_up` (with the role) and `company_applied`. The only identifier
+  sent is the Firebase user id: no names, emails, phone numbers or places.
+- Android uploads its symbol mappings in the build; iOS uploads dSYMs from the "Upload Crashlytics
+  symbols" build phase. A Kotlin crash on iOS may show a less helpful stack than a Swift one.
+- Crashlytics shows a new app only after a first crash arrives from a run without the debugger attached.
+
+## 6. Push notifications
+
+The app asks permission after sign-in and saves the phone's token under `users/{uid}/devices`. **Nothing
+sends notifications yet**: that needs jobs in Firestore and a server function. To try delivery, use
+**Messaging → New campaign → Send test message** with a token copied from Firestore.
+
+- Android needs nothing more. Test on a device or an emulator with Google Play.
+- iOS needs a paid Apple Developer account and a real iPhone:
+  1. In Xcode, **Signing & Capabilities → + Capability → Push Notifications**.
+  2. In the Apple developer site, create an **APNs key** (`.p8`).
+  3. Upload it in **Firebase → Project settings → Cloud Messaging**.
+
+  The capability is not committed because it stops the app being signed with a free Apple account.
+
+## Approving a towing company
+
+A new company is `PENDING`. After checking it, open **Firestore → companies → (its document)** and change
+`status` to `APPROVED` (or `REJECTED`). The app updates on its own. Only you can do this: the rules stop
+the app from changing `status`.
+
+## What is stored
+
+| Where | Fields |
+|---|---|
+| Authentication | email, password (hashed by Firebase) |
+| `users/{uid}` | `name`, `phone`, `role` (`CUSTOMER` or `TOWING_COMPANY`, chosen once) |
+| `companies/{uid}` | business name, truck, `status`, where it is taking jobs |
+| `users/{uid}/devices/{token}` | `ANDROID` or `IOS`; removed on sign-out |

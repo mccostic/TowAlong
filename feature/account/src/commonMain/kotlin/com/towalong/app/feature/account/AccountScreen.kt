@@ -18,43 +18,46 @@ import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.model.Role
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AccountScreen(
-    isCompany: Boolean = false,
-    companySignUp: Boolean = false,
-    /** Given only at sign-up, where the account type is chosen. */
-    onCompanySignUp: ((Boolean) -> Unit)? = null,
-    onRegisterCompany: (() -> Unit)? = null,
+    /** False the first time, when the account type is chosen. */
+    isSetUp: Boolean = true,
     onOpenGallery: (() -> Unit)? = null,
     viewModel: AccountViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AccountContent(state, isCompany, companySignUp, onCompanySignUp, onRegisterCompany, onOpenGallery, viewModel::onIntent)
+    AccountContent(state, isSetUp, onOpenGallery, viewModel::onIntent)
 }
 
 @Composable
 internal fun AccountContent(
     state: AccountState,
-    isCompany: Boolean,
-    companySignUp: Boolean,
-    onCompanySignUp: ((Boolean) -> Unit)?,
-    onRegisterCompany: (() -> Unit)?,
+    isSetUp: Boolean,
     onOpenGallery: (() -> Unit)?,
     onIntent: (AccountIntent) -> Unit,
 ) {
-    TowAlongScaffold(topBar = { TowAlongTopBar("Your details") }) {
+    val isCompany = state.role == Role.TOWING_COMPANY
+    TowAlongScaffold(topBar = { TowAlongTopBar(if (isSetUp) "Your details" else "Set up your account") }) {
         TowAlongScreen {
-            if (onCompanySignUp != null) {
+            if (isSetUp) {
+                TowAlongBadge(if (isCompany) "Towing company" else "Customer", tone = Tone.Info)
+            } else {
+                TowAlongText("How will you use TowAlong? This can't be changed later.", role = TextRole.Subtitle)
                 TowAlongSegmentedControl(
-                    listOf(false, true), companySignUp, { if (it) "Towing company" else "I need tows" }, onCompanySignUp,
+                    Role.entries, state.role,
+                    { if (it == Role.TOWING_COMPANY) "Towing company" else "I need tows" },
+                    { onIntent(AccountIntent.RoleChanged(it)) },
                 )
             }
             TowAlongText(
-                if (isCompany || companySignUp) {
+                if (isCompany) {
                     "Your phone number is shared with a customer only once you accept their job."
                 } else {
                     "Your phone number is shared only once a truck accepts a job, and only with that truck."
@@ -66,16 +69,13 @@ internal fun AccountContent(
                 state.phone, { onIntent(AccountIntent.PhoneChanged(it)) }, "Phone",
                 leadingIcon = TowAlongIcons.Phone, keyboardType = KeyboardType.Phone,
             )
-            TowAlongButton("Save", { onIntent(AccountIntent.Save) }, Modifier.fillMaxWidth(), loading = state.busy, enabled = state.canSave)
+            TowAlongButton(
+                if (isSetUp) "Save" else "Continue", { onIntent(AccountIntent.Save) }, Modifier.fillMaxWidth(),
+                loading = state.busy, enabled = state.canSave,
+            )
             if (state.saved) TowAlongAlert("Your details are saved.", tone = Tone.Success)
             AppErrorAlert(state.error)
             TowAlongDivider()
-            if (onRegisterCompany != null) {
-                TowAlongListItem(
-                    "Register a towing company", supporting = "Switches this account to the company app",
-                    onClick = onRegisterCompany,
-                )
-            }
             if (onOpenGallery != null) {
                 TowAlongListItem("Design system", supporting = "Every component, for development", onClick = onOpenGallery)
             }

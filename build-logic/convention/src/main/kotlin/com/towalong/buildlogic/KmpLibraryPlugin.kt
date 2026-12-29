@@ -27,7 +27,7 @@ class KmpLibraryPlugin : Plugin<Project> {
                     }
                 }
                 minSdk = version("android-minSdk").toInt()
-                compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
+                compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
                 withHostTest { isIncludeAndroidResources = true }
             }
 
