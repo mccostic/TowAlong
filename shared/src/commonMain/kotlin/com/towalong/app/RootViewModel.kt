@@ -15,7 +15,8 @@ sealed interface RootState {
     data object SignedOut : RootState
     /** Signed in, but a truck or customer could not phone them yet. */
     data class NeedsContact(val userId: String) : RootState
-    data class Ready(val userId: String) : RootState
+    /** A towing company and a customer get different apps. */
+    data class Ready(val userId: String, val isCompany: Boolean) : RootState
     data class Unavailable(val error: AppError) : RootState
 }
 
@@ -35,7 +36,7 @@ class RootViewModel(auth: AuthRepository, profiles: ProfileRepository) :
                                 is Outcome.Failure -> RootState.Unavailable(outcome.error)
                                 is Outcome.Success ->
                                     if (outcome.value.isComplete) {
-                                        RootState.Ready(session.userId)
+                                        RootState.Ready(session.userId, outcome.value.isCompany)
                                     } else {
                                         RootState.NeedsContact(session.userId)
                                     }

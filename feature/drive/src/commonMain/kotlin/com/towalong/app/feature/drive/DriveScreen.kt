@@ -44,14 +44,14 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun DriveScreen(onOpenJob: (String) -> Unit, viewModel: DriveViewModel = koinViewModel()) {
+fun DriveScreen(onOpenJob: (String) -> Unit, onBack: (() -> Unit)? = null, viewModel: DriveViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DriveContent(state, onOpenJob, viewModel::onIntent)
+    DriveContent(state, onOpenJob, onBack, viewModel::onIntent)
 }
 
 @Composable
-internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onIntent: (DriveIntent) -> Unit) {
-    TowAlongScaffold(topBar = { TowAlongTopBar("Offer towing") }) {
+internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack: (() -> Unit)?, onIntent: (DriveIntent) -> Unit) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(if (state.provider == null) "Register your company" else "Your truck", onBack = onBack) }) {
         TowAlongScreen {
             AppErrorAlert(state.error)
             if (state.loading) {

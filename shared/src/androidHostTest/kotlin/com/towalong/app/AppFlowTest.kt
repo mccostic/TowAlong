@@ -63,8 +63,11 @@ class AppFlowTest {
         await("Looking for a truck")
         compose.onNodeWithText("Salisbury → Fredericton").assertExists()
 
-        // The same account offers towing and lists itself as heading home.
-        compose.onNodeWithText("Drive").performClick()
+        // A customer has no company screens until they register one.
+        compose.onNodeWithText("Drive").assertDoesNotExist()
+        compose.onNodeWithText("Account").performClick()
+        await("Register a towing company")
+        tap("Register a towing company")
         await("Business name")
         type("Business name", "Cara's Towing")
         tap("Apply")
@@ -73,6 +76,7 @@ class AppFlowTest {
         chooseTown("Heading to", "Fredericton")
         tap("List me")
         await("You're listed: Moncton → Fredericton")
+        compose.onNodeWithText("Request").assertDoesNotExist()
         tap("Stop listing")
         await("Heading to")
     }
