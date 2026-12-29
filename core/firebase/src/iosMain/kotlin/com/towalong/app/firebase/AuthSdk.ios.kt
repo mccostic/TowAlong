@@ -12,13 +12,13 @@ import kotlinx.coroutines.withContext
 import platform.Foundation.NSError
 import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
-import swiftPMImport.com.towalong.firebase.FIRAuth
-import swiftPMImport.com.towalong.firebase.FIRAuthCredential
-import swiftPMImport.com.towalong.firebase.FIRGoogleAuthProvider
-import swiftPMImport.com.towalong.firebase.FIRPhoneAuthProvider
-import swiftPMImport.com.towalong.firebase.GIDConfiguration
-import swiftPMImport.com.towalong.firebase.GIDSignIn
-import swiftPMImport.com.towalong.firebase.GIDSignInResult
+import swiftPMImport.com.towalong.core.firebase.FIRAuth
+import swiftPMImport.com.towalong.core.firebase.FIRAuthCredential
+import swiftPMImport.com.towalong.core.firebase.FIRGoogleAuthProvider
+import swiftPMImport.com.towalong.core.firebase.FIRPhoneAuthProvider
+import swiftPMImport.com.towalong.core.firebase.GIDConfiguration
+import swiftPMImport.com.towalong.core.firebase.GIDSignIn
+import swiftPMImport.com.towalong.core.firebase.GIDSignInResult
 
 internal actual fun authSdk(): AuthSdk = object : AuthSdk {
     private val auth = FIRAuth.auth()
