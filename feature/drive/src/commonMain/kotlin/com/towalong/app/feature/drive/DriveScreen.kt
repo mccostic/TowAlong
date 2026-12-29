@@ -6,6 +6,7 @@ import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongLoading
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,8 +68,16 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
     val provider = state.provider
     val applying = provider == null || provider.mustApply
     TowAlongScaffold(topBar = { TowAlongTopBar(if (applying) "Register your company" else "Your truck", onBack = onBack) }) {
-        TowAlongScreen {
-            AppErrorAlert(state.error)
+        // Which form is showing, if any, decides the button at the bottom.
+        val actions: (@Composable ColumnScope.() -> Unit)? = when {
+            state.loading -> null
+            applying -> { { SubmitApplication(state, onIntent) } }
+            provider.status == ProviderStatus.APPROVED && state.trips?.isEmpty() == true -> { { ListTrip(state, onIntent) } }
+            else -> null
+        }
+        TowAlongScreen(actions = actions) {
+            // Beside the button when there is one, otherwise at the top.
+            if (actions == null) AppErrorAlert(state.error)
             if (state.loading) {
                 DriveSkeleton()
                 return@TowAlongScreen
@@ -95,6 +104,24 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
             }
         }
     }
+}
+
+@Composable
+private fun SubmitApplication(state: DriveState, onIntent: (DriveIntent) -> Unit) {
+    AppErrorAlert(state.error)
+    TowAlongButton(
+        "Submit for approval", { onIntent(DriveIntent.Apply) }, Modifier.fillMaxWidth(),
+        size = ButtonSize.Large, loading = state.busy, enabled = state.application.isComplete,
+    )
+}
+
+@Composable
+private fun ListTrip(state: DriveState, onIntent: (DriveIntent) -> Unit) {
+    AppErrorAlert(state.error)
+    TowAlongButton(
+        "List me", { onIntent(DriveIntent.PostTrip) }, Modifier.fillMaxWidth(),
+        size = ButtonSize.Large, loading = state.busy, enabled = state.tripForm.isComplete,
+    )
 }
 
 /** The company's header, then the first section of the dashboard. */
@@ -135,10 +162,6 @@ private fun ApplicationForm(state: DriveState, onIntent: (DriveIntent) -> Unit) 
     DocumentKind.entries.forEach { kind ->
         DocumentRow(kind, form.documents[kind]) { onIntent(DriveIntent.Attach(kind, it)) }
     }
-    TowAlongButton(
-        "Submit for approval", { onIntent(DriveIntent.Apply) }, Modifier.fillMaxWidth(),
-        loading = state.busy, enabled = form.isComplete,
-    )
 }
 
 /** One required document. Photos are in the photo library and PDFs in files, so it asks which to open. */
@@ -225,10 +248,6 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
         TowAlongTextField(
             form.price, { edit(form.copy(price = it)) }, "Asking price in CAD (optional)",
             keyboardType = KeyboardType.Number, digitsOnly = true,
-        )
-        TowAlongButton(
-            "List me", { onIntent(DriveIntent.PostTrip) }, Modifier.fillMaxWidth(),
-            loading = state.busy, enabled = form.isComplete,
         )
     }
 }

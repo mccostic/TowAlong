@@ -2,6 +2,7 @@ package com.towalong.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -36,6 +37,8 @@ class AppFlowTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    /** A form's button is pinned under the scrolling content, so there is nothing to scroll to. */
+    private fun press(text: String) = compose.onNodeWithText(text).assertIsDisplayed().performClick()
     private fun type(label: String, value: String) =
         compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextInput(value)
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
@@ -66,13 +69,13 @@ class AppFlowTest {
 
         await("Demo mode")
         type("Phone number", "506 555 0123")
-        tap("Text me a code")
+        press("Text me a code")
         await("Enter the code")
         type("Code", "123456")
 
         await("Set up your account")
         type("Name", "Cara")
-        tap("Continue")
+        press("Continue")
 
         await("Request a tow")
         tap("Choose pick-up")
@@ -85,7 +88,7 @@ class AppFlowTest {
         compose.onNodeWithText("Civic").performClick()
         compose.waitForIdle()
         type("What's wrong", "Dead battery")
-        tap("Find trucks heading that way")
+        press("Find trucks heading that way")
 
         await("Hub City Towing")
         tap("Book this truck")

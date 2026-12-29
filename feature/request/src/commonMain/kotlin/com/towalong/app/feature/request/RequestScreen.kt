@@ -59,7 +59,16 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
     val passed = form.scheduledFor?.let { it <= now } == true
 
     TowAlongScaffold(topBar = { TowAlongTopBar("Request a tow") }) {
-        TowAlongScreen {
+        TowAlongScreen(
+            actions = {
+                AppErrorAlert(state.error)
+                TowAlongButton(
+                    "Find trucks heading that way", { onIntent(RequestIntent.Search) }, Modifier.fillMaxWidth(),
+                    size = ButtonSize.Large, loading = state.busy && !state.searching,
+                    enabled = form.isComplete && !passed && !state.busy,
+                )
+            },
+        ) {
             val headingOut = state.headingOut
             if (headingOut == null) {
                 TowAlongLoading {
@@ -105,11 +114,6 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
                 "When", form.scheduledFor, { edit(form.copy(scheduledFor = it)) }, now, emptyText = "As soon as possible",
             )
             TowAlongTextField(form.note, { edit(form.copy(note = it)) }, "Note for the driver (optional)", singleLine = false, minLines = 2)
-            TowAlongButton(
-                "Find trucks heading that way", { onIntent(RequestIntent.Search) }, Modifier.fillMaxWidth(),
-                size = ButtonSize.Large, loading = state.busy && !state.searching, enabled = form.isComplete && !passed && !state.busy,
-            )
-            AppErrorAlert(state.error)
             if (state.searching) TowAlongLoading { repeat(2) { MatchCardSkeleton() } }
             state.matches?.let { matches ->
                 if (matches.isEmpty()) TowAlongAlert("No truck heading that way right now. Send your request to trucks near the pick-up.")
