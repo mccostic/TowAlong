@@ -1,6 +1,6 @@
 package com.towalong.app.model
 
-/** NONE until someone taps "Offer towing"; only APPROVED providers can post trips or take jobs. */
+/** NONE until a towing company is registered; only APPROVED ones can be listed or take jobs. */
 enum class ProviderStatus { NONE, PENDING, APPROVED, REJECTED }
 
 data class ProviderDetails(
@@ -15,7 +15,7 @@ data class ProviderDetails(
 
 enum class DocumentKind { DRIVER_LICENCE, VEHICLE_REGISTRATION, INSURANCE }
 
-/** Every account is a customer; [provider] is filled in once they offer towing. */
+/** An account is a customer until it registers a towing company, which fills in [provider]. */
 data class Profile(
     val userId: String,
     val name: String,
@@ -23,5 +23,6 @@ data class Profile(
     val provider: ProviderDetails? = null,
 ) {
     val providerStatus: ProviderStatus get() = provider?.status ?: ProviderStatus.NONE
+    val isCompany: Boolean get() = provider != null
     val isComplete: Boolean get() = name.isNotBlank() && phone.isNotBlank()
 }

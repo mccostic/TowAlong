@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,11 +38,20 @@ fun App() {
 @Composable
 private fun Root(viewModel: RootViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Picked at sign-up; takes a new company straight to registration.
+    var companySignUp by rememberSaveable { mutableStateOf(false) }
     when (val current = state) {
         RootState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { TowAlongSpinner() }
-        RootState.SignedOut -> FreshViewModels("signed-out") { AuthScreen(demoMode) }
-        is RootState.NeedsContact -> FreshViewModels("contact-${current.userId}") { AccountScreen() }
-        is RootState.Ready -> FreshViewModels("home-${current.userId}") { MainScaffold() }
+        RootState.SignedOut -> FreshViewModels("signed-out") {
+            companySignUp = false
+            AuthScreen(demoMode)
+        }
+        is RootState.NeedsContact -> FreshViewModels("contact-${current.userId}") {
+            AccountScreen(companySignUp = companySignUp, onCompanySignUp = { companySignUp = it })
+        }
+        is RootState.Ready -> FreshViewModels("home-${current.userId}-${current.isCompany}") {
+            MainScaffold(current.isCompany, startRegistration = companySignUp)
+        }
         is RootState.Unavailable -> TowAlongScreen { AppErrorAlert(current.error) }
     }
 }
