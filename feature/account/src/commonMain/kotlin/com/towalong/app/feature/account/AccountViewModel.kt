@@ -1,0 +1,53 @@
+package com.towalong.app.feature.account
+
+import com.towalong.app.data.AuthRepository
+import com.towalong.app.data.ProfileRepository
+import com.towalong.app.model.Outcome
+import com.towalong.app.model.fold
+import com.towalong.app.mvi.MviViewModel
+import kotlinx.coroutines.flow.first
+
+class AccountViewModel(private val auth: AuthRepository, private val profiles: ProfileRepository) :
+    MviViewModel<AccountIntent, AccountMutation, AccountState, Nothing>(AccountState()) {
+
+    init {
+        launch {
+            val profile = (profiles.observeProfile().first() as? Outcome.Success)?.value ?: return@launch
+            mutate(AccountMutation.Loaded(profile.name, profile.phone))
+        }
+    }
+
+    override fun handle(intent: AccountIntent) {
+        when (intent) {
+            is AccountIntent.NameChanged -> mutate(AccountMutation.Name(intent.value))
+            is AccountIntent.PhoneChanged -> mutate(AccountMutation.Phone(intent.value))
+            AccountIntent.Save -> save()
+            AccountIntent.SignOut -> launchOnce("signOut") { auth.signOut() }
+        }
+    }
+
+    private fun save() {
+        val current = state.value
+        if (!current.canSave) return
+        launchOnce("save") {
+            mutate(AccountMutation.Working)
+            mutate(
+                profiles.saveContact(current.name, current.phone)
+                    .fold({ AccountMutation.Saved }, AccountMutation::Failed),
+            )
+        }
+    }
+
+    override fun reduce(state: AccountState, mutation: AccountMutation): AccountState = when (mutation) {
+        // A slow load must not overwrite what the user has started typing.
+        is AccountMutation.Loaded -> state.copy(
+            name = state.name.ifEmpty { mutation.name },
+            phone = state.phone.ifEmpty { mutation.phone },
+        )
+        is AccountMutation.Name -> state.copy(name = mutation.value, saved = false, error = null)
+        is AccountMutation.Phone -> state.copy(phone = mutation.value, saved = false, error = null)
+        AccountMutation.Working -> state.copy(busy = true, error = null)
+        AccountMutation.Saved -> state.copy(busy = false, saved = true)
+        is AccountMutation.Failed -> state.copy(busy = false, error = mutation.error)
+    }
+}
