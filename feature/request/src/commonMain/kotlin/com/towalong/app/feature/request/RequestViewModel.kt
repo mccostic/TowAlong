@@ -19,6 +19,14 @@ class RequestViewModel(
     private val clock: Clock,
 ) : MviViewModel<RequestIntent, RequestMutation, RequestState, RequestEffect>(RequestState()) {
 
+    init {
+        launch {
+            trips.observeHeadingOut().collect {
+                mutate(it.fold(RequestMutation::HeadingOutLoaded, RequestMutation::Failed))
+            }
+        }
+    }
+
     override fun handle(intent: RequestIntent) {
         when (intent) {
             is RequestIntent.Edit -> mutate(RequestMutation.Edited(intent.form))
@@ -77,10 +85,11 @@ class RequestViewModel(
     }
 
     override fun reduce(state: RequestState, mutation: RequestMutation): RequestState = when (mutation) {
-        is RequestMutation.Edited -> RequestState(form = mutation.form)
+        is RequestMutation.Edited -> RequestState(headingOut = state.headingOut, form = mutation.form)
+        is RequestMutation.HeadingOutLoaded -> state.copy(headingOut = mutation.trips)
         RequestMutation.Working -> state.copy(busy = true, error = null)
         is RequestMutation.Found -> state.copy(busy = false, matches = mutation.matches)
-        RequestMutation.Sent -> RequestState()
+        RequestMutation.Sent -> RequestState(headingOut = state.headingOut)
         is RequestMutation.Failed -> state.copy(busy = false, error = mutation.error)
     }
 }

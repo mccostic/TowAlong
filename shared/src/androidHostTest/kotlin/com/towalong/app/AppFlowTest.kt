@@ -2,6 +2,7 @@ package com.towalong.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -28,8 +29,14 @@ class AppFlowTest {
         compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextInput(value)
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
 
+    private fun chooseTown(field: String, town: String) {
+        tap(field)
+        compose.onNode(hasSetTextAction() and hasText("Search")).performTextInput(town)
+        compose.onNode(hasText(town) and hasClickAction() and !hasSetTextAction()).performClick()
+    }
+
     @Test
-    fun aCustomerSignsInFindsATruckAndBooksIt() {
+    fun bookATruckThenListOneOfYourOwn() {
         compose.setContent { App() }
 
         await("Email me a code")
@@ -45,10 +52,8 @@ class AppFlowTest {
         tap("Save")
 
         await("Request a tow")
-        tap("Pick-up: choose a town")
-        compose.onNodeWithText("Salisbury").performScrollTo().performClick()
-        tap("Drop-off: choose a town")
-        compose.onNodeWithText("Fredericton").performScrollTo().performClick()
+        chooseTown("Pick-up", "Salisbury")
+        chooseTown("Drop-off", "Fredericton")
         type("Make, model and what's wrong", "Grey sedan, dead battery")
         tap("Find trucks heading that way")
 
@@ -57,5 +62,18 @@ class AppFlowTest {
 
         await("Looking for a truck")
         compose.onNodeWithText("Salisbury → Fredericton").assertExists()
+
+        // The same account offers towing and lists itself as heading home.
+        compose.onNodeWithText("Drive").performClick()
+        await("Business name")
+        type("Business name", "Cara's Towing")
+        tap("Apply")
+        await("Heading somewhere?")
+        chooseTown("Leaving from", "Moncton")
+        chooseTown("Heading to", "Fredericton")
+        tap("List me")
+        await("You're listed: Moncton → Fredericton")
+        tap("Stop listing")
+        await("Heading to")
     }
 }

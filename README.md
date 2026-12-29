@@ -1,7 +1,7 @@
 # TowAlong
 
-A towing marketplace for Android and iOS, starting in New Brunswick. A truck driving home empty posts
-its return trip; drivers along the way book it. Anyone can also send a request to trucks nearby.
+A towing marketplace for Android and iOS, starting in New Brunswick. A truck about to drive home empty sets
+where it is heading and is listed; drivers along the way book it. Anyone can also send a request to trucks nearby.
 
 One app: every account is a customer, and the **Drive** tab unlocks provider mode after approval.
 
@@ -43,7 +43,7 @@ core/model               Domain types and route matching (pure Kotlin)
 core/mvi                 MviViewModel and effect collection
 core/data                Repository interfaces and the demo backend
 core/supabase            Supabase implementation of those interfaces
-core/designsystem        Theme and components
+core/designsystem        Tokens, theme and components (no Material); see docs/design-system.md
 build-logic/             Gradle convention plugins
 supabase/                Schema, access rules and their tests
 ```

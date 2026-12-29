@@ -3,20 +3,16 @@ package com.towalong.app.feature.drive
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.TripRepository
-import com.towalong.app.designsystem.timeOn
-import com.towalong.app.model.AppError
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.TripDraft
 import com.towalong.app.model.Truck
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
-import kotlin.time.Clock
 
 class DriveViewModel(
     private val profiles: ProfileRepository,
     private val trips: TripRepository,
     jobs: JobRepository,
-    private val clock: Clock,
 ) : MviViewModel<DriveIntent, DriveMutation, DriveState, Nothing>(DriveState()) {
 
     init {
@@ -54,13 +50,8 @@ class DriveViewModel(
     private fun postTrip() {
         val form = state.value.tripForm
         if (!form.isComplete) return
-        val departure = timeOn(clock.now(), form.daysAhead, form.hour)
-        if (departure <= clock.now()) {
-            mutate(DriveMutation.Failed(AppError.Invalid("Pick a departure later than now")))
-            return
-        }
         act(onSuccess = DriveMutation.TripPosted) {
-            trips.post(TripDraft(form.origin!!, form.destination!!, departure, form.maxDetourKm, form.price.toIntOrNull()))
+            trips.post(TripDraft(form.origin!!, form.destination!!, form.price.toIntOrNull()))
         }
     }
 

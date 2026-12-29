@@ -1,25 +1,37 @@
 package com.towalong.app.feature.drive
 
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.towalong.app.designsystem.Choices
-import com.towalong.app.designsystem.ErrorText
-import com.towalong.app.designsystem.Field
-import com.towalong.app.designsystem.Heading
-import com.towalong.app.designsystem.Hint
-import com.towalong.app.designsystem.JobCard
-import com.towalong.app.designsystem.PrimaryButton
-import com.towalong.app.designsystem.Screen
-import com.towalong.app.designsystem.SecondaryButton
-import com.towalong.app.designsystem.SectionCard
-import com.towalong.app.designsystem.Title
-import com.towalong.app.designsystem.Toggle
-import com.towalong.app.designsystem.TownPicker
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongAlert
+import com.towalong.app.designsystem.components.TowAlongAvatar
+import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongCard
+import com.towalong.app.designsystem.components.TowAlongChoiceGroup
+import com.towalong.app.designsystem.components.TowAlongDivider
+import com.towalong.app.designsystem.components.TowAlongIcons
+import com.towalong.app.designsystem.components.TowAlongListItem
+import com.towalong.app.designsystem.components.TowAlongScaffold
+import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSkeleton
+import com.towalong.app.designsystem.components.TowAlongSwitch
+import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.components.TowAlongTextField
+import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
+import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.patterns.JobCard
+import com.towalong.app.designsystem.patterns.TownSelect
+import com.towalong.app.designsystem.styles.ButtonSize
+import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.designsystem.styles.CardVariant
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
@@ -39,19 +51,30 @@ fun DriveScreen(onOpenJob: (String) -> Unit, viewModel: DriveViewModel = koinVie
 
 @Composable
 internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onIntent: (DriveIntent) -> Unit) {
-    Screen {
-        Title("Offer towing")
-        ErrorText(state.error)
-        if (state.loading) return@Screen Hint("Loading…")
-        val provider = state.provider ?: return@Screen ApplicationForm(state, onIntent)
-        Heading(provider.businessName)
-        Hint("${provider.truck.type.label}, up to ${provider.truck.maxWeightKg} kg")
-        when (provider.status) {
-            ProviderStatus.APPROVED -> Dashboard(state, provider, onOpenJob, onIntent)
-            ProviderStatus.REJECTED -> Hint("Your application was not approved. Contact support.")
-            else -> {
-                Hint("We're reviewing your application. Upload your documents to speed it up.")
-                Documents(provider, onIntent)
+    TowAlongScaffold(topBar = { TowAlongTopBar("Offer towing") }) {
+        TowAlongScreen {
+            AppErrorAlert(state.error)
+            if (state.loading) {
+                TowAlongSkeleton(height = 160.dp)
+                return@TowAlongScreen
+            }
+            val provider = state.provider
+            if (provider == null) {
+                ApplicationForm(state, onIntent)
+                return@TowAlongScreen
+            }
+            TowAlongListItem(
+                provider.businessName,
+                supporting = "${provider.truck.type.label}, up to ${provider.truck.maxWeightKg} kg",
+                leading = { TowAlongAvatar(provider.businessName) },
+            )
+            when (provider.status) {
+                ProviderStatus.APPROVED -> Dashboard(state, provider, onOpenJob, onIntent)
+                ProviderStatus.REJECTED -> TowAlongAlert("Your application was not approved. Contact support.", tone = Tone.Danger)
+                else -> {
+                    TowAlongAlert("We're reviewing your application. Upload your documents to speed it up.", tone = Tone.Warning)
+                    Documents(provider, onIntent)
+                }
             }
         }
     }
@@ -62,12 +85,16 @@ private fun ApplicationForm(state: DriveState, onIntent: (DriveIntent) -> Unit) 
     val form = state.application
     fun edit(changed: Application) = onIntent(DriveIntent.EditApplication(changed))
 
-    Hint("Fill empty return trips and take jobs near you. We check every provider before they go live.")
-    Field(form.businessName, { edit(form.copy(businessName = it)) }, "Business name")
-    Choices(TruckType.entries, form.truckType, { it.label }) { edit(form.copy(truckType = it)) }
-    Heading("Heaviest vehicle you can carry")
-    Choices(listOf(2000, 3500, 5000, 8000), form.maxWeightKg, { "$it kg" }) { edit(form.copy(maxWeightKg = it)) }
-    PrimaryButton("Apply", { onIntent(DriveIntent.Apply) }, busy = state.busy, enabled = form.businessName.isNotBlank())
+    TowAlongText("Fill your empty drive back and take jobs near you. We check every provider before they go live.", muted = true)
+    TowAlongTextField(form.businessName, { edit(form.copy(businessName = it)) }, "Business name")
+    TowAlongText("Truck", role = TextRole.Subtitle)
+    TowAlongChoiceGroup(TruckType.entries, form.truckType, { it.label }, { edit(form.copy(truckType = it)) })
+    TowAlongText("Heaviest vehicle you can carry", role = TextRole.Subtitle)
+    TowAlongChoiceGroup(listOf(2000, 3500, 5000, 8000), form.maxWeightKg, { "$it kg" }, { edit(form.copy(maxWeightKg = it)) })
+    TowAlongButton(
+        "Apply", { onIntent(DriveIntent.Apply) }, Modifier.fillMaxWidth(),
+        loading = state.busy, enabled = form.businessName.isNotBlank(),
+    )
 }
 
 @Composable
@@ -82,7 +109,11 @@ private fun Documents(provider: ProviderDetails, onIntent: (DriveIntent) -> Unit
             DocumentKind.VEHICLE_REGISTRATION -> "vehicle registration"
             DocumentKind.INSURANCE -> "insurance"
         }
-        SecondaryButton(if (kind in provider.documents) "Replace $name ✓" else "Upload $name", { picker.launch() })
+        val uploaded = kind in provider.documents
+        TowAlongButton(
+            if (uploaded) "Replace $name" else "Upload $name", { picker.launch() }, Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline, icon = if (uploaded) TowAlongIcons.Check else TowAlongIcons.Upload,
+        )
     }
 }
 
@@ -91,42 +122,54 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
     val at = provider.availableAt
     val radius = provider.availableRadiusKm
 
-    Heading("Nearby now")
-    Toggle("Take jobs near me", at != null) { on ->
+    TowAlongText("Nearby now", role = TextRole.Subtitle)
+    TowAlongSwitch("Take jobs near me", at != null, { on ->
         onIntent(DriveIntent.SetAvailability(if (on) RoadNetwork.town("Moncton") else null, radius))
-    }
+    })
     if (at != null) {
-        TownPicker("I'm in", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
-        Choices(listOf(25, 50, 100), radius, { "$it km" }) { onIntent(DriveIntent.SetAvailability(at, it)) }
-        if (state.nearby.isEmpty()) Hint("No open jobs near ${at.name} yet.")
+        TownSelect("I'm in", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
+        TowAlongChoiceGroup(listOf(25, 50, 100), radius, { "$it km" }, { onIntent(DriveIntent.SetAvailability(at, it)) })
+        if (state.nearby.isEmpty()) TowAlongText("No open jobs near ${at.name} yet.", muted = true)
         state.nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
     }
-    Hint("Bookings on your trips appear under Jobs.")
+    TowAlongText("Bookings while you're listed appear under Jobs.", role = TextRole.BodySmall, muted = true)
+    TowAlongDivider()
 
-    Heading("Your return trips")
-    state.trips.forEach { trip ->
-        SectionCard {
-            Text("${trip.origin.name} → ${trip.destination.name}")
-            Hint("${trip.departure.label()} · up to ${trip.maxDetourKm} km off route")
-            SecondaryButton("Withdraw", { onIntent(DriveIntent.WithdrawTrip(trip.id)) }, enabled = !state.busy)
+    TowAlongText("Heading somewhere?", role = TextRole.Subtitle)
+    val listed = state.trips.firstOrNull()
+    if (listed != null) {
+        TowAlongCard(variant = CardVariant.Highlighted) {
+            TowAlongText("You're listed: ${listed.origin.name} → ${listed.destination.name}", role = TextRole.Subtitle)
+            TowAlongText("Customers along the way can book you.", role = TextRole.BodySmall)
+            TowAlongButton(
+                "Stop listing", { onIntent(DriveIntent.WithdrawTrip(listed.id)) },
+                variant = ButtonVariant.Outline, size = ButtonSize.Small, enabled = !state.busy,
+            )
         }
+    } else {
+        val form = state.tripForm
+        // Start from the town the provider is already working from.
+        val from = form.origin ?: at
+        fun edit(changed: TripForm) = onIntent(DriveIntent.EditTrip(changed.copy(origin = changed.origin ?: from)))
+
+        TowAlongText("Set your destination as you're about to leave, and customers will see you.", muted = true)
+        TownSelect("Leaving from", from) { edit(form.copy(origin = it)) }
+        TownSelect("Heading to", form.destination) { edit(form.copy(destination = it)) }
+        TowAlongTextField(
+            form.price, { edit(form.copy(price = it.filter(Char::isDigit))) }, "Asking price in CAD (optional)",
+            keyboardType = KeyboardType.Number,
+        )
+        TowAlongButton(
+            "List me", {
+                edit(form)
+                onIntent(DriveIntent.PostTrip)
+            },
+            Modifier.fillMaxWidth(),
+            loading = state.busy, enabled = from != null && form.destination != null && from != form.destination,
+        )
     }
 
-    val form = state.tripForm
-    fun edit(changed: TripForm) = onIntent(DriveIntent.EditTrip(changed))
-
-    Heading("Post a return trip")
-    TownPicker("From", form.origin) { edit(form.copy(origin = it)) }
-    TownPicker("To", form.destination) { edit(form.copy(destination = it)) }
-    Choices(listOf(0, 1, 2, 3), form.daysAhead, { if (it == 0) "Today" else if (it == 1) "Tomorrow" else "In $it days" }) {
-        edit(form.copy(daysAhead = it))
-    }
-    Choices(listOf(8, 11, 14, 17, 20), form.hour, { "$it:00" }) { edit(form.copy(hour = it)) }
-    Hint("Furthest you'll leave your route")
-    Choices(listOf(5, 15, 30, 50), form.maxDetourKm, { "$it km" }) { edit(form.copy(maxDetourKm = it)) }
-    Field(form.price, { edit(form.copy(price = it.filter(Char::isDigit))) }, "Asking price in CAD (optional)", keyboard = KeyboardType.Number)
-    PrimaryButton("Post trip", { onIntent(DriveIntent.PostTrip) }, busy = state.busy, enabled = form.isComplete)
-
-    Heading("Documents")
+    TowAlongDivider()
+    TowAlongText("Documents", role = TextRole.Subtitle)
     Documents(provider, onIntent)
 }

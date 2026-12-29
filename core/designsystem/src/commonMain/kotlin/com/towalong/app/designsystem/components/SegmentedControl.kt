@@ -1,0 +1,47 @@
+package com.towalong.app.designsystem.components
+
+import com.towalong.app.designsystem.theme.LocalContentColor
+import com.towalong.app.designsystem.theme.TowAlong
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+
+/** Two to four equal options that switch what is shown. */
+@Composable
+fun <T> TowAlongSegmentedControl(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val outer = RoundedCornerShape(TowAlong.shapes.md)
+    val inner = RoundedCornerShape(TowAlong.shapes.sm)
+    Row(modifier.fillMaxWidth().background(TowAlong.colors.surfaceMuted, outer).padding(TowAlong.spacing.xs).selectableGroup()) {
+        options.forEach { option ->
+            val on = option == selected
+            Box(
+                Modifier.weight(1f)
+                    .defaultMinSize(minHeight = TowAlong.sizes.touchTarget)
+                    .background(if (on) TowAlong.colors.surface else Color.Transparent, inner)
+                    .border(TowAlong.sizes.hairline, if (on) TowAlong.colors.borderStrong else Color.Transparent, inner)
+                    .selectable(on, role = Role.Tab) { onSelect(option) },
+                contentAlignment = Alignment.Center,
+            ) {
+                TowAlongText(
+                    label(option),
+                    role = TextRole.Label,
+                    color = if (on) LocalContentColor.current else TowAlong.colors.contentMuted,
+                    align = TextAlign.Center,
+                )
+            }
+        }
+    }
+}

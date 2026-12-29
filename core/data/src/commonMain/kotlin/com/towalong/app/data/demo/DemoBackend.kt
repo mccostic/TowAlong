@@ -26,7 +26,6 @@ import com.towalong.app.model.Vehicle
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.distanceKmTo
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -61,8 +60,8 @@ class DemoBackend(
                 Trip(
                     id = "demo-trip", providerId = OTHER, providerName = "Hub City Towing (demo)",
                     origin = moncton, destination = fredericton, route = RoadNetwork.route(moncton, fredericton),
-                    departure = clock.now() + 3.hours, truck = Truck(TruckType.FLATBED, 3500),
-                    maxDetourKm = 20, priceCad = 180,
+                    departure = clock.now(), truck = Truck(TruckType.FLATBED, 3500),
+                    maxDetourKm = RouteMatcher.MAX_DETOUR_KM, priceCad = 180,
                 ),
             ),
             jobs = listOf(
@@ -121,18 +120,24 @@ class DemoBackend(
         }
     }
 
-    override fun observeMyTrips(): Flow<Outcome<List<Trip>>> = watch { db -> db.trips.filter { it.providerId == ME } }
+    override fun observeMyTrips(): Flow<Outcome<List<Trip>>> =
+        watch { db -> db.trips.filter { it.providerId == ME && it.isUnderWay() } }
+
+    override fun observeHeadingOut(): Flow<Outcome<List<Trip>>> =
+        watch { db -> db.trips.filter { it.providerId != ME && it.isUnderWay() } }
+
+    private fun Trip.isUnderWay() = RouteMatcher.progress(this, clock.now()) < 1.0
 
     override suspend fun post(draft: TripDraft): Outcome<Unit> {
         val provider = approvedProvider() ?: return fail(AppError.NotAllowed)
         if (draft.origin == draft.destination) return invalid("Pick two different towns")
         return change { db ->
             db.copy(
-                trips = db.trips + Trip(
+                trips = db.trips.filterNot { it.providerId == ME } + Trip(
                     id = "trip-${db.nextId}", providerId = ME, providerName = provider.businessName,
                     origin = draft.origin, destination = draft.destination,
-                    route = RoadNetwork.route(draft.origin, draft.destination), departure = draft.departure,
-                    truck = provider.truck, maxDetourKm = draft.maxDetourKm, priceCad = draft.priceCad,
+                    route = RoadNetwork.route(draft.origin, draft.destination), departure = clock.now(),
+                    truck = provider.truck, maxDetourKm = RouteMatcher.MAX_DETOUR_KM, priceCad = draft.priceCad,
                 ),
                 nextId = db.nextId + 1,
             )
