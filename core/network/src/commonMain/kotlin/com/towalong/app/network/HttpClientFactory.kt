@@ -1,0 +1,52 @@
+package com.towalong.app.network
+
+import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logger
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.request.accept
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
+
+/** Builds the app's HTTP client. With [logRequests], every request and reply is written to [logger]. */
+class HttpClientFactory(private val logger: AppLogger, private val logRequests: Boolean) {
+
+    /** Uses the platform's own engine; tests pass their own. */
+    fun create(engine: HttpClientEngine? = null): HttpClient =
+        if (engine == null) HttpClient { configure() } else HttpClient(engine) { configure() }
+
+    private fun HttpClientConfig<*>.configure() {
+        // A refused request throws, and safeApiCall turns that into a value.
+        expectSuccess = true
+        defaultRequest { accept(ContentType.Application.Json) }
+        install(ContentNegotiation) {
+            json(
+                Json {
+                    ignoreUnknownKeys = true
+                    explicitNulls = false
+                },
+            )
+        }
+        install(HttpTimeout) {
+            connectTimeoutMillis = 15_000
+            requestTimeoutMillis = 30_000
+        }
+        // Bodies hold places and, one day, personal details, so release builds log no traffic at all.
+        if (logRequests) {
+            install(Logging) {
+                logger = object : Logger {
+                    override fun log(message: String) = this@HttpClientFactory.logger.debug("Http", redact(message))
+                }
+                level = LogLevel.ALL
+                sanitizeHeader { it == HttpHeaders.Authorization }
+            }
+        }
+    }
+}

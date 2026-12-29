@@ -3,27 +3,33 @@ package com.towalong.app.feature.request
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.VehicleClass
-import io.ktor.client.HttpClient
+import com.towalong.app.network.AppLogger
+import com.towalong.app.network.HttpClientFactory
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
+
+private object Quiet : AppLogger {
+    override fun debug(tag: String, message: String) = Unit
+    override fun error(tag: String, message: String) = Unit
+}
 
 class VpicCatalogTest {
     private val asked = mutableListOf<String>()
 
     private fun catalog(status: HttpStatusCode = HttpStatusCode.OK, body: (path: String) -> String) =
-        VpicCatalog(
-            HttpClient(
-                MockEngine { request ->
-                    val path = request.url.encodedPath
-                    asked += path
-                    respond(body(path), status)
-                },
-            ),
-        )
+        HttpClientFactory(Quiet, logRequests = false).create(
+            MockEngine { request ->
+                val path = request.url.encodedPath
+                asked += path
+                respond(body(path), status, headersOf(HttpHeaders.ContentType, "application/json"))
+            },
+        ).let { VpicCatalog(it, Quiet) }
 
     @Test
     fun commonMakesComeFirstAndReadNormally() = runTest {
@@ -49,7 +55,7 @@ class VpicCatalogTest {
     fun aServerErrorIsAFailureNotAnEmptyList() = runTest {
         val catalog = catalog(HttpStatusCode.ServiceUnavailable) { "" }
         assertEquals(
-            Outcome.Failure(AppError.Unexpected("The vehicle list could not be read")),
+            Outcome.Failure(AppError.Unexpected("The vehicle list returned 503")),
             catalog.makes(VehicleClass.CAR),
         )
     }
