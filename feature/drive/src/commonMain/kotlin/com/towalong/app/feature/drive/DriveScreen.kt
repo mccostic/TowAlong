@@ -117,7 +117,15 @@ private fun ApplicationForm(state: DriveState, onIntent: (DriveIntent) -> Unit) 
     fun edit(changed: Application) = onIntent(DriveIntent.EditApplication(changed))
 
     TowAlongText("Fill your empty drive back and take jobs near you. We check every provider before they go live.", muted = true)
-    TowAlongTextField(form.businessName, { edit(form.copy(businessName = it)) }, "Business name")
+    val registered = state.provider?.businessName
+    if (registered == null) {
+        TowAlongTextField(
+            form.businessName, { edit(form.copy(businessName = it)) }, "Business name",
+            helper = "Check the spelling. It can't be changed later.",
+        )
+    } else {
+        TowAlongListItem(registered, supporting = "Business name. It can't be changed.")
+    }
     TowAlongText("Truck", role = TextRole.Subtitle)
     TowAlongChoiceGroup(TruckType.entries, form.truckType, { it.label }, { edit(form.copy(truckType = it)) })
     TowAlongText("Heaviest vehicle you can carry", role = TextRole.Subtitle)
@@ -165,13 +173,6 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
         }
     }
 }
-
-private val DocumentKind.label: String
-    get() = when (this) {
-        DocumentKind.DRIVER_LICENCE -> "Driver's licence"
-        DocumentKind.VEHICLE_REGISTRATION -> "Vehicle registration"
-        DocumentKind.INSURANCE -> "Insurance"
-    }
 
 @Composable
 private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (String) -> Unit, onIntent: (DriveIntent) -> Unit) {

@@ -125,6 +125,14 @@ class FirebaseRepositoriesTest {
     }
 
     @Test
+    fun aCompanyKeepsItsFirstName() = runTest {
+        accounts.confirmCode("123456")
+        apply()
+        profiles.applyAsProvider("Another Name", Truck(TruckType.FLATBED, 3500), papers)
+        assertEquals("Bo Towing", profile().provider?.businessName)
+    }
+
+    @Test
     fun nothingIsSentForReviewUnlessEveryDocumentGetsThere() = runTest {
         accounts.confirmCode("123456")
         assertEquals(Outcome.Failure(AppError.Invalid("Add all your documents first")), apply(papers - DocumentKind.INSURANCE))

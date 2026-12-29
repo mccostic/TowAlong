@@ -23,9 +23,16 @@ import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.TowAlongAvatar
 import com.towalong.app.designsystem.components.TowAlongBadge
+import com.towalong.app.designsystem.components.TowAlongCard
+import com.towalong.app.designsystem.components.TowAlongIcon
+import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.model.DocumentKind
+import com.towalong.app.model.ProviderDetails
+import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -48,21 +55,28 @@ internal fun AccountContent(
     onIntent: (AccountIntent) -> Unit,
 ) {
     val isCompany = state.role == Role.TOWING_COMPANY
-    TowAlongScaffold(topBar = { TowAlongTopBar(if (isSetUp) "Your details" else "Set up your account") }) {
+    val title = when {
+        !isSetUp -> "Set up your account"
+        isCompany -> "Your company"
+        else -> "Your details"
+    }
+    TowAlongScaffold(topBar = { TowAlongTopBar(title) }) {
         TowAlongScreen {
             if (state.loading && isSetUp) {
                 AccountSkeleton()
                 return@TowAlongScreen
             }
-            if (isSetUp) {
-                TowAlongBadge(if (isCompany) "Towing company" else "Customer", tone = Tone.Info)
-            } else {
+            if (!isSetUp) {
                 TowAlongText("How will you use TowAlong? This can't be changed later.", role = TextRole.Subtitle)
                 TowAlongSegmentedControl(
                     Role.entries, state.role,
                     { if (it == Role.TOWING_COMPANY) "Towing company" else "I need tows" },
                     { onIntent(AccountIntent.RoleChanged(it)) },
                 )
+            } else if (isCompany) {
+                Company(state.company)
+            } else {
+                TowAlongBadge("Customer", tone = Tone.Info)
             }
             TowAlongText(
                 if (isCompany) {
@@ -72,9 +86,12 @@ internal fun AccountContent(
                 },
                 muted = true,
             )
-            TowAlongTextField(state.name, { onIntent(AccountIntent.NameChanged(it)) }, "Name", leadingIcon = TowAlongIcons.Person)
+            // A company goes by its business name, so there is no person to edit once it is set up.
+            if (!isSetUp || !isCompany) {
+                TowAlongTextField(state.name, { onIntent(AccountIntent.NameChanged(it)) }, "Name", leadingIcon = TowAlongIcons.Person)
+            }
             TowAlongTextField(
-                state.phone, { onIntent(AccountIntent.PhoneChanged(it)) }, "Phone",
+                state.phone, { onIntent(AccountIntent.PhoneChanged(it)) }, if (isSetUp && isCompany) "Company phone" else "Phone",
                 leadingIcon = TowAlongIcons.Phone, keyboardType = KeyboardType.Phone,
             )
             TowAlongButton(
@@ -90,6 +107,37 @@ internal fun AccountContent(
             TowAlongButton("Sign out", { onIntent(AccountIntent.SignOut) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline)
         }
     }
+}
+
+/** What the company registered. None of it is edited here; the name never changes. */
+@Composable
+private fun Company(company: ProviderDetails?) {
+    if (company == null) {
+        TowAlongAlert("Register your company on the Drive tab.")
+        return
+    }
+    TowAlongCard {
+        TowAlongListItem(
+            company.businessName,
+            supporting = "${company.truck.type.label}, up to ${company.truck.maxWeightKg} kg",
+            leading = { TowAlongAvatar(company.businessName) },
+        )
+        when (company.status) {
+            ProviderStatus.APPROVED -> TowAlongBadge("Approved", tone = Tone.Success)
+            ProviderStatus.REJECTED -> TowAlongBadge("Not approved", tone = Tone.Danger)
+            else -> TowAlongBadge("In review", tone = Tone.Warning)
+        }
+    }
+    TowAlongText("Documents", role = TextRole.Subtitle)
+    DocumentKind.entries.forEach { kind ->
+        val onFile = kind in company.documents
+        TowAlongListItem(
+            kind.label,
+            supporting = if (onFile) "On file" else "Not provided",
+            trailing = { if (onFile) TowAlongIcon(TowAlongIcons.Check, null) },
+        )
+    }
+    TowAlongDivider()
 }
 
 /** The role badge, the note about the phone number, the two fields and the button. */
