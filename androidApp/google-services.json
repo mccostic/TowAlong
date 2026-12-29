@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "35885987353",
+    "project_id": "towalongservice",
+    "storage_bucket": "towalongservice.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:35885987353:android:e024317b417cbbf024dc88",
+        "android_client_info": {
+          "package_name": "com.towalong.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "35885987353-4k26l3qd1jaqlejjmrg62ddn80rvo0hp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.towalong.app",
+            "certificate_hash": "b6d10bdee1d0d311aafdf43eec81234bdc6717eb"
+          }
+        },
+        {
+          "client_id": "35885987353-o3khgqfhhmofk7401dava7sdjkmhmoe9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBEhau2DfEOmyklUJvLzZgihbyM-dShME4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "35885987353-o3khgqfhhmofk7401dava7sdjkmhmoe9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
