@@ -5,9 +5,9 @@ package com.towalong.app.firebase
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSBundle
 import platform.Foundation.NSURL
-import swiftPMImport.com.towalong.firebase.FIRApp
-import swiftPMImport.com.towalong.firebase.FIRAuth
-import swiftPMImport.com.towalong.firebase.GIDSignIn
+import swiftPMImport.com.towalong.core.firebase.FIRApp
+import swiftPMImport.com.towalong.core.firebase.FIRAuth
+import swiftPMImport.com.towalong.core.firebase.GIDSignIn
 
 /** Google sign-in and phone verification come back to the app through a URL. */
 fun handleFirebaseUrl(url: NSURL): Boolean {
