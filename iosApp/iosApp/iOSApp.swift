@@ -1,9 +1,14 @@
+import Shared
 import SwiftUI
 import UserNotifications
 
 @main
 struct iOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    init() {
+        NativeMaps.shared.provider = MapboxMapProvider()
+    }
 
     var body: some Scene {
         WindowGroup {

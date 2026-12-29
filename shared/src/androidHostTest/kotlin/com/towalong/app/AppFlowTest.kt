@@ -30,9 +30,11 @@ class AppFlowTest {
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
 
     private fun chooseTown(field: String, town: String) {
-        tap(field)
-        compose.onNode(hasSetTextAction() and hasText("Search")).performTextInput(town)
-        compose.onNode(hasText(town) and hasClickAction() and !hasSetTextAction()).performClick()
+        type(field, town)
+        val suggestion = hasText(town) and hasText("New Brunswick") and hasClickAction()
+        compose.waitUntilAtLeastOneExists(suggestion, 5_000)
+        compose.onNode(suggestion).performScrollTo().performClick()
+        compose.waitForIdle()
     }
 
     @Test

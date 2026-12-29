@@ -22,13 +22,18 @@ dependencyResolutionManagement {
                 includeGroupAndSubgroups("androidx")
                 includeGroupAndSubgroups("com.android")
                 includeGroupAndSubgroups("com.google")
+                // Used by the Mapbox SDK and published only here.
+                includeGroupAndSubgroups("org.chromium.net")
             }
         }
         mavenCentral()
+        maven("https://api.mapbox.com/downloads/v2/releases/maven") {
+            mavenContent { includeGroupByRegex("com\\.mapbox.*") }
+        }
     }
 }
 
 include(":androidApp")
 include(":shared")
-include(":core:model", ":core:mvi", ":core:data", ":core:firebase", ":core:designsystem")
+include(":core:model", ":core:mvi", ":core:data", ":core:firebase", ":core:maps", ":core:designsystem")
 include(":feature:auth", ":feature:request", ":feature:jobs", ":feature:drive", ":feature:account")
