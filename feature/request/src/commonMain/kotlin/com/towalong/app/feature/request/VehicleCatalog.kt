@@ -2,6 +2,7 @@ package com.towalong.app.feature.request
 
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.fold
 import com.towalong.app.network.AppLogger
 import com.towalong.app.network.safeApiCall
 import io.ktor.client.HttpClient
@@ -18,16 +19,46 @@ interface VehicleCatalog {
     suspend fun models(make: String, vehicleClass: VehicleClass): Outcome<List<String>>
 }
 
-/** The US government's vehicle catalog, vPIC: free, no key, and covers what is sold in Canada. */
+/**
+ * Two free US government services that need no key and cover what is sold in Canada. vPIC has every make
+ * and model ever built; fueleconomy.gov knows which makes sell cars and trucks today.
+ */
 internal class VpicCatalog(private val http: HttpClient, private val logger: AppLogger) : VehicleCatalog {
     private val cache = mutableMapOf<String, List<String>>()
 
     override suspend fun makes(vehicleClass: VehicleClass): Outcome<List<String>> =
         list(vehicleClass, { "GetMakesForVehicleType/$it" }) { it.makeName?.let(::readable) }
-            .map { names ->
-                val common = names.filter { it in COMMON }.sortedBy { COMMON.indexOf(it) }
-                common + (names - common.toSet()).sorted()
-            }
+            .map { names -> currentFirst(names, vehicleClass) }
+
+    /**
+     * The full list runs to hundreds of builders most people have never heard of, so the makes on sale
+     * today go first, spelled as fueleconomy.gov spells them.
+     */
+    private suspend fun currentFirst(names: List<String>, vehicleClass: VehicleClass): List<String> {
+        // fueleconomy.gov rates no motorcycles.
+        val onSale = if (vehicleClass == VehicleClass.MOTORCYCLE) emptyList() else makesOnSale()
+        val listed = names.associateBy { it.lowercase() }
+        val first = onSale.filter { it.lowercase() in listed }
+        val taken = first.map { it.lowercase() }.toSet()
+        return first + names.filterNot { it.lowercase() in taken }.sorted()
+    }
+
+    /** Only decides the order, so if it can't be had the list is simply alphabetical. */
+    private suspend fun makesOnSale(): List<String> {
+        val answer = safeApiCall("The list of current makes", logger) {
+            // The newest model year is still being filled in, so take the one before it.
+            val year = menu("year").let { it.getOrNull(1) ?: it.first() }
+            menu("make?year=$year")
+        }
+        return answer.fold({ it }, { emptyList() })
+    }
+
+    private suspend fun menu(path: String): List<String> =
+        cache[path] ?: http.get("https://www.fueleconomy.gov/ws/rest/vehicle/menu/$path")
+            .body<Menu>()
+            .menuItem
+            .map { it.value }
+            .also { cache[path] = it }
 
     override suspend fun models(make: String, vehicleClass: VehicleClass): Outcome<List<String>> =
         list(vehicleClass, { "GetModelsForMakeYear/make/${make.encodeURLPathPart()}/vehicletype/$it" }) { it.modelName }
@@ -59,7 +90,7 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
             .also { cache[path] = it }
     }
 
-    private fun <T> Outcome<T>.map(change: (T) -> T): Outcome<T> = when (this) {
+    private inline fun <T> Outcome<T>.map(change: (T) -> T): Outcome<T> = when (this) {
         is Outcome.Success -> Outcome.Success(change(value))
         is Outcome.Failure -> this
     }
@@ -73,14 +104,13 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
         @SerialName("Model_Name") val modelName: String? = null,
     )
 
-    private companion object {
-        /** Shown first, since the full list runs to hundreds of builders most people have never heard of. */
-        val COMMON = listOf(
-            "Toyota", "Honda", "Ford", "Chevrolet", "Hyundai", "Kia", "Nissan", "Mazda", "GMC", "RAM", "Jeep",
-            "Dodge", "Subaru", "Volkswagen", "BMW", "Mercedes-Benz", "Audi", "Lexus", "Tesla", "Chrysler",
-            "Mitsubishi", "Volvo", "Buick", "Cadillac", "Acura", "Harley-Davidson", "Yamaha", "Suzuki", "Kawasaki",
-        )
+    @Serializable
+    private class Menu(val menuItem: List<MenuItem>)
 
+    @Serializable
+    private class MenuItem(val value: String)
+
+    private companion object {
         /** vPIC shouts its makes: "MERCEDES-BENZ". Short ones such as BMW and GMC stay as they are. */
         fun readable(make: String): String = make.split(" ").joinToString(" ") { word ->
             word.split("-").joinToString("-") { part ->
