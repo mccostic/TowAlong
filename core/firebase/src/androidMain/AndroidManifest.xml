@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
+        <!-- Messages are addressed to the Firebase installation ID, which replaces registration tokens. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <service
             android:name="com.towalong.app.firebase.PushService"
             android:exported="false">

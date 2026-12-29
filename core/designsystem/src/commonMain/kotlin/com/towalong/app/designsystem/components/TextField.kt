@@ -12,8 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.style.Style
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.foundation.style.styleable
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,12 +32,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 
 /**
  * A labelled text input. [error] replaces [helper] and turns the border red. Set [singleLine] to false
- * for a text area.
+ * for a text area. [digitsOnly] refuses anything else, pasted text included.
  */
 @Composable
 fun TowAlongTextField(
@@ -49,56 +52,78 @@ fun TowAlongTextField(
     singleLine: Boolean = true,
     minLines: Int = 1,
     keyboardType: KeyboardType = KeyboardType.Text,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    digitsOnly: Boolean = false,
 ) {
+    val field = rememberSyncedTextFieldState(value, onValueChange)
     val interactions = remember { MutableInteractionSource() }
-    val state = rememberUpdatedStyleState(interactions) { it.isEnabled = enabled }
-    val text = TowAlong.typography.body.copy(color = TowAlong.colors.content)
 
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = field,
         modifier = modifier.fillMaxWidth().semantics { if (error != null) error(error) },
         enabled = enabled,
-        textStyle = text,
-        singleLine = singleLine,
-        minLines = minLines,
+        inputTransformation = if (digitsOnly) DigitsOnly() else null,
+        textStyle = TowAlong.typography.body.copy(color = TowAlong.colors.content),
+        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minLines),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        keyboardActions = keyboardActions,
-        visualTransformation = visualTransformation,
         interactionSource = interactions,
         cursorBrush = SolidColor(TowAlong.colors.primary),
-        // Label and helper sit inside the decoration so screen readers announce them with the field.
-        decorationBox = { input ->
-            Column(verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
-                TowAlongText(label, role = TextRole.Label)
-                Row(
-                    Modifier.fillMaxWidth().styleable(state, FieldStyle, if (error != null) FieldErrorStyle else Style),
-                    horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (leadingIcon != null) TowAlongIcon(leadingIcon, null, tint = TowAlong.colors.contentMuted)
-                    Box(Modifier.weight(1f)) {
-                        if (value.isEmpty() && placeholder != null) TowAlongText(placeholder, muted = true)
-                        input()
-                    }
-                    trailing?.invoke()
-                }
-                val message = error ?: helper
-                if (message != null) {
-                    TowAlongText(
-                        message,
-                        role = TextRole.BodySmall,
-                        color = if (error != null) TowAlong.colors.danger else TowAlong.colors.contentMuted,
-                    )
-                }
-            }
-        },
+        decorator = fieldDecorator(
+            label, field.text.isEmpty(), placeholder, helper, error, leadingIcon, trailing, enabled, interactions,
+        ),
     )
 }
 
-/** A [TowAlongTextField] that hides what is typed, with a show/hide button. */
+/** Keeps digits, up to [maxLength] of them. */
+internal class DigitsOnly(private val maxLength: Int = Int.MAX_VALUE) : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val typed = asCharSequence().toString()
+        val kept = typed.filter(Char::isDigit).take(maxLength)
+        if (kept != typed) replace(0, length, kept)
+    }
+}
+
+/** Label and helper sit inside the decoration so screen readers announce them with the field. */
+@Composable
+private fun fieldDecorator(
+    label: String,
+    empty: Boolean,
+    placeholder: String?,
+    helper: String?,
+    error: String?,
+    leadingIcon: ImageVector?,
+    trailing: (@Composable () -> Unit)?,
+    enabled: Boolean,
+    interactions: MutableInteractionSource,
+): TextFieldDecorator {
+    val state = rememberUpdatedStyleState(interactions) { it.isEnabled = enabled }
+    return TextFieldDecorator { input ->
+        Column(verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
+            TowAlongText(label, role = TextRole.Label)
+            Row(
+                Modifier.fillMaxWidth().styleable(state, FieldStyle, if (error != null) FieldErrorStyle else Style),
+                horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (leadingIcon != null) TowAlongIcon(leadingIcon, null, tint = TowAlong.colors.contentMuted)
+                Box(Modifier.weight(1f)) {
+                    if (empty && placeholder != null) TowAlongText(placeholder, muted = true)
+                    input()
+                }
+                trailing?.invoke()
+            }
+            val message = error ?: helper
+            if (message != null) {
+                TowAlongText(
+                    message,
+                    role = TextRole.BodySmall,
+                    color = if (error != null) TowAlong.colors.danger else TowAlong.colors.contentMuted,
+                )
+            }
+        }
+    }
+}
+
+/** A text field that hides what is typed, with a show/hide button. */
 @Composable
 fun TowAlongPasswordField(
     value: String,
@@ -108,18 +133,27 @@ fun TowAlongPasswordField(
     error: String? = null,
 ) {
     var visible by remember { mutableStateOf(false) }
-    TowAlongTextField(
-        value, onValueChange, label, modifier,
-        error = error,
-        keyboardType = KeyboardType.Password,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        trailing = {
-            TowAlongText(
-                if (visible) "Hide" else "Show",
-                Modifier.textAction { visible = !visible },
-                role = TextRole.Label,
-                color = TowAlong.colors.primary,
-            )
-        },
+    val field = rememberSyncedTextFieldState(value, onValueChange)
+    val interactions = remember { MutableInteractionSource() }
+
+    BasicSecureTextField(
+        state = field,
+        modifier = modifier.fillMaxWidth().semantics { if (error != null) error(error) },
+        textStyle = TowAlong.typography.body.copy(color = TowAlong.colors.content),
+        interactionSource = interactions,
+        cursorBrush = SolidColor(TowAlong.colors.primary),
+        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+        decorator = fieldDecorator(
+            label, field.text.isEmpty(), null, null, error, null,
+            {
+                TowAlongText(
+                    if (visible) "Hide" else "Show",
+                    Modifier.textAction { visible = !visible },
+                    role = TextRole.Label,
+                    color = TowAlong.colors.primary,
+                )
+            },
+            true, interactions,
+        ),
     )
 }

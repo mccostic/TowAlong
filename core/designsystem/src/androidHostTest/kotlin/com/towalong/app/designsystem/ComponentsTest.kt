@@ -28,7 +28,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -84,6 +84,7 @@ class ComponentsTest {
         compose.onNode(hasSetTextAction() and hasText("Phone"))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Too short"))
             .performTextInput("506")
+        compose.waitForIdle()
         assertEquals("506", value)
     }
 
@@ -92,6 +93,7 @@ class ComponentsTest {
         var value by mutableStateOf("")
         show { TowAlongCodeField(value, { value = it }, "Code") }
         compose.onNode(hasSetTextAction()).performTextInput("12a34567")
+        compose.waitForIdle()
         assertEquals("123456", value)
     }
 
