@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -100,6 +101,12 @@ class ComponentsTest {
         var selected by mutableStateOf("Car")
         show { TowAlongChoiceGroup(listOf("Car", "Van"), selected, { it }, { selected = it }) }
         compose.onNodeWithText("Van").performClick().assertIsSelected()
+    }
+
+    @Test
+    fun aShortChipIsStillWiderThanItIsTall() {
+        show { TowAlongChoiceGroup(listOf("A"), null, { it }, {}) }
+        compose.onNodeWithText("A").assertWidthIsAtLeast(72.dp)
     }
 
     @Test
