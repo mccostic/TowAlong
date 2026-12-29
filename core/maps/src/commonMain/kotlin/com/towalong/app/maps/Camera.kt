@@ -10,6 +10,8 @@ data class MapScene(
     val zoom: Double,
     val markers: List<LatLng> = emptyList(),
     val line: List<LatLng> = emptyList(),
+    /** Raise it to move the camera back to a place it has been sent before. */
+    val request: Int = 0,
 )
 
 private val MONCTON = LatLng(46.0878, -64.7782)

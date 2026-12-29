@@ -37,6 +37,23 @@ internal interface DocumentSdk {
     suspend fun set(path: String, data: Map<String, Any?>)
     suspend fun update(path: String, data: Map<String, Any?>)
     suspend fun delete(path: String)
+
+    /**
+     * The documents of [collection] whose fields equal [equals], by id, again when any changes. Silent until
+     * there is something in the cache or the server has answered.
+     */
+    fun observeWhere(collection: String, equals: Map<String, Any> = emptyMap()): Flow<Map<String, Map<String, Any?>>>
+
+    /** All of the writes happen, or none. */
+    suspend fun write(writes: List<Write>)
+}
+
+internal sealed interface Write {
+    val path: String
+    val data: Map<String, Any?>
+
+    data class Set(override val path: String, override val data: Map<String, Any?>) : Write
+    data class Update(override val path: String, override val data: Map<String, Any?>) : Write
 }
 
 internal interface MessagingSdk {

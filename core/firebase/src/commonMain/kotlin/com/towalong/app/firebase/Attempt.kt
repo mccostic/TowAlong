@@ -8,6 +8,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.withTimeout
 
 /** The only place SDK exceptions are caught; above this line failures are values. */
@@ -21,6 +26,18 @@ internal suspend fun <T> Telemetry.attempt(timeout: Duration = TIMEOUT, block: s
 } catch (e: Exception) {
     Outcome.Failure(report(e))
 }
+
+/** A listener as values: a failure is reported and listening starts again. */
+internal fun <T> Flow<T>.outcomes(telemetry: Telemetry): Flow<Outcome<T>> =
+    map<T, Outcome<T>> { Outcome.Success(it) }
+        .retryWhen { cause, _ ->
+            emit(Outcome.Failure(telemetry.report(cause)))
+            delay(RETRY)
+            true
+        }
+        .distinctUntilChanged()
+
+private val RETRY = 5.seconds
 
 internal fun Telemetry.report(cause: Throwable): AppError {
     val error = (cause as? FirebaseFailure)?.error ?: AppError.Unexpected(cause.message)

@@ -8,7 +8,7 @@ import kotlin.time.Instant
 data class TripMatch(val trip: Trip, val addedMinutes: Int, val pickupOffRouteKm: Double, val dropoffOffRouteKm: Double)
 
 /**
- * The matching rules. `supabase/migrations` implements the same rules in PostGIS; change both together.
+ * The matching rules, run on the customer's phone against the trucks listed in Firestore.
  *
  * Added time is an estimate (straight out and back at [AVERAGE_SPEED_KMH]) until a routing engine can
  * give real driving times.

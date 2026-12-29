@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
- * The whole product in memory, used until a Supabase project is configured and in tests. It seeds one
+ * The whole product in memory, used in builds with no Firebase configuration and in tests. It seeds one
  * other provider and one waiting customer so both sides can be tried alone. Providers who apply here
  * are approved on the spot; the real backend waits for a person.
  */
@@ -103,12 +103,6 @@ class DemoBackend(
         db.update { it.copy(userId = ME) }
         return ok()
     }
-
-    /**
-     * Used when accounts live elsewhere and only trips and jobs are held here: take on that account,
-     * so what it does is recorded as its own.
-     */
-    fun follow(profile: Profile) = db.update { it.copy(userId = profile.userId, profile = profile) }
 
     override suspend fun signOut(): Outcome<Unit> {
         db.update { it.copy(userId = null) }

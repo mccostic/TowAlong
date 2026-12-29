@@ -1,0 +1,141 @@
+package com.towalong.app.firebase
+
+import com.towalong.app.data.JobRepository
+import com.towalong.app.data.Telemetry
+import com.towalong.app.model.AppError
+import com.towalong.app.model.Job
+import com.towalong.app.model.JobStatus
+import com.towalong.app.model.Outcome
+import com.towalong.app.model.ProviderDetails
+import com.towalong.app.model.ProviderStatus
+import com.towalong.app.model.TowRequest
+import com.towalong.app.model.TripMatch
+import com.towalong.app.model.distanceKmTo
+import kotlin.time.Clock
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+
+/**
+ * `jobs/{id}`, and each side's name and phone in `jobs/{id}/contacts/{customer|provider}`, which the other
+ * side may read only once a truck has accepted. Who may change what, and from which state, is enforced by
+ * firestore.rules, so two trucks accepting at once cannot both succeed.
+ */
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalUuidApi::class)
+internal class FirebaseJobRepository(
+    private val auth: AuthSdk,
+    private val documents: DocumentSdk,
+    private val telemetry: Telemetry,
+    private val clock: Clock,
+) : JobRepository {
+
+    private fun userId(): String = auth.currentUserId ?: throw FirebaseFailure(AppError.NotAllowed)
+    private fun path(id: String) = "jobs/$id"
+    private fun contact(id: String, side: String) = "jobs/$id/contacts/$side"
+
+    override fun observeMyJobs(): Flow<Outcome<List<Job>>> = signedIn { uid ->
+        fun where(field: String) = documents.observeWhere("jobs", mapOf(field to uid))
+        combine(where("customerId"), where("providerId"), where("offeredTo")) { asked, taken, offered ->
+            (asked + taken + offered).map { (id, data) -> jobOf(id, data) }.sortedByDescending { it.createdAt }
+        }.flatMapLatest { jobs ->
+            if (jobs.isEmpty()) flowOf(emptyList()) else combine(jobs.map { withContact(it, uid) }) { it.toList() }
+        }
+    }
+
+    private fun withContact(job: Job, me: String): Flow<Job> {
+        if (job.providerId == null) return flowOf(job)
+        val other = if (job.customerId == me) "provider" else "customer"
+        return documents.observe(contact(job.id, other))
+            // The job is still worth showing while its contact is on the way, or if it can't be had.
+            .catch { emit(null) }
+            .onStart { emit(null) }
+            .map { job.copy(contactName = it?.get("name") as? String, contactPhone = it?.get("phone") as? String) }
+    }
+
+    override fun observeNearbyJobs(): Flow<Outcome<List<Job>>> = signedIn { uid ->
+        documents.observe("companies/$uid")
+            .map { profileOf(uid, null, it).provider }
+            .distinctUntilChanged()
+            .flatMapLatest { openNear(it, uid) }
+    }
+
+    private fun openNear(provider: ProviderDetails?, me: String): Flow<List<Job>> {
+        val at = provider?.availableAt
+        if (at == null || provider.status != ProviderStatus.APPROVED) return flowOf(emptyList())
+        val unclaimed = mapOf("status" to JobStatus.OPEN.name, "offeredTo" to "")
+        return documents.observeWhere("jobs", unclaimed).map { found ->
+            found.map { (id, data) -> jobOf(id, data) }
+                .filter { job ->
+                    job.customerId != me && provider.truck.canCarry(job.request.vehicle) &&
+                        job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
+                }
+                .sortedByDescending { it.createdAt }
+        }
+    }
+
+    override suspend fun request(request: TowRequest, match: TripMatch?): Outcome<Job> {
+        if (request.pickup == request.dropoff) {
+            return Outcome.Failure(AppError.Invalid("Pick-up and drop-off are the same"))
+        }
+        return telemetry.attempt {
+            val uid = userId()
+            val job = Job(
+                id = Uuid.random().toString(), customerId = uid, request = request, status = JobStatus.OPEN,
+                createdAt = clock.now(), offeredTo = match?.trip?.providerId, tripId = match?.trip?.id,
+            )
+            val user = documents.get("users/$uid")
+            documents.write(
+                listOf(
+                    Write.Set(path(job.id), jobFields(job)),
+                    Write.Set(contact(job.id, "customer"), mapOf("name" to user?.get("name"), "phone" to user?.get("phone"))),
+                ),
+            )
+            telemetry.event("job_requested", mapOf("booked" to (match != null).toString()))
+            job
+        }
+    }
+
+    override suspend fun accept(jobId: String): Outcome<Unit> = change {
+        val uid = userId()
+        val business = documents.get("companies/$uid")?.get("businessName")
+        val phone = documents.get("users/$uid")?.get("phone")
+        documents.write(
+            listOf(
+                Write.Update(path(jobId), mapOf("status" to JobStatus.ACCEPTED.name, "providerId" to uid, "offeredTo" to "")),
+                Write.Set(contact(jobId, "provider"), mapOf("name" to business, "phone" to phone)),
+            ),
+        )
+        telemetry.event("job_accepted")
+    }
+
+    override suspend fun decline(jobId: String): Outcome<Unit> = update(jobId, mapOf("offeredTo" to "", "tripId" to ""))
+
+    override suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit> = update(jobId, mapOf("status" to to.name))
+
+    override suspend fun cancel(jobId: String): Outcome<Unit> =
+        update(jobId, mapOf("status" to JobStatus.CANCELLED.name))
+
+    override suspend fun rate(jobId: String, stars: Int): Outcome<Unit> =
+        if (stars in 1..5) update(jobId, mapOf("rating" to stars)) else Outcome.Failure(AppError.Invalid("Rate from 1 to 5"))
+
+    private suspend fun update(jobId: String, fields: Map<String, Any?>) = change { documents.update(path(jobId), fields) }
+
+    /** A change the rules refuse means the job is no longer in the state the screen showed. */
+    private suspend fun change(block: suspend () -> Unit): Outcome<Unit> {
+        val outcome = telemetry.attempt { block() }
+        return if (outcome == Outcome.Failure(AppError.NotAllowed)) Outcome.Failure(AppError.Conflict) else outcome
+    }
+
+    private fun <T> signedIn(watch: (String) -> Flow<T>): Flow<Outcome<T>> = auth.userId
+        .distinctUntilChanged()
+        .flatMapLatest { uid -> if (uid == null) emptyFlow() else watch(uid).outcomes(telemetry) }
+}

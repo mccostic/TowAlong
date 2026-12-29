@@ -35,6 +35,7 @@ import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.styles.CardVariant
 import com.towalong.app.maps.PlaceField
+import com.towalong.app.maps.PlaceRouteFields
 import com.towalong.app.maps.RoutePreview
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.ProviderDetails
@@ -141,7 +142,7 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
 
     TowAlongText("Nearby now", role = TextRole.Subtitle)
     TowAlongText("Say where you are to be offered jobs around there.", muted = true)
-    PlaceField("Take jobs near", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
+    PlaceField("Take jobs near", "Choose where you are", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
     if (at != null) {
         TowAlongChoiceGroup(listOf(25, 50, 100), radius, { "$it km" }, { onIntent(DriveIntent.SetAvailability(at, it)) })
         val nearby = state.nearby
@@ -178,8 +179,9 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
         fun edit(changed: TripForm) = onIntent(DriveIntent.EditTrip(changed))
 
         TowAlongText("Set your destination as you're about to leave, and customers will see you.", muted = true)
-        PlaceField("Leaving from", form.origin) { edit(form.copy(origin = it)) }
-        PlaceField("Heading to", form.destination) { edit(form.copy(destination = it)) }
+        PlaceRouteFields(
+            "Leaving from", "Choose starting point", form.origin, "Heading to", "Choose destination", form.destination,
+        ) { origin, destination -> edit(form.copy(origin = origin, destination = destination)) }
         RoutePreview(form.origin, form.destination)
         TowAlongTextField(
             form.price, { edit(form.copy(price = it)) }, "Asking price in CAD (optional)",
