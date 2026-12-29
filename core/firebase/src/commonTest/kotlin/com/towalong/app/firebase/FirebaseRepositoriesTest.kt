@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
-private class FakeAuth(uid: String? = null) : AuthSdk {
+internal class FakeAuth(uid: String? = null) : AuthSdk {
     override val userId = MutableStateFlow(uid)
     override val currentUserId: String? get() = userId.value
     var failure: AuthProblem? = null
@@ -46,7 +46,7 @@ private class FakeAuth(uid: String? = null) : AuthSdk {
     }
 }
 
-private class FakeDocuments : DocumentSdk {
+internal class FakeDocuments : DocumentSdk {
     val stored = MutableStateFlow(emptyMap<String, Map<String, Any?>>())
     override fun observe(path: String): Flow<Map<String, Any?>?> = stored.map { it[path] }
     override suspend fun get(path: String) = stored.value[path]
@@ -64,6 +64,19 @@ private class FakeDocuments : DocumentSdk {
 
     override suspend fun delete(path: String) {
         stored.value -= path
+    }
+
+    var refusesWrites = false
+
+    override fun observeWhere(collection: String, equals: Map<String, Any>) = stored.map { all ->
+        all.filterKeys { it.substringBeforeLast('/') == collection }
+            .filterValues { data -> equals.all { (field, value) -> data[field] == value } }
+            .mapKeys { it.key.substringAfterLast('/') }
+    }
+
+    override suspend fun write(writes: List<Write>) {
+        if (refusesWrites) throw FirebaseFailure(AppError.NotAllowed)
+        writes.forEach { if (it is Write.Set) set(it.path, it.data) else update(it.path, it.data) }
     }
 }
 

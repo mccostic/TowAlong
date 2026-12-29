@@ -18,6 +18,11 @@ data class PlaceState(
     val locating: Boolean = false,
     val searching: Boolean = false,
     val error: AppError? = null,
+    /** Where the phone is, if it may be asked: nearer addresses come first. */
+    val near: LatLng? = null,
+    /** The address under the map's pin. */
+    val pin: Place? = null,
+    val pinSearching: Boolean = false,
 )
 
 sealed interface PlaceIntent {
@@ -25,6 +30,10 @@ sealed interface PlaceIntent {
     data class Pick(val suggestion: PlaceSuggestion) : PlaceIntent
     data object UseCurrentLocation : PlaceIntent
     data class PickedOnMap(val location: LatLng) : PlaceIntent
+    data class MapMoved(val center: LatLng) : PlaceIntent
+    /** A search or map has been opened. */
+    data object Opened : PlaceIntent
+    data object Closed : PlaceIntent
 }
 
 sealed interface PlaceMutation {
@@ -33,13 +42,16 @@ sealed interface PlaceMutation {
     data object Locating : PlaceMutation
     data object Done : PlaceMutation
     data class Failed(val error: AppError) : PlaceMutation
+    data class Near(val location: LatLng) : PlaceMutation
+    data object PinMoved : PlaceMutation
+    data class Pinned(val place: Place?) : PlaceMutation
 }
 
 sealed interface PlaceEffect {
     data class Chosen(val place: Place) : PlaceEffect
 }
 
-/** One address box. */
+/** Finding one place. */
 class PlaceViewModel(private val search: PlaceSearch, private val location: DeviceLocation) :
     MviViewModel<PlaceIntent, PlaceMutation, PlaceState, PlaceEffect>(PlaceState()) {
 
@@ -51,11 +63,32 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
                     if (intent.query.trim().length < MIN_QUERY) return@launchLatest
                     // Wait for a pause in typing: each request is one the maps account counts.
                     delay(PAUSE)
-                    mutate(search.suggest(intent.query).fold(PlaceMutation::Suggested, PlaceMutation::Failed))
+                    mutate(search.suggest(intent.query, state.value.near).fold(PlaceMutation::Suggested, PlaceMutation::Failed))
                 }
             }
             is PlaceIntent.Pick -> launchLatest("choose") { choose(search.resolve(intent.suggestion)) }
-            is PlaceIntent.PickedOnMap -> launchLatest("choose") { choose(search.placeAt(intent.location)) }
+            // The address already on screen is the one they agreed to.
+            is PlaceIntent.PickedOnMap -> launchLatest("choose") {
+                val shown = state.value.pin?.takeIf { it.location == intent.location }
+                choose(if (shown != null) Outcome.Success(shown) else search.placeAt(intent.location))
+            }
+            is PlaceIntent.MapMoved -> launchLatest("pin") {
+                mutate(PlaceMutation.PinMoved)
+                // Wait for the map to come to rest.
+                delay(PAUSE)
+                // The pin keeps the exact spot, whatever point the address belongs to.
+                val found = search.placeAt(intent.center)
+                mutate(PlaceMutation.Pinned((found as? Outcome.Success)?.value?.copy(location = intent.center)))
+            }
+            PlaceIntent.Opened -> launchLatest("near") {
+                // Only a help to searching, so not knowing is not an error.
+                val here = location.current()
+                if (here is Outcome.Success) mutate(PlaceMutation.Near(here.value))
+            }
+            PlaceIntent.Closed -> {
+                for (key in listOf("search", "choose", "pin", "near")) launchLatest(key) {}
+                mutate(PlaceMutation.Done)
+            }
             PlaceIntent.UseCurrentLocation -> launchLatest("choose") {
                 mutate(PlaceMutation.Locating)
                 when (val here = location.current()) {
@@ -87,6 +120,9 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
         PlaceMutation.Locating -> state.copy(locating = true, error = null)
         PlaceMutation.Done -> PlaceState()
         is PlaceMutation.Failed -> state.copy(locating = false, searching = false, error = mutation.error)
+        is PlaceMutation.Near -> state.copy(near = mutation.location)
+        PlaceMutation.PinMoved -> state.copy(pin = null, pinSearching = true, error = null)
+        is PlaceMutation.Pinned -> state.copy(pin = mutation.place, pinSearching = false)
     }
 
     private companion object {

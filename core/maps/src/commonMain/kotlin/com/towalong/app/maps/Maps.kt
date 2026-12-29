@@ -1,6 +1,5 @@
 package com.towalong.app.maps
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,9 +7,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.TowAlongFullScreen
+import com.towalong.app.designsystem.components.TowAlongIcon
+import com.towalong.app.designsystem.components.TowAlongIconButton
+import com.towalong.app.designsystem.components.TowAlongIcons
+import com.towalong.app.designsystem.components.TowAlongLoading
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.towalong.app.data.Router
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.components.TowAlongButton
@@ -48,23 +53,74 @@ fun RoutePreview(from: Place?, to: Place?) {
     NativeMap(sceneFor(markers, road), {}, Modifier.fillMaxWidth().height(220.dp))
 }
 
-/** Full screen: move the map under the pin, then confirm. */
+/** Full screen: move the map under the pin, check the address, then confirm. */
 @Composable
-internal fun MapChooser(start: LatLng?, onChoose: (LatLng) -> Unit, onDismiss: () -> Unit) {
-    val scene = remember { sceneFor(listOfNotNull(start)).copy(markers = emptyList()) }
-    var center by remember { mutableStateOf(scene.center) }
-    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier.fillMaxSize().background(TowAlong.colors.background).safeDrawingPadding().padding(TowAlong.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
-        ) {
-            TowAlongText("Move the map so the dot is on the spot.")
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                NativeMap(scene, { center = it }, Modifier.fillMaxSize())
-                Box(Modifier.size(18.dp).background(TowAlong.colors.primary, CircleShape))
+internal fun MapChooser(
+    start: LatLng?,
+    pin: Place?,
+    searching: Boolean,
+    onMove: (LatLng) -> Unit,
+    onChoose: (LatLng) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var target by remember { mutableStateOf(start) }
+    var recentres by remember { mutableStateOf(0) }
+    val scene = remember(target, recentres) {
+        sceneFor(listOfNotNull(target)).copy(markers = emptyList(), request = recentres)
+    }
+    var center by remember { mutableStateOf<LatLng?>(null) }
+    var here by remember { mutableStateOf(false) }
+    val location = remember { deviceLocation() }
+    val findMe = rememberWithLocation { here = true }
+    // Start where the person is if that is already allowed; asking waits until they press the button.
+    LaunchedEffect(Unit) {
+        if (target == null) (location.current() as? Outcome.Success)?.let { target = it.value }
+    }
+    LaunchedEffect(here) {
+        if (!here) return@LaunchedEffect
+        (location.current() as? Outcome.Success)?.let {
+            target = it.value
+            recentres++
+        }
+        here = false
+    }
+
+    TowAlongFullScreen("Choose on map", onDismiss) {
+        Row(Modifier.padding(horizontal = TowAlong.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            TowAlongIconButton(TowAlongIcons.Back, "Back", onDismiss)
+            TowAlongText("Choose on map", role = TextRole.Title)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            NativeMap(
+                scene,
+                {
+                    center = it
+                    onMove(it)
+                },
+                Modifier.fillMaxSize(),
+            )
+            // Lifted so that the point of the pin, not its middle, marks the spot.
+            TowAlongIcon(
+                TowAlongIcons.Pin, null, Modifier.offset(y = -PIN / 2).size(PIN), tint = TowAlong.colors.danger,
+            )
+            TowAlongIconButton(
+                TowAlongIcons.MyLocation, "Go to my location", findMe,
+                Modifier.align(Alignment.BottomEnd).padding(TowAlong.spacing.md),
+                variant = ButtonVariant.Outline,
+            )
+        }
+        Column(Modifier.padding(TowAlong.spacing.lg), Arrangement.spacedBy(TowAlong.spacing.sm)) {
+            if (searching) {
+                TowAlongLoading { TowAlongSkeletonText(0.8f, TextRole.Subtitle) }
+            } else {
+                TowAlongText(pin?.name ?: "Move the map to the spot", role = TextRole.Subtitle, maxLines = 2)
             }
-            TowAlongButton("Use this spot", { onChoose(center) }, Modifier.fillMaxWidth())
-            TowAlongButton("Cancel", onDismiss, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost)
+            TowAlongButton(
+                "Confirm location", { center?.let(onChoose) }, Modifier.fillMaxWidth(),
+                enabled = center != null && !searching,
+            )
         }
     }
 }
+
+private val PIN = 40.dp

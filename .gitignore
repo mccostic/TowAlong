@@ -20,3 +20,6 @@ node_modules/
 # Your Mapbox token
 androidApp/src/main/res/values/mapbox.xml
 iosApp/Configuration/Secrets.xcconfig
+
+# Emulator logs
+*-debug.log

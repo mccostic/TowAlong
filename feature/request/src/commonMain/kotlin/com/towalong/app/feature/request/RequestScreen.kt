@@ -30,7 +30,7 @@ import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
-import com.towalong.app.maps.PlaceField
+import com.towalong.app.maps.PlaceRouteFields
 import com.towalong.app.maps.RoutePreview
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.VehicleClass
@@ -73,8 +73,9 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
                 }
                 TowAlongDivider()
             }
-            PlaceField("Pick-up", form.pickup) { edit(form.copy(pickup = it)) }
-            PlaceField("Drop-off", form.dropoff) { edit(form.copy(dropoff = it)) }
+            PlaceRouteFields(
+                "Pick-up", "Choose pick-up", form.pickup, "Drop-off", "Choose destination", form.dropoff,
+            ) { pickup, dropoff -> edit(form.copy(pickup = pickup, dropoff = dropoff)) }
             RoutePreview(form.pickup, form.dropoff)
             TowAlongText("Vehicle", role = TextRole.Subtitle)
             TowAlongChoiceGroup(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })

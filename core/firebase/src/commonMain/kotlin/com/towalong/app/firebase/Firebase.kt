@@ -1,11 +1,16 @@
 package com.towalong.app.firebase
 
 import com.towalong.app.data.AuthRepository
+import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
+import com.towalong.app.data.Router
 import com.towalong.app.data.Telemetry
+import com.towalong.app.data.TripRepository
+import kotlin.time.Clock
 
 /** Everything the app takes from Firebase. Create it only once Firebase has started. */
-class FirebaseBackend {
+/** [router] finds the road a listed truck will drive. */
+class FirebaseBackend(router: Router, clock: Clock) {
     val telemetry: Telemetry = telemetrySdk()
 
     private val authSdk = authSdk()
@@ -14,6 +19,9 @@ class FirebaseBackend {
 
     val auth: AuthRepository = FirebaseAuthRepository(authSdk, telemetry, devices)
     val profiles: ProfileRepository = FirebaseProfileRepository(authSdk, documents, telemetry)
+
+    val trips: TripRepository = FirebaseTripRepository(authSdk, documents, telemetry, router, clock)
+    val jobs: JobRepository = FirebaseJobRepository(authSdk, documents, telemetry, clock)
 
     /** Keeps this phone's push token on the signed-in account. Never returns. */
     suspend fun keepDeviceRegistered() = devices.keepRegistered()

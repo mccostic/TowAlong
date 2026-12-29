@@ -30,7 +30,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
             zoom(scene.zoom)
         }
     }
-    LaunchedEffect(scene.center, scene.zoom) {
+    LaunchedEffect(scene.center, scene.zoom, scene.request) {
         viewport.setCameraOptions {
             center(scene.center.point())
             zoom(scene.zoom)

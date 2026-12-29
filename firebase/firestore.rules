@@ -48,5 +48,111 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
           ['availableName', 'availableLat', 'availableLng', 'availableRadiusKm']);
     }
+
+    function approved() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/companies/$(request.auth.uid)).data.status == 'APPROVED';
+    }
+    function place(data, prefix) {
+      return text(data[prefix + 'Name']) || (data[prefix + 'Name'] is string && data[prefix + 'Name'].size() <= 300);
+    }
+
+    // A truck listing where it is heading. Any signed-in person can see who is heading where.
+    match /trips/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if isMe(uid) && approved()
+        && request.resource.data.keys().hasOnly(
+          ['providerName', 'originName', 'originLat', 'originLng', 'destinationName', 'destinationLat',
+           'destinationLng', 'route', 'departure', 'truckType', 'maxWeightKg', 'maxDetourKm', 'priceCad'])
+        && request.resource.data.providerName
+          == get(/databases/$(database)/documents/companies/$(uid)).data.businessName
+        && request.resource.data.route is list;
+      allow delete: if isMe(uid);
+    }
+
+    // A tow. The customer, the truck that took it and the truck it was booked with can see it; so can any
+    // approved company while nobody has it.
+    match /jobs/{job} {
+      allow read: if request.auth != null && (
+        resource.data.customerId == request.auth.uid
+        || resource.data.providerId == request.auth.uid
+        || resource.data.offeredTo == request.auth.uid
+        || (resource.data.status == 'OPEN' && resource.data.offeredTo == '' && approved()));
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(
+          ['customerId', 'providerId', 'offeredTo', 'tripId', 'status', 'createdAt', 'scheduledFor', 'note',
+           'pickupName', 'pickupLat', 'pickupLng', 'dropoffName', 'dropoffLat', 'dropoffLng', 'make', 'model',
+           'problem', 'vehicleClass', 'weightKg', 'rolls', 'rating'])
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'OPEN'
+        && request.resource.data.providerId == ''
+        && request.resource.data.rating == 0
+        && request.resource.data.offeredTo is string
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1000
+        && request.resource.data.problem is string && request.resource.data.problem.size() <= 1000
+        && text(request.resource.data.make) && text(request.resource.data.model)
+        && request.resource.data.pickupLat is number && request.resource.data.pickupLng is number
+        && request.resource.data.dropoffLat is number && request.resource.data.dropoffLng is number
+        && place(request.resource.data, 'pickup') && place(request.resource.data, 'dropoff');
+
+      // Each step is allowed only from the state before it, which is what stops two trucks both accepting.
+      allow update: if request.auth != null && (accepting() || declining() || advancing() || cancelling() || rating());
+
+      function changes(fields) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+      }
+      function accepting() {
+        return resource.data.status == 'OPEN'
+          && resource.data.customerId != request.auth.uid
+          && resource.data.offeredTo in ['', request.auth.uid]
+          && request.resource.data.status == 'ACCEPTED'
+          && request.resource.data.providerId == request.auth.uid
+          && request.resource.data.offeredTo == ''
+          && changes(['status', 'providerId', 'offeredTo'])
+          && approved();
+      }
+      function declining() {
+        return resource.data.status == 'OPEN'
+          && resource.data.offeredTo == request.auth.uid
+          && request.resource.data.offeredTo == ''
+          && request.resource.data.tripId == ''
+          && changes(['offeredTo', 'tripId']);
+      }
+      function advancing() {
+        return resource.data.providerId == request.auth.uid
+          && changes(['status'])
+          && ((resource.data.status == 'ACCEPTED' && request.resource.data.status == 'EN_ROUTE')
+            || (resource.data.status == 'EN_ROUTE' && request.resource.data.status == 'LOADED')
+            || (resource.data.status == 'LOADED' && request.resource.data.status == 'DELIVERED'));
+      }
+      function cancelling() {
+        return resource.data.customerId == request.auth.uid
+          && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE']
+          && request.resource.data.status == 'CANCELLED'
+          && changes(['status']);
+      }
+      function rating() {
+        return resource.data.customerId == request.auth.uid
+          && resource.data.status == 'DELIVERED'
+          && resource.data.rating == 0
+          && request.resource.data.rating in [1, 2, 3, 4, 5]
+          && changes(['rating']);
+      }
+
+      // Names and phone numbers, each written by its owner and read only by the two sides of the job.
+      match /contacts/{side} {
+        function parent() { return get(/databases/$(database)/documents/jobs/$(job)).data; }
+        function parentAfter() { return getAfter(/databases/$(database)/documents/jobs/$(job)).data; }
+
+        allow read: if request.auth != null
+          && (parent().customerId == request.auth.uid || parent().providerId == request.auth.uid);
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['name', 'phone'])
+          && text(request.resource.data.name) && text(request.resource.data.phone)
+          && ((side == 'customer' && parentAfter().customerId == request.auth.uid)
+            || (side == 'provider' && parentAfter().providerId == request.auth.uid));
+      }
+    }
   }
 }
