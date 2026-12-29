@@ -14,10 +14,16 @@ import com.towalong.app.model.TruckType
  * Anything unrecognised is read as absent or as the least trusted value, never as a crash.
  */
 
-internal fun profileOf(userId: String, user: Map<String, Any?>?, company: Map<String, Any?>?) = Profile(
+internal fun profileOf(
+    userId: String,
+    user: Map<String, Any?>?,
+    company: Map<String, Any?>?,
+    knownName: String? = null,
+    knownPhone: String? = null,
+) = Profile(
     userId = userId,
-    name = user?.get("name") as? String ?: "",
-    phone = user?.get("phone") as? String ?: "",
+    name = user?.get("name") as? String ?: knownName.orEmpty(),
+    phone = user?.get("phone") as? String ?: knownPhone.orEmpty(),
     role = Role.entries.find { it.name == user?.get("role") },
     provider = company?.let(::providerOf),
 )

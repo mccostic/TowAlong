@@ -39,7 +39,7 @@ internal class FirebaseProfileRepository(
 
     private fun profile(uid: String): Flow<Outcome<Profile>> =
         combine(documents.observe(user(uid)), documents.observe(company(uid))) { user, company ->
-            Outcome.Success(profileOf(uid, user, company)) as Outcome<Profile>
+            Outcome.Success(profileOf(uid, user, company, auth.knownName, auth.knownPhone)) as Outcome<Profile>
         }
             .retryWhen { cause, _ ->
                 emit(Outcome.Failure(telemetry.report(cause)))

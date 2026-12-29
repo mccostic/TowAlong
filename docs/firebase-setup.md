@@ -7,7 +7,10 @@ You do this once. Until the two config files are added, the app runs in demo mod
 In the [Firebase console](https://console.firebase.google.com):
 
 1. **Add project**.
-2. **Build → Authentication → Sign-in method**: enable **Email/Password**.
+2. **Build → Authentication → Sign-in method**: enable **Phone** and **Google**.
+   - **Text messages cost money and need the Blaze (pay-as-you-go) plan.** To try things for free, add
+     numbers under **Phone → Phone numbers for testing**, each with a fixed code. Nothing is sent to them.
+   - Under **Authentication → Settings → SMS region policy**, allow Canada (and anywhere else you need).
 3. **Build → Firestore Database → Create database**, in production mode. Pick a Canadian region
    (`northamerica-northeast1`); it cannot be changed later.
 
@@ -24,15 +27,21 @@ Until this is done the app can sign in but shows "Your account can't do that yet
 ## 3. Android
 
 1. **Project settings → Your apps → Add app → Android**, package name `com.towalong.app`.
-2. Download `google-services.json` into `androidApp/`.
-3. Build and run.
+2. Add your signing certificate's **SHA-1 and SHA-256** to that app. Phone and Google sign-in both
+   fail without them. For debug builds, run `./gradlew :androidApp:signingReport`.
+3. Download `google-services.json` into `androidApp/`. Do this after enabling Google and adding the
+   fingerprints, or download it again.
+4. Build and run. Google sign-in needs a device or emulator with Google Play and a Google account.
 
 ## 4. iOS
 
 1. **Add app → iOS**, bundle ID: the `PRODUCT_BUNDLE_IDENTIFIER` shown in Xcode under
    **Signing & Capabilities** (it is set in `iosApp/Configuration/Config.xcconfig`).
 2. Download `GoogleService-Info.plist` into `iosApp/iosApp/`. Xcode picks it up from the folder.
-3. Open `iosApp` in Xcode and wait for the Swift packages to resolve (the first time takes a few minutes).
+3. In `iosApp/Configuration/Config.xcconfig` set:
+   - `GOOGLE_URL_SCHEME` to `REVERSED_CLIENT_ID` from `GoogleService-Info.plist`
+   - `FIREBASE_URL_SCHEME` to the **Encoded App ID** under **Project settings → your iOS app**
+4. Open `iosApp` in Xcode and wait for the Swift packages to resolve (the first time takes a few minutes).
 
 `iosApp/KotlinMultiplatformLinkedPackage` links the Firebase Apple SDK. It is generated; if Xcode says the
 Swift package linkage is out of date, regenerate it on the Mac and build again:
@@ -46,7 +55,7 @@ XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkage
 Enable **Google Analytics** on the project (offered when you create it) and open **Crashlytics** once in the
 console. Both then work with no more setup.
 
-- Events: `sign_up`, `login`, `account_set_up` (with the role) and `company_applied`. The only identifier
+- Events: `login` (with the method), `account_set_up` (with the role) and `company_applied`. The only identifier
   sent is the Firebase user id: no names, emails, phone numbers or places.
 - Android uploads its symbol mappings in the build; iOS uploads dSYMs from the "Upload Crashlytics
   symbols" build phase. A Kotlin crash on iOS may show a less helpful stack than a Swift one.
@@ -76,7 +85,15 @@ the app from changing `status`.
 
 | Where | Fields |
 |---|---|
-| Authentication | email, password (hashed by Firebase) |
+| Authentication | phone number, or the Google account's name and email |
 | `users/{uid}` | `name`, `phone`, `role` (`CUSTOMER` or `TOWING_COMPANY`, chosen once) |
 | `companies/{uid}` | business name, truck, `status`, where it is taking jobs |
 | `users/{uid}/devices/{token}` | `ANDROID` or `IOS`; removed on sign-out |
+
+## Good to know
+
+- A phone sign-in and a Google sign-in are **separate accounts**, even for the same person. Linking them is
+  not built.
+- On iOS, without push set up (section 6), phone sign-in first shows a short browser check.
+- Google's branding rules expect its logo on the "Continue with Google" button. Add the official asset
+  before releasing.

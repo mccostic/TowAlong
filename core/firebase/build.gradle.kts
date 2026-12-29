@@ -29,6 +29,12 @@ kotlin {
                 "FirebaseMessaging",
             ),
         )
+        swiftPackage(
+            url = url("https://github.com/google/GoogleSignIn-iOS.git"),
+            version = from("9.0.0"),
+            products = listOf(product("GoogleSignIn")),
+            importedClangModules = listOf("GoogleSignIn"),
+        )
     }
 
     sourceSets {
@@ -42,6 +48,9 @@ kotlin {
             implementation(libs.firebase.analytics)
             implementation(libs.firebase.crashlytics)
             implementation(libs.firebase.messaging)
+            implementation(libs.androidx.credentials)
+            implementation(libs.androidx.credentials.play.services)
+            implementation(libs.google.id)
             implementation(libs.kotlinx.coroutines.play.services)
         }
     }
