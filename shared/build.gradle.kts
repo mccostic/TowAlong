@@ -22,6 +22,7 @@ kotlin {
                 api(project(":core:model"))
                 implementation(project(":core:mvi"))
                 implementation(project(":core:data"))
+                implementation(project(":core:network"))
                 implementation(project(":core:firebase"))
                 api(project(":core:maps"))
                 implementation(project(":core:designsystem"))

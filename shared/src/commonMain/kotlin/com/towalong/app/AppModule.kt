@@ -14,6 +14,7 @@ import com.towalong.app.feature.request.requestModule
 import com.towalong.app.firebase.FirebaseBackend
 import com.towalong.app.maps.mapsModule
 import com.towalong.app.model.Outcome
+import com.towalong.app.network.networkModule
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,13 +65,13 @@ private val appModule = module {
 
 private var started = false
 
-internal fun initKoin(firebase: Boolean, mapboxToken: String?) {
+internal fun initKoin(firebase: Boolean, mapboxToken: String?, debugging: Boolean = false) {
     if (started) return
     started = true
     demoMode = !firebase
     startKoin {
         modules(
-            appModule, mapsModule(mapboxToken), if (firebase) firebaseModule else demoModule,
+            appModule, networkModule(debugging), mapsModule(mapboxToken), if (firebase) firebaseModule else demoModule,
             authModule, accountModule, requestModule, jobsModule, driveModule,
         )
     }
