@@ -27,7 +27,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun App() {
-    initKoin(rememberFirebaseStarted(), rememberMapboxToken())
+    initKoin(rememberFirebaseStarted(), rememberMapboxToken(), rememberIsDebugBuild())
     TowAlongTheme {
         Box(Modifier.fillMaxSize().background(TowAlong.colors.background).safeDrawingPadding()) {
             Root()
@@ -65,6 +65,10 @@ private fun FreshViewModels(id: String, content: @Composable () -> Unit) {
 /** Starts Firebase if the app is configured for it, and says whether it is. */
 @Composable
 internal expect fun rememberFirebaseStarted(): Boolean
+
+/** Whether this build may log its network traffic. */
+@Composable
+internal expect fun rememberIsDebugBuild(): Boolean
 
 /** Asks once, after sign-in, when there is something to be told about. */
 @Composable

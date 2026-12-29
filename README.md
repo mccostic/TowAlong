@@ -26,6 +26,7 @@ feature/                 auth, request, jobs, drive, account
 core/model               Domain types and route matching (pure Kotlin)
 core/mvi                 MviViewModel and effect collection
 core/data                Repository interfaces and the demo backend
+core/network             The shared HTTP client, safe calls and the logger
 core/firebase            Native Firebase SDKs: accounts, profiles, push, analytics, crashes
 core/designsystem        Tokens, theme and components (no Material); see docs/design-system.md
 build-logic/             Gradle convention plugins

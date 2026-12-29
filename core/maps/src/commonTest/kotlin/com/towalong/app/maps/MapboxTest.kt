@@ -4,17 +4,28 @@ import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
-import io.ktor.client.HttpClient
+import com.towalong.app.network.AppLogger
+import com.towalong.app.network.HttpClientFactory
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 
+private object Quiet : AppLogger {
+    override fun debug(tag: String, message: String) = Unit
+    override fun error(tag: String, message: String) = Unit
+}
+
 class MapboxTest {
     private fun mapbox(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
-        Mapbox(HttpClient(MockEngine { respond(body, status) }), "pk.test")
+        run {
+            val engine = MockEngine { respond(body, status, headersOf(HttpHeaders.ContentType, "application/json")) }
+            Mapbox(HttpClientFactory(Quiet, logRequests = false).create(engine), Quiet, "pk.test")
+        }
 
     private val moncton = Place("Moncton", LatLng(46.09, -64.78))
     private val fredericton = Place("Fredericton", LatLng(45.96, -66.64))
