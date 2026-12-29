@@ -1,0 +1,69 @@
+package com.towalong.app.data
+
+import com.towalong.app.data.demo.DemoBackend
+import com.towalong.app.model.AppError
+import com.towalong.app.model.JobStatus
+import com.towalong.app.model.Outcome
+import com.towalong.app.model.RoadNetwork
+import com.towalong.app.model.TowRequest
+import com.towalong.app.model.Truck
+import com.towalong.app.model.TruckType
+import com.towalong.app.model.Vehicle
+import com.towalong.app.model.VehicleClass
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+
+class DemoBackendTest {
+    private val backend = DemoBackend()
+    private val request = TowRequest(
+        RoadNetwork.town("Salisbury"), RoadNetwork.town("Fredericton"),
+        Vehicle("Sedan", VehicleClass.CAR, 1500, rolls = true),
+    )
+
+    private suspend fun <T> kotlinx.coroutines.flow.Flow<Outcome<T>>.value(): T =
+        assertIs<Outcome.Success<T>>(first()).value
+
+    private suspend fun becomeProvider() {
+        backend.applyAsProvider("Me Towing", Truck(TruckType.FLATBED, 3000))
+        backend.setAvailability(RoadNetwork.town("Moncton"), 50)
+    }
+
+    @Test
+    fun onlyProvidersSeeNearbyJobs() = runTest {
+        assertTrue(backend.observeNearbyJobs().value().isEmpty())
+        becomeProvider()
+        assertEquals(listOf("demo-job"), backend.observeNearbyJobs().value().map { it.id })
+    }
+
+    @Test
+    fun aJobCanOnlyBeAcceptedOnce() = runTest {
+        becomeProvider()
+        assertIs<Outcome.Success<Unit>>(backend.accept("demo-job"))
+        assertEquals(Outcome.Failure(AppError.Conflict), backend.accept("demo-job"))
+    }
+
+    @Test
+    fun jobStatusMovesOneStepAtATime() = runTest {
+        becomeProvider()
+        backend.accept("demo-job")
+        assertEquals(Outcome.Failure(AppError.Conflict), backend.advance("demo-job", JobStatus.DELIVERED))
+        backend.advance("demo-job", JobStatus.EN_ROUTE)
+        backend.advance("demo-job", JobStatus.LOADED)
+        backend.advance("demo-job", JobStatus.DELIVERED)
+        assertEquals(JobStatus.DELIVERED, backend.observeMyJobs().value().single().status)
+    }
+
+    @Test
+    fun bookingATruckOffersItTheJobWithoutSharingAPhone() = runTest {
+        val match = assertIs<Outcome.Success<List<com.towalong.app.model.TripMatch>>>(backend.findMatches(request)).value.single()
+        backend.request(request, match)
+        val job = backend.observeMyJobs().value().single()
+        assertEquals(match.trip.providerId, job.offeredTo)
+        assertNull(job.contactPhone)
+    }
+}

@@ -1,6 +1,7 @@
 rootProject.name = "TowAlong"
 
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             mavenContent {
@@ -29,3 +30,5 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
+include(":core:model", ":core:mvi", ":core:data", ":core:supabase", ":core:designsystem")
+include(":feature:auth", ":feature:request", ":feature:jobs", ":feature:drive", ":feature:account")

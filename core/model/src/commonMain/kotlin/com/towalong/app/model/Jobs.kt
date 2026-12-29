@@ -1,0 +1,69 @@
+package com.towalong.app.model
+
+import kotlin.time.Instant
+
+/** An empty return trip a provider has posted. */
+data class Trip(
+    val id: String,
+    val providerId: String,
+    val providerName: String,
+    val origin: Place,
+    val destination: Place,
+    val route: List<LatLng>,
+    val departure: Instant,
+    val truck: Truck,
+    val maxDetourKm: Int,
+    /** The provider's own asking price; the app does not price jobs. */
+    val priceCad: Int?,
+)
+
+data class TripDraft(
+    val origin: Place,
+    val destination: Place,
+    val departure: Instant,
+    val maxDetourKm: Int,
+    val priceCad: Int?,
+)
+
+data class TowRequest(
+    val pickup: Place,
+    val dropoff: Place,
+    val vehicle: Vehicle,
+    val note: String = "",
+    /** Null means "as soon as possible". */
+    val scheduledFor: Instant? = null,
+)
+
+enum class JobStatus {
+    OPEN, ACCEPTED, EN_ROUTE, LOADED, DELIVERED, CANCELLED;
+
+    val isFinished: Boolean get() = this == DELIVERED || this == CANCELLED
+
+    /** The step the assigned provider takes next, if any. */
+    val next: JobStatus?
+        get() = when (this) {
+            ACCEPTED -> EN_ROUTE
+            EN_ROUTE -> LOADED
+            LOADED -> DELIVERED
+            OPEN, DELIVERED, CANCELLED -> null
+        }
+
+    /** Once the vehicle is on the truck it has to be delivered. */
+    val customerCanCancel: Boolean get() = this == OPEN || this == ACCEPTED || this == EN_ROUTE
+}
+
+data class Job(
+    val id: String,
+    val customerId: String,
+    val request: TowRequest,
+    val status: JobStatus,
+    val createdAt: Instant,
+    val providerId: String? = null,
+    /** Set when the customer booked one truck; only that provider sees the job until they decline. */
+    val offeredTo: String? = null,
+    val tripId: String? = null,
+    /** The other party, as visible to the signed-in user. Null until a truck accepts. */
+    val contactName: String? = null,
+    val contactPhone: String? = null,
+    val rating: Int? = null,
+)
