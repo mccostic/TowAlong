@@ -98,7 +98,8 @@ internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onInten
 private fun Details(job: Job) {
     TowAlongCard {
         val vehicle = job.request.vehicle
-        TowAlongText("${vehicle.vehicleClass.label}: ${vehicle.description}")
+        TowAlongText("${vehicle.vehicleClass.label}: ${vehicle.name}")
+        TowAlongText(vehicle.problem)
         TowAlongText(if (vehicle.rolls) "Rolls" else "Does not roll: flatbed needed", role = TextRole.BodySmall, muted = true)
         TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible")
         if (job.request.note.isNotBlank()) TowAlongText(job.request.note)

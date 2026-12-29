@@ -21,7 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 
-/** Pick one of many. Opens a sheet, with a filter box once the list is long. */
+/**
+ * Pick one of many. Opens a sheet, with a filter box once the list is long. With [custom], what is typed
+ * in that box can itself be chosen, for when the list lacks it or failed to load.
+ */
 @Composable
 fun <T> TowAlongSelect(
     label: String,
@@ -31,13 +34,21 @@ fun <T> TowAlongSelect(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "Choose",
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    message: String? = null,
+    custom: ((String) -> T)? = null,
+    onOpen: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     val interactions = remember { MutableInteractionSource() }
-    val state = rememberUpdatedStyleState(interactions) {}
+    val state = rememberUpdatedStyleState(interactions) { it.isEnabled = enabled }
 
     Column(
-        modifier.fillMaxWidth().clickable(interactions, indication = null, role = Role.DropdownList) { open = true },
+        modifier.fillMaxWidth().clickable(interactions, indication = null, enabled = enabled, role = Role.DropdownList) {
+            open = true
+            onOpen()
+        },
         verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs),
     ) {
         TowAlongText(label, role = TextRole.Label)
@@ -50,9 +61,23 @@ fun <T> TowAlongSelect(
     if (open) {
         var filter by remember { mutableStateOf("") }
         TowAlongBottomSheet(label, onDismiss = { open = false }) {
-            if (options.size > 8) TowAlongTextField(filter, { filter = it }, "Search")
+            val typed = filter.trim()
+            if (custom != null || options.size > 8) TowAlongTextField(filter, { filter = it }, "Search")
+            if (loading) TowAlongSpinner(Modifier.align(Alignment.CenterHorizontally), color = TowAlong.colors.primary)
+            if (message != null) TowAlongText(message, role = TextRole.BodySmall, muted = true)
             LazyColumn {
-                items(options.filter { optionLabel(it).contains(filter.trim(), ignoreCase = true) }) { option ->
+                if (custom != null && typed.isNotEmpty() && options.none { optionLabel(it).equals(typed, ignoreCase = true) }) {
+                    item {
+                        TowAlongListItem(
+                            "Use \"$typed\"",
+                            onClick = {
+                                open = false
+                                onSelect(custom(typed))
+                            },
+                        )
+                    }
+                }
+                items(options.filter { optionLabel(it).contains(typed, ignoreCase = true) }) { option ->
                     TowAlongListItem(
                         optionLabel(option),
                         onClick = {
