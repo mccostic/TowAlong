@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongFieldAction
+import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
@@ -37,6 +39,9 @@ fun PlaceField(label: String, selected: Place?, onSelect: (Place?) -> Unit) {
     TowAlongTextField(
         state.query, { model.onIntent(PlaceIntent.Typed(it)) }, label,
         placeholder = "Address or place",
+        trailing = {
+            TowAlongFieldAction(TowAlongIcons.MyLocation, "Use my current location", locate, loading = state.locating)
+        },
     )
     state.suggestions.forEach { suggestion ->
         TowAlongListItem(
@@ -45,7 +50,6 @@ fun PlaceField(label: String, selected: Place?, onSelect: (Place?) -> Unit) {
             onClick = { model.onIntent(PlaceIntent.Pick(suggestion)) },
         )
     }
-    TowAlongButton("Use my current location", locate, variant = ButtonVariant.Ghost, loading = state.locating)
     if (isMapAvailable()) {
         var choosing by remember { mutableStateOf(false) }
         TowAlongButton("Choose on map", { choosing = true }, variant = ButtonVariant.Ghost)
