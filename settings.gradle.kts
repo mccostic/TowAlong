@@ -30,5 +30,5 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
-include(":core:model", ":core:mvi", ":core:data", ":core:supabase", ":core:designsystem")
+include(":core:model", ":core:mvi", ":core:data", ":core:firebase", ":core:designsystem")
 include(":feature:auth", ":feature:request", ":feature:jobs", ":feature:drive", ":feature:account")

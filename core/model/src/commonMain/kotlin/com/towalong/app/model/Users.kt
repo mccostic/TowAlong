@@ -15,14 +15,18 @@ data class ProviderDetails(
 
 enum class DocumentKind { DRIVER_LICENCE, VEHICLE_REGISTRATION, INSURANCE }
 
-/** An account is a customer until it registers a towing company, which fills in [provider]. */
+/** Chosen once, when the account is set up. */
+enum class Role { CUSTOMER, TOWING_COMPANY }
+
+/** [role] is null until the account is set up; [provider] is filled in once a company registers. */
 data class Profile(
     val userId: String,
     val name: String,
     val phone: String,
+    val role: Role? = null,
     val provider: ProviderDetails? = null,
 ) {
     val providerStatus: ProviderStatus get() = provider?.status ?: ProviderStatus.NONE
-    val isCompany: Boolean get() = provider != null
-    val isComplete: Boolean get() = name.isNotBlank() && phone.isNotBlank()
+    val isCompany: Boolean get() = role == Role.TOWING_COMPANY
+    val isComplete: Boolean get() = name.isNotBlank() && phone.isNotBlank() && role != null
 }

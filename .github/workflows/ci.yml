@@ -26,19 +26,24 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Regenerate the Swift package linkage
+        run: XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
+      - name: Show what changed, to be committed if anything did
+        run: |
+          git add -A iosApp .swiftpm-locks 2>/dev/null || git add -A iosApp
+          git diff --cached --stat
+          git diff --cached -- iosApp
+      - name: Build the iOS app for the simulator
+        run: |
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
 
-  database:
+  rules:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgis/postgis:16-3.4
-        env: { POSTGRES_PASSWORD: postgres }
-        ports: ['5432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
-    env:
-      PGHOST: localhost
-      PGUSER: postgres
-      PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
-      - run: ./supabase/tests/run.sh
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd firebase && npm ci && npm test

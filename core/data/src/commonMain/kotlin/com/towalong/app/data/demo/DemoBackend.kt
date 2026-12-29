@@ -14,6 +14,7 @@ import com.towalong.app.model.Place
 import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
+import com.towalong.app.model.Role
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.RouteMatcher
 import com.towalong.app.model.TowRequest
@@ -80,14 +81,24 @@ class DemoBackend(
     override val session: Flow<Session> =
         db.map { if (it.userId == null) Session.SignedOut else Session.SignedIn(it.userId) }.distinctUntilChanged()
 
-    override suspend fun sendCode(email: String): Outcome<Unit> =
-        if ('@' in email) ok() else invalid("Enter an email address")
+    override suspend fun signUp(email: String, password: String) = signIn(email, password)
 
-    override suspend fun verifyCode(email: String, code: String): Outcome<Unit> {
-        if (code.length != CODE_LENGTH) return invalid("Enter the $CODE_LENGTH-digit code")
+    // Demo accounts are not stored, so any well-formed pair gets in.
+    override suspend fun signIn(email: String, password: String): Outcome<Unit> {
+        if ('@' !in email) return invalid("Enter an email address")
+        if (password.length < MIN_PASSWORD) return invalid("Use at least $MIN_PASSWORD characters")
         db.update { it.copy(userId = ME) }
         return ok()
     }
+
+    override suspend fun sendPasswordReset(email: String): Outcome<Unit> =
+        if ('@' in email) ok() else invalid("Enter an email address")
+
+    /**
+     * Used when accounts live elsewhere and only trips and jobs are held here: take on that account,
+     * so what it does is recorded as its own.
+     */
+    fun follow(profile: Profile) = db.update { it.copy(userId = profile.userId, profile = profile) }
 
     override suspend fun signOut(): Outcome<Unit> {
         db.update { it.copy(userId = null) }
@@ -96,8 +107,8 @@ class DemoBackend(
 
     override fun observeProfile(): Flow<Outcome<Profile>> = watch { it.profile }
 
-    override suspend fun saveContact(name: String, phone: String) = change { db ->
-        db.copy(profile = db.profile.copy(name = name.trim(), phone = phone.trim()))
+    override suspend fun saveContact(name: String, phone: String, role: Role) = change { db ->
+        db.copy(profile = db.profile.copy(name = name.trim(), phone = phone.trim(), role = db.profile.role ?: role))
     }
 
     override suspend fun applyAsProvider(businessName: String, truck: Truck) = change { db ->
@@ -121,10 +132,10 @@ class DemoBackend(
     }
 
     override fun observeMyTrips(): Flow<Outcome<List<Trip>>> =
-        watch { db -> db.trips.filter { it.providerId == ME && it.isUnderWay() } }
+        watch { db -> db.trips.filter { it.providerId == db.me && it.isUnderWay() } }
 
     override fun observeHeadingOut(): Flow<Outcome<List<Trip>>> =
-        watch { db -> db.trips.filter { it.providerId != ME && it.isUnderWay() } }
+        watch { db -> db.trips.filter { it.providerId != db.me && it.isUnderWay() } }
 
     private fun Trip.isUnderWay() = RouteMatcher.progress(this, clock.now()) < 1.0
 
@@ -133,8 +144,8 @@ class DemoBackend(
         if (draft.origin == draft.destination) return invalid("Pick two different towns")
         return change { db ->
             db.copy(
-                trips = db.trips.filterNot { it.providerId == ME } + Trip(
-                    id = "trip-${db.nextId}", providerId = ME, providerName = provider.businessName,
+                trips = db.trips.filterNot { it.providerId == db.me } + Trip(
+                    id = "trip-${db.nextId}", providerId = db.me, providerName = provider.businessName,
                     origin = draft.origin, destination = draft.destination,
                     route = RoadNetwork.route(draft.origin, draft.destination), departure = clock.now(),
                     truck = provider.truck, maxDetourKm = RouteMatcher.MAX_DETOUR_KM, priceCad = draft.priceCad,
@@ -145,23 +156,23 @@ class DemoBackend(
     }
 
     override suspend fun withdraw(tripId: String): Outcome<Unit> = change { db ->
-        db.copy(trips = db.trips.filterNot { it.id == tripId && it.providerId == ME })
+        db.copy(trips = db.trips.filterNot { it.id == tripId && it.providerId == db.me })
     }
 
     override suspend fun findMatches(request: TowRequest): Outcome<List<TripMatch>> =
-        Outcome.Success(RouteMatcher.rank(db.value.trips.filter { it.providerId != ME }, request, clock.now()))
+        Outcome.Success(RouteMatcher.rank(db.value.trips.filter { it.providerId != db.value.me }, request, clock.now()))
 
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = watch { db ->
-        db.jobs.filter { it.customerId == ME || it.providerId == ME || it.offeredTo == ME }
+        db.jobs.filter { it.customerId == db.me || it.providerId == db.me || it.offeredTo == db.me }
             .sortedByDescending { it.createdAt }
-            .map { it.withContact() }
+            .map { it.withContact(db.me) }
     }
 
     override fun observeNearbyJobs(): Flow<Outcome<List<Job>>> = watch { db ->
         val provider = db.profile.provider
         val at = provider?.availableAt
         if (provider == null || at == null) emptyList() else db.jobs.filter { job ->
-            job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != ME &&
+            job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me &&
                 provider.truck.canCarry(job.request.vehicle) &&
                 job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
         }
@@ -172,7 +183,7 @@ class DemoBackend(
         var created: Job? = null
         db.update { db ->
             val job = Job(
-                id = "job-${db.nextId}", customerId = ME, request = request, status = JobStatus.OPEN,
+                id = "job-${db.nextId}", customerId = db.me, request = request, status = JobStatus.OPEN,
                 createdAt = clock.now(), offeredTo = match?.trip?.providerId, tripId = match?.trip?.id,
             )
             created = job
@@ -183,32 +194,36 @@ class DemoBackend(
 
     override suspend fun accept(jobId: String): Outcome<Unit> {
         if (approvedProvider() == null) return fail(AppError.NotAllowed)
-        return onJob(jobId, { it.status == JobStatus.OPEN && it.customerId != ME && (it.offeredTo ?: ME) == ME }) {
-            it.copy(status = JobStatus.ACCEPTED, providerId = ME, offeredTo = null)
+        return onJob(jobId, { it.status == JobStatus.OPEN && it.customerId != me && (it.offeredTo ?: me) == me }) {
+            it.copy(status = JobStatus.ACCEPTED, providerId = me, offeredTo = null)
         }
     }
 
     override suspend fun decline(jobId: String) =
-        onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == ME }) { it.copy(offeredTo = null, tripId = null) }
+        onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == me }) { it.copy(offeredTo = null, tripId = null) }
 
     override suspend fun advance(jobId: String, to: JobStatus) =
-        onJob(jobId, { it.providerId == ME && it.status.next == to }) { it.copy(status = to) }
+        onJob(jobId, { it.providerId == me && it.status.next == to }) { it.copy(status = to) }
 
     override suspend fun cancel(jobId: String) =
-        onJob(jobId, { it.customerId == ME && it.status.customerCanCancel }) { it.copy(status = JobStatus.CANCELLED) }
+        onJob(jobId, { it.customerId == me && it.status.customerCanCancel }) { it.copy(status = JobStatus.CANCELLED) }
 
     override suspend fun rate(jobId: String, stars: Int): Outcome<Unit> {
         if (stars !in 1..5) return invalid("Rate from 1 to 5")
-        return onJob(jobId, { it.customerId == ME && it.status == JobStatus.DELIVERED && it.rating == null }) {
+        return onJob(jobId, { it.customerId == me && it.status == JobStatus.DELIVERED && it.rating == null }) {
             it.copy(rating = stars)
         }
     }
 
-    private fun Job.withContact(): Job = when {
+    private fun Job.withContact(me: String): Job = when {
         providerId == null -> this
-        customerId == ME -> copy(contactName = "Hub City Towing (demo)", contactPhone = "506-555-0100")
+        customerId == me -> copy(contactName = "Hub City Towing (demo)", contactPhone = "506-555-0100")
         else -> copy(contactName = "Demo customer", contactPhone = "506-555-0199")
     }
+
+    private val Db.me: String get() = profile.userId
+
+    private val me: String get() = db.value.profile.userId
 
     private fun approvedProvider(): ProviderDetails? =
         db.value.profile.provider?.takeIf { it.status == ProviderStatus.APPROVED }
@@ -240,7 +255,7 @@ class DemoBackend(
     private fun invalid(reason: String) = fail(AppError.Invalid(reason))
 
     companion object {
-        const val CODE_LENGTH = 6
+        const val MIN_PASSWORD = 6
         const val ME = "me"
         private const val OTHER = "other"
     }

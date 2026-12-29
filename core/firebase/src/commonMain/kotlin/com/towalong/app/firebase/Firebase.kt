@@ -1,0 +1,20 @@
+package com.towalong.app.firebase
+
+import com.towalong.app.data.AuthRepository
+import com.towalong.app.data.ProfileRepository
+import com.towalong.app.data.Telemetry
+
+/** Everything the app takes from Firebase. Create it only once Firebase has started. */
+class FirebaseBackend {
+    val telemetry: Telemetry = telemetrySdk()
+
+    private val authSdk = authSdk()
+    private val documents = documentSdk()
+    private val devices = DeviceRegistry(authSdk, documents, messagingSdk(), telemetry)
+
+    val auth: AuthRepository = FirebaseAuthRepository(authSdk, telemetry, devices)
+    val profiles: ProfileRepository = FirebaseProfileRepository(authSdk, documents, telemetry)
+
+    /** Keeps this phone's push token on the signed-in account. Never returns. */
+    suspend fun keepDeviceRegistered() = devices.keepRegistered()
+}
