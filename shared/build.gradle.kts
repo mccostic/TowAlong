@@ -34,6 +34,9 @@ kotlin {
                 implementation(libs.koin.compose.viewmodel)
             }
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+        }
         getByName("androidHostTest").dependencies {
             implementation(libs.compose.uiTest)
             implementation(libs.junit)

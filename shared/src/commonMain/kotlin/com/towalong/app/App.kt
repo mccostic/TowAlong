@@ -42,6 +42,7 @@ private fun Root(viewModel: RootViewModel = koinViewModel()) {
         RootState.SignedOut -> FreshViewModels("signed-out") { AuthScreen(demoMode) }
         is RootState.NeedsProfile -> FreshViewModels("setup-${current.userId}") { AccountScreen(isSetUp = false) }
         is RootState.Ready -> FreshViewModels("home-${current.userId}-${current.isCompany}") {
+            if (!demoMode) AskForNotifications()
             MainScaffold(current.isCompany)
         }
         is RootState.Unavailable -> TowAlongScreen {
@@ -63,3 +64,7 @@ private fun FreshViewModels(id: String, content: @Composable () -> Unit) {
 /** Starts Firebase if the app is configured for it, and says whether it is. */
 @Composable
 internal expect fun rememberFirebaseStarted(): Boolean
+
+/** Asks once, after sign-in, when there is something to be told about. */
+@Composable
+internal expect fun AskForNotifications()

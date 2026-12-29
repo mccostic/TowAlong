@@ -8,6 +8,7 @@ plugins {
 // Real accounts need google-services.json from your Firebase project; without it the app runs in demo mode.
 if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.googleServices.get().pluginId)
+    apply(plugin = libs.plugins.firebaseCrashlytics.get().pluginId)
 }
 
 kotlin {

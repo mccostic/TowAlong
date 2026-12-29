@@ -21,6 +21,14 @@ service cloud.firestore {
         && text(request.resource.data.phone);
     }
 
+    // The phones to push to. The document id is the push token.
+    match /users/{uid}/devices/{token} {
+      allow get, delete: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['platform'])
+        && request.resource.data.platform in ['ANDROID', 'IOS'];
+    }
+
     // A towing company. Approval is set by an administrator in the console, never by the app.
     match /companies/{uid} {
       allow get: if isMe(uid);

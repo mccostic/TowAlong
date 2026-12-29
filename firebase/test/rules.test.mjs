@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, test } from 'node:test'
 
@@ -61,4 +61,13 @@ test('an approved company can say where it is taking jobs, and nothing else', as
     availableName: 'Moncton', availableLat: 46.08, availableLng: -64.77, availableRadiusKm: 50,
   }))
   await assertFails(updateDoc(doc(as('b'), 'companies/b'), { maxWeightKg: 9000 }))
+})
+
+test('people register and remove only their own phones', async () => {
+  const phone = 'users/a/devices/token-1'
+  await assertSucceeds(setDoc(doc(as('a'), phone), { platform: 'IOS' }))
+  await assertFails(setDoc(doc(as('b'), 'users/a/devices/token-2'), { platform: 'IOS' }))
+  await assertFails(setDoc(doc(as('a'), phone), { platform: 'IOS', admin: true }))
+  await assertFails(deleteDoc(doc(as('b'), phone)))
+  await assertSucceeds(deleteDoc(doc(as('a'), phone)))
 })
