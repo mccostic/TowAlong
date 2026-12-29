@@ -3,6 +3,8 @@ package com.towalong.app.data.demo
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
+import com.towalong.app.data.Router
+import com.towalong.app.data.TownPlaces
 import com.towalong.app.data.Session
 import com.towalong.app.data.TripRepository
 import com.towalong.app.model.AppError
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.update
 class DemoBackend(
     private val clock: Clock = Clock.System,
     seed: Boolean = true,
+    private val router: Router = TownPlaces,
 ) : AuthRepository, ProfileRepository, TripRepository, JobRepository {
 
     private data class Db(
@@ -148,13 +151,18 @@ class DemoBackend(
 
     override suspend fun post(draft: TripDraft): Outcome<Unit> {
         val provider = approvedProvider() ?: return fail(AppError.NotAllowed)
-        if (draft.origin == draft.destination) return invalid("Pick two different towns")
+        if (draft.origin == draft.destination) return invalid("Pick two different places")
+        // A straight line would match the wrong people, so no road means no listing.
+        val route = when (val found = router.route(draft.origin, draft.destination)) {
+            is Outcome.Success -> found.value
+            is Outcome.Failure -> return found
+        }
         return change { db ->
             db.copy(
                 trips = db.trips.filterNot { it.providerId == db.me } + Trip(
                     id = "trip-${db.nextId}", providerId = db.me, providerName = provider.businessName,
                     origin = draft.origin, destination = draft.destination,
-                    route = RoadNetwork.route(draft.origin, draft.destination), departure = clock.now(),
+                    route = route, departure = clock.now(),
                     truck = provider.truck, maxDetourKm = RouteMatcher.MAX_DETOUR_KM, priceCad = draft.priceCad,
                 ),
                 nextId = db.nextId + 1,

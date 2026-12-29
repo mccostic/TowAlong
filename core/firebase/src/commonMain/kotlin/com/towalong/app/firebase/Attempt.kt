@@ -35,6 +35,7 @@ internal enum class AuthProblem(val error: AppError) {
     WRONG_CODE(AppError.Invalid("That code isn't right")),
     CODE_EXPIRED(AppError.Invalid("That code has expired. Ask for a new one.")),
     TOO_MANY_REQUESTS(AppError.Invalid("Too many attempts. Wait a while and try again.")),
+    REGION_BLOCKED(AppError.Invalid("Text messages to this country aren't switched on for this app yet")),
     TEXTS_NOT_ENABLED(AppError.Invalid("Text messages aren't switched on for this app yet")),
     SIGN_IN_NOT_SET_UP(AppError.Invalid("This way of signing in isn't set up yet")),
     NO_GOOGLE_ACCOUNT(AppError.Invalid("Add a Google account to this phone first")),

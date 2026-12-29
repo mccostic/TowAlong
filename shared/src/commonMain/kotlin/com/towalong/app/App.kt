@@ -22,11 +22,12 @@ import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.theme.TowAlongTheme
 import com.towalong.app.feature.account.AccountScreen
 import com.towalong.app.feature.auth.AuthScreen
+import com.towalong.app.maps.rememberMapboxToken
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun App() {
-    initKoin(rememberFirebaseStarted())
+    initKoin(rememberFirebaseStarted(), rememberMapboxToken())
     TowAlongTheme {
         Box(Modifier.fillMaxSize().background(TowAlong.colors.background).safeDrawingPadding()) {
             Root()
