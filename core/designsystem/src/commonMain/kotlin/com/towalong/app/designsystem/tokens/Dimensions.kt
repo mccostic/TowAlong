@@ -30,6 +30,8 @@ data class TowAlongSizes(
     val controlSm: Dp = 36.dp,
     val controlMd: Dp = 48.dp,
     val controlLg: Dp = 56.dp,
+    /** Keeps a short label a pill rather than a circle. */
+    val chipMinWidth: Dp = 72.dp,
     val iconSm: Dp = 16.dp,
     val icon: Dp = 24.dp,
     val iconLg: Dp = 40.dp,
@@ -38,6 +40,8 @@ data class TowAlongSizes(
     /** Reserved on focusable controls at rest, so focus never moves the layout. */
     val focusBorder: Dp = 2.dp,
     val contentMaxWidth: Dp = 560.dp,
+    /** A bottom sheet is never shorter than this, however little is in it. */
+    val sheetMinHeight: Dp = 280.dp,
 )
 
 /** Durations in milliseconds. */
