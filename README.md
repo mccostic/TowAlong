@@ -13,9 +13,9 @@ Open in Android Studio and run `androidApp`, or open `iosApp` in Xcode (needs a 
 With no Firebase configuration the app runs in **demo mode**: any phone number and any 6 digits,
 in-memory data with one seeded truck and one waiting job, and nothing is saved.
 
-For real accounts, follow [docs/firebase-setup.md](docs/firebase-setup.md). Accounts, roles and company
-profiles are then stored in Firebase. **Trips and jobs are still in memory on each device**, so two phones
-don't see each other yet.
+For real accounts, follow [docs/firebase-setup.md](docs/firebase-setup.md). Accounts, company profiles, listed
+trucks and tows are then stored in Firebase and shared between phones. For street addresses and maps, follow
+[docs/maps-setup.md](docs/maps-setup.md); without a Mapbox token places are picked from a list of towns.
 
 ## Layout
 
@@ -59,14 +59,6 @@ cd firebase && npm ci && npm test    # security rules on the local emulator; nee
 
 ## Not built yet
 
-- Shared trips and jobs in Firebase, with rules so a job can only be accepted once.
 - Uploading company documents.
-- Maps, dropped pins and device location: places are picked from a list of towns, and routes follow a
-  built-in highway list. "Added minutes" is an estimate, not real driving time.
+- "Added minutes" is an estimate, not real driving time.
 - Live truck tracking, and sending push notifications (phones register for them).
-- Card payments (Stripe Connect). Trips only show the provider's asking price.
-- French. All text is English and lives in the code.
-- A review screen for applications; approval is a field edited in the Firebase console.
-
-Before launch: check New Brunswick towing, commercial vehicle and insurance requirements, and who is
-liable for damage in transit.

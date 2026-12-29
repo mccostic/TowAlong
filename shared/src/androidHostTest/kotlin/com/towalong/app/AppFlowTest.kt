@@ -40,9 +40,8 @@ class AppFlowTest {
         compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextInput(value)
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
 
+    /** On the route screen, which moves to the next empty field by itself. */
     private fun chooseTown(field: String, town: String) {
-        tap(field)
-        compose.waitForIdle()
         compose.onNode(hasSetTextAction() and hasContentDescription(field)).performTextInput(town)
         val suggestion = hasText(town) and hasText("New Brunswick") and hasClickAction()
         compose.waitUntilAtLeastOneExists(suggestion, 5_000)
@@ -68,8 +67,9 @@ class AppFlowTest {
         tap("Continue")
 
         await("Request a tow")
-        chooseTown("Choose pick-up", "Salisbury")
-        chooseTown("Choose destination", "Fredericton")
+        tap("Choose pick-up")
+        chooseTown("Pick-up", "Salisbury")
+        chooseTown("Drop-off", "Fredericton")
         tap("Make")
         compose.onNodeWithText("Honda").performClick()
         compose.waitForIdle()

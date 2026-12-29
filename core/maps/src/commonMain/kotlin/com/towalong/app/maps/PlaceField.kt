@@ -8,41 +8,46 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.towalong.app.designsystem.components.RouteStop
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongActionRow
 import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongFullScreen
 import com.towalong.app.designsystem.components.TowAlongIcons
-import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongLoading
-import com.towalong.app.designsystem.components.TowAlongPickerBox
-import com.towalong.app.designsystem.components.TowAlongRouteFields
-import com.towalong.app.designsystem.components.TowAlongSearchBar
+import com.towalong.app.designsystem.components.TowAlongPlaceRow
+import com.towalong.app.designsystem.components.TowAlongRouteCard
+import com.towalong.app.designsystem.components.TowAlongSheetHeader
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.Place
 import com.towalong.app.mvi.CollectEffects
+import kotlin.math.roundToInt
 import org.koin.compose.viewmodel.koinViewModel
 
-/** One place, chosen on its own search screen. */
+/** One end of what the search screen is filling in. */
+private data class End(val label: String, val placeholder: String, val place: Place?)
+
+/** One place, chosen on the search screen. */
 @Composable
-fun PlaceField(label: String, placeholder: String, selected: Place?, onSelect: (Place) -> Unit) {
-    var searching by remember { mutableStateOf(false) }
+fun PlaceField(label: String, placeholder: String, selected: Place?, onSelect: (Place?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
     TowAlongText(label, role = TextRole.Label)
-    TowAlongPickerBox(label, selected?.name, placeholder, { searching = true })
-    if (searching) {
-        PlaceSearchScreen(label, placeholder, selected, offerMyLocation = true, onSelect, onDismiss = { searching = false })
+    TowAlongRouteCard(listOf(RouteStop(label, selected?.name, placeholder, onClick = { open = true })))
+    if (open) {
+        SearchScreen("Location", listOf(End(label, placeholder, selected)), 0, { onSelect(it.single()) }) { open = false }
     }
 }
 
-/** A journey: where from and where to. */
+/** A journey: where from and where to, both filled in on one search screen. */
 @Composable
 fun PlaceRouteFields(
     fromLabel: String,
@@ -53,67 +58,100 @@ fun PlaceRouteFields(
     to: Place?,
     onChange: (from: Place?, to: Place?) -> Unit,
 ) {
-    var editing by remember { mutableStateOf<String?>(null) }
-    TowAlongRouteFields(
-        fromLabel, from?.name, fromPlaceholder, { editing = fromLabel },
-        toLabel, to?.name, toPlaceholder, { editing = toLabel },
+    var editing by remember { mutableStateOf<Int?>(null) }
+    TowAlongRouteCard(
+        listOf(
+            RouteStop(fromLabel, from?.name, fromPlaceholder, onClick = { editing = 0 }),
+            RouteStop(toLabel, to?.name, toPlaceholder, onClick = { editing = 1 }),
+        ),
         onSwap = { onChange(to, from) },
     )
-    when (editing) {
-        fromLabel -> PlaceSearchScreen(
-            fromLabel, fromPlaceholder, from, offerMyLocation = true, { onChange(it, to) }, onDismiss = { editing = null },
-        )
-        // Where the vehicle is going is rarely where the person is standing.
-        toLabel -> PlaceSearchScreen(
-            toLabel, toPlaceholder, to, offerMyLocation = false, { onChange(from, it) }, onDismiss = { editing = null },
-        )
+    editing?.let { first ->
+        SearchScreen(
+            "Route", listOf(End(fromLabel, fromPlaceholder, from), End(toLabel, toPlaceholder, to)), first,
+            { onChange(it[0], it[1]) },
+        ) { editing = null }
     }
 }
 
 @Composable
-private fun PlaceSearchScreen(
-    label: String,
-    placeholder: String,
-    selected: Place?,
-    offerMyLocation: Boolean,
-    onSelect: (Place) -> Unit,
+private fun SearchScreen(
+    title: String,
+    ends: List<End>,
+    first: Int,
+    onChange: (List<Place?>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val model: PlaceViewModel = koinViewModel(key = label)
+    val model: PlaceViewModel = koinViewModel(key = ends.joinToString { it.label })
     val state by model.state.collectAsStateWithLifecycle()
+    var active by remember { mutableStateOf(first) }
     var onMap by remember { mutableStateOf(false) }
     val mapAvailable = isMapAvailable()
 
     fun close() {
-        model.onIntent(PlaceIntent.Closed)
+        model.onIntent(PlaceIntent.Reset)
         onDismiss()
     }
+    fun moveTo(index: Int) {
+        if (index == active) return
+        model.onIntent(PlaceIntent.Reset)
+        active = index
+    }
+    fun set(index: Int, place: Place?) = onChange(ends.mapIndexed { i, end -> if (i == index) place else end.place })
+
     CollectEffects(model.effects) { effect ->
         when (effect) {
             is PlaceEffect.Chosen -> {
-                onSelect(effect.place)
-                close()
+                set(active, effect.place)
+                // On to whatever is still empty, or back to the form.
+                val empty = ends.indices.firstOrNull { it != active && ends[it].place == null }
+                if (empty == null) close() else moveTo(empty)
             }
         }
     }
     LaunchedEffect(Unit) { model.onIntent(PlaceIntent.Opened) }
     val locate = rememberWithLocation { model.onIntent(PlaceIntent.UseCurrentLocation) }
 
-    TowAlongFullScreen(label, ::close) {
-        TowAlongSearchBar(
-            state.query, { model.onIntent(PlaceIntent.Typed(it)) }, placeholder, ::close,
+    TowAlongFullScreen(title, ::close) {
+        TowAlongSheetHeader(title, ::close)
+        TowAlongRouteCard(
+            ends.mapIndexed { index, end ->
+                val editing = index == active
+                RouteStop(
+                    label = end.label,
+                    // While it is being changed the old choice stays, greyed, until something is typed.
+                    value = if (editing) state.query else end.place?.name,
+                    placeholder = end.place?.name?.takeIf { editing } ?: end.placeholder,
+                    onClick = { moveTo(index) },
+                    onType = { if (index == active) model.onIntent(PlaceIntent.Typed(it)) },
+                    active = editing,
+                    onClear = if (editing && (state.query.isNotEmpty() || end.place != null)) {
+                        {
+                            if (state.query.isEmpty()) set(index, null) else model.onIntent(PlaceIntent.Typed(""))
+                        }
+                    } else {
+                        null
+                    },
+                    onMap = if (editing && mapAvailable) ({ onMap = true }) else null,
+                )
+            },
             Modifier.padding(horizontal = TowAlong.spacing.md, vertical = TowAlong.spacing.sm),
+            highlighted = true,
+            onSwap = if (ends.size == 2) {
+                {
+                    model.onIntent(PlaceIntent.Reset)
+                    onChange(ends.reversed().map { it.place })
+                }
+            } else {
+                null
+            },
         )
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            if (offerMyLocation) {
-                TowAlongActionRow(TowAlongIcons.Navigation, if (state.locating) "Finding you…" else "Your location", locate)
-                TowAlongDivider()
-            }
-            if (mapAvailable) {
-                TowAlongActionRow(TowAlongIcons.Pin, "Choose on map", { onMap = true })
-                TowAlongDivider()
-            }
-            Column(Modifier.padding(horizontal = TowAlong.spacing.lg), Arrangement.spacedBy(TowAlong.spacing.xs)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = TowAlong.spacing.lg)) {
+            TowAlongActionRow(
+                TowAlongIcons.Navigation, if (state.locating) "Finding you…" else "Choose current location", locate,
+            )
+            TowAlongDivider()
+            Column(verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
                 if (!mapAvailable) {
                     TowAlongText(
                         "This build has no Mapbox token, so only New Brunswick towns can be searched.",
@@ -123,30 +161,37 @@ private fun PlaceSearchScreen(
                 AppErrorAlert(state.error)
                 // Earlier suggestions stay while more is typed; placeholders are only for having none to show.
                 if (state.searching && state.suggestions.isEmpty()) {
-                    TowAlongLoading { repeat(6) { TowAlongSkeletonListItem(it, supporting = true) } }
+                    TowAlongLoading { repeat(6) { TowAlongSkeletonListItem(it, leading = true, supporting = true) } }
                 }
-                state.suggestions.forEach { suggestion ->
-                    TowAlongListItem(
-                        suggestion.name,
-                        supporting = suggestion.detail.ifEmpty { null },
-                        onClick = { model.onIntent(PlaceIntent.Pick(suggestion)) },
-                    )
-                    TowAlongDivider()
-                }
+            }
+            state.suggestions.forEach { suggestion ->
+                TowAlongPlaceRow(
+                    suggestion.name,
+                    suggestion.detail,
+                    { model.onIntent(PlaceIntent.Pick(suggestion)) },
+                    match = state.query,
+                    distance = suggestion.distanceKm?.let(::kilometres),
+                )
+                TowAlongDivider()
             }
         }
     }
     if (onMap) {
-        MapChooser(
-            start = selected?.location ?: state.near,
-            pin = state.pin,
-            searching = state.pinSearching,
-            onMove = { model.onIntent(PlaceIntent.MapMoved(it)) },
-            onChoose = {
-                onMap = false
-                model.onIntent(PlaceIntent.PickedOnMap(it))
-            },
-            onDismiss = { onMap = false },
-        )
+        key(active) {
+            MapChooser(
+                start = ends[active].place?.location ?: state.near,
+                pin = state.pin,
+                searching = state.pinSearching,
+                onMove = { model.onIntent(PlaceIntent.MapMoved(it)) },
+                onChoose = {
+                    onMap = false
+                    model.onIntent(PlaceIntent.PickedOnMap(it))
+                },
+                onDismiss = { onMap = false },
+            )
+        }
     }
 }
+
+/** One decimal, such as "4.3 km". */
+internal fun kilometres(value: Double): String = (value * 10).roundToInt().let { "${it / 10}.${it % 10} km" }

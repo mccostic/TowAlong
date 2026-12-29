@@ -31,9 +31,10 @@ sealed interface PlaceIntent {
     data object UseCurrentLocation : PlaceIntent
     data class PickedOnMap(val location: LatLng) : PlaceIntent
     data class MapMoved(val center: LatLng) : PlaceIntent
-    /** A search or map has been opened. */
+    /** The search screen has been opened. */
     data object Opened : PlaceIntent
-    data object Closed : PlaceIntent
+    /** Start over, for another field or because the screen is closing. */
+    data object Reset : PlaceIntent
 }
 
 sealed interface PlaceMutation {
@@ -85,8 +86,8 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
                 val here = location.current()
                 if (here is Outcome.Success) mutate(PlaceMutation.Near(here.value))
             }
-            PlaceIntent.Closed -> {
-                for (key in listOf("search", "choose", "pin", "near")) launchLatest(key) {}
+            PlaceIntent.Reset -> {
+                for (key in listOf("search", "choose", "pin")) launchLatest(key) {}
                 mutate(PlaceMutation.Done)
             }
             PlaceIntent.UseCurrentLocation -> launchLatest("choose") {
@@ -118,7 +119,7 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
         )
         is PlaceMutation.Suggested -> state.copy(suggestions = mutation.suggestions, searching = false)
         PlaceMutation.Locating -> state.copy(locating = true, error = null)
-        PlaceMutation.Done -> PlaceState()
+        PlaceMutation.Done -> PlaceState(near = state.near)
         is PlaceMutation.Failed -> state.copy(locating = false, searching = false, error = mutation.error)
         is PlaceMutation.Near -> state.copy(near = mutation.location)
         PlaceMutation.PinMoved -> state.copy(pin = null, pinSearching = true, error = null)
