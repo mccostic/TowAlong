@@ -24,7 +24,7 @@ fun JobCard(job: Job, onClick: () -> Unit) {
     TowAlongCard(onClick = onClick) {
         TowAlongBadge(job.status.label, tone = job.status.tone)
         TowAlongText(job.routeLabel, role = TextRole.Subtitle)
-        TowAlongText(job.request.vehicle.description)
+        TowAlongText("${job.request.vehicle.name} · ${job.request.vehicle.problem}")
         TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible", role = TextRole.BodySmall, muted = true)
     }
 }

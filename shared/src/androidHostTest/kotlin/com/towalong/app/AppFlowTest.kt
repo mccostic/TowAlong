@@ -10,11 +10,21 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.towalong.app.feature.request.VehicleCatalog
+import com.towalong.app.model.Outcome
+import com.towalong.app.model.VehicleClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+private object FixedCatalog : VehicleCatalog {
+    override suspend fun makes(vehicleClass: VehicleClass) = Outcome.Success(listOf("Honda"))
+    override suspend fun models(make: String, vehicleClass: VehicleClass) = Outcome.Success(listOf("Civic"))
+}
 
 /** Drives the real app, with its real DI and navigation, against the demo backend. */
 @OptIn(ExperimentalTestApi::class)
@@ -39,6 +49,9 @@ class AppFlowTest {
 
     @Test
     fun createAnAccountBookATruckAndSignOut() {
+        // The vehicle list comes from the network, which a test must not depend on.
+        initKoin(firebase = false, mapboxToken = null)
+        loadKoinModules(module { single<VehicleCatalog> { FixedCatalog } })
         compose.setContent { App() }
 
         await("Demo mode")
@@ -54,7 +67,13 @@ class AppFlowTest {
         await("Request a tow")
         chooseTown("Pick-up", "Salisbury")
         chooseTown("Drop-off", "Fredericton")
-        type("Make, model and what's wrong", "Grey sedan, dead battery")
+        tap("Make")
+        compose.onNodeWithText("Honda").performClick()
+        compose.waitForIdle()
+        tap("Model")
+        compose.onNodeWithText("Civic").performClick()
+        compose.waitForIdle()
+        type("What's wrong", "Dead battery")
         tap("Find trucks heading that way")
 
         await("Hub City Towing")

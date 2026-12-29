@@ -73,7 +73,7 @@ class DemoBackend(
                     id = "demo-job", customerId = OTHER,
                     request = TowRequest(
                         moncton, RoadNetwork.town("Salisbury"),
-                        Vehicle("Blue hatchback, flat battery", VehicleClass.CAR, 1300, rolls = true),
+                        Vehicle("Mazda", "3", "Flat battery", VehicleClass.CAR, 1300, rolls = true),
                     ),
                     status = JobStatus.OPEN, createdAt = clock.now(),
                 ),
