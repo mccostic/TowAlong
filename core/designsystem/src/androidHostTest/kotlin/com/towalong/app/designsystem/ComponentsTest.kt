@@ -1,6 +1,19 @@
 package com.towalong.app.designsystem
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isDialog
+import com.towalong.app.designsystem.components.TowAlongBottomSheet
+import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.components.TowAlongToast
+import kotlin.test.assertTrue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +25,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -100,6 +114,32 @@ class ComponentsTest {
         var selected by mutableStateOf("Car")
         show { TowAlongChoiceGroup(listOf("Car", "Van"), selected, { it }, { selected = it }) }
         compose.onNodeWithText("Van").performClick().assertIsSelected()
+    }
+
+    @Test
+    fun aShortChipIsStillWiderThanItIsTall() {
+        show { TowAlongChoiceGroup(listOf("A"), null, { it }, {}) }
+        compose.onNodeWithText("A").assertWidthIsAtLeast(72.dp)
+    }
+
+    @Test
+    fun aToastIsOnScreenEvenWhenPlacedBelowTheFold() {
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Spacer(Modifier.height(2000.dp))
+                TowAlongToast("Saved", {})
+            }
+        }
+        compose.onNodeWithText("Saved").assertIsDisplayed()
+    }
+
+    @Test
+    fun aBottomSheetWithLittleInItStillHasSomeHeight() {
+        show { TowAlongBottomSheet("Sheet", {}) { TowAlongText("Short") } }
+        // The title sits at the top of the sheet, so a tall sheet puts it well above the bottom edge.
+        val title = compose.onNodeWithText("Sheet").getUnclippedBoundsInRoot()
+        val screen = compose.onNode(isDialog()).getUnclippedBoundsInRoot()
+        assertTrue(screen.bottom - title.top >= 260.dp)
     }
 
     @Test
