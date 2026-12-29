@@ -1,12 +1,17 @@
 package com.towalong.app.feature.drive
 
+import com.towalong.app.designsystem.patterns.JobCardSkeleton
+import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonField
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.Tone
@@ -20,7 +25,6 @@ import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
-import com.towalong.app.designsystem.components.TowAlongSkeleton
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
@@ -54,7 +58,7 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
         TowAlongScreen {
             AppErrorAlert(state.error)
             if (state.loading) {
-                TowAlongSkeleton(height = 160.dp)
+                DriveSkeleton()
                 return@TowAlongScreen
             }
             val provider = state.provider
@@ -76,6 +80,20 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
                 }
             }
         }
+    }
+}
+
+/** The company's header, then the first section of the dashboard. */
+@Composable
+private fun DriveSkeleton() {
+    TowAlongLoading {
+        TowAlongSkeletonListItem(leading = true, supporting = true)
+        TowAlongSkeletonText(0.35f, TextRole.Subtitle)
+        TowAlongSkeletonText(0.85f)
+        TowAlongSkeletonField()
+        TowAlongSkeletonText(0.45f, TextRole.Subtitle)
+        TowAlongSkeletonField()
+        TowAlongSkeletonField()
     }
 }
 
@@ -126,15 +144,27 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
     PlaceField("Take jobs near", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
     if (at != null) {
         TowAlongChoiceGroup(listOf(25, 50, 100), radius, { "$it km" }, { onIntent(DriveIntent.SetAvailability(at, it)) })
-        if (state.nearby.isEmpty()) TowAlongText("No open jobs near ${at.name} yet.", muted = true)
-        state.nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+        val nearby = state.nearby
+        if (nearby == null) {
+            TowAlongLoading { repeat(2) { JobCardSkeleton() } }
+        } else {
+            if (nearby.isEmpty()) TowAlongText("No open jobs near ${at.name} yet.", muted = true)
+            nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+        }
     }
     TowAlongText("Bookings while you're listed appear under Jobs.", role = TextRole.BodySmall, muted = true)
     TowAlongDivider()
 
     TowAlongText("Heading somewhere?", role = TextRole.Subtitle)
-    val listed = state.trips.firstOrNull()
-    if (listed != null) {
+    val trips = state.trips
+    val listed = trips?.firstOrNull()
+    if (trips == null) {
+        TowAlongLoading {
+            TowAlongSkeletonField()
+            TowAlongSkeletonField()
+            TowAlongSkeletonButton()
+        }
+    } else if (listed != null) {
         TowAlongCard(variant = CardVariant.Highlighted) {
             TowAlongText("You're listed: ${listed.origin.name} → ${listed.destination.name}", role = TextRole.Subtitle)
             TowAlongText("Customers along the way can book you.", role = TextRole.BodySmall)

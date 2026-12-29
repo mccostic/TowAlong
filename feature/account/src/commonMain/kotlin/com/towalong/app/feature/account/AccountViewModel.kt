@@ -12,7 +12,11 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
 
     init {
         launch {
-            val profile = (profiles.observeProfile().first() as? Outcome.Success)?.value ?: return@launch
+            val profile = (profiles.observeProfile().first() as? Outcome.Success)?.value
+            if (profile == null) {
+                mutate(AccountMutation.NothingToLoad)
+                return@launch
+            }
             mutate(AccountMutation.Loaded(profile.name, profile.phone, profile.role))
         }
     }
@@ -41,7 +45,9 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
 
     override fun reduce(state: AccountState, mutation: AccountMutation): AccountState = when (mutation) {
         // A slow load must not overwrite what the user has started typing.
+        AccountMutation.NothingToLoad -> state.copy(loading = false)
         is AccountMutation.Loaded -> state.copy(
+            loading = false,
             name = state.name.ifEmpty { mutation.name },
             phone = state.phone.ifEmpty { mutation.phone },
             role = mutation.role ?: state.role,

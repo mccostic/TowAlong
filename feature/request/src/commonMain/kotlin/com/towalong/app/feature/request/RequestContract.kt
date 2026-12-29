@@ -33,9 +33,11 @@ data class RequestState(
     /** Null until a search has run for the current form. */
     val matches: List<TripMatch>? = null,
     val busy: Boolean = false,
+    val searching: Boolean = false,
     val error: AppError? = null,
     /** Trucks listed right now, shown before the customer searches. */
-    val headingOut: List<Trip> = emptyList(),
+    /** Null while loading. */
+    val headingOut: List<Trip>? = null,
     val makes: Choices = Choices(),
     val models: Choices = Choices(),
 )
@@ -54,6 +56,7 @@ sealed interface RequestMutation {
     data class Makes(val choices: Choices) : RequestMutation
     data class Models(val choices: Choices) : RequestMutation
     data object Working : RequestMutation
+    data object Searching : RequestMutation
     data class HeadingOutLoaded(val trips: List<Trip>) : RequestMutation
     data class Found(val matches: List<TripMatch>) : RequestMutation
     data object Sent : RequestMutation

@@ -1,5 +1,18 @@
 package com.towalong.app
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import com.towalong.app.designsystem.components.TowAlongSkeletonField
+import com.towalong.app.designsystem.components.TowAlongSkeletonCircle
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongScaffold
+import com.towalong.app.designsystem.components.TowAlongLoading
+import com.towalong.app.designsystem.components.TowAlongDivider
+import com.towalong.app.designsystem.components.TextRole
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,14 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongScreen
-import com.towalong.app.designsystem.components.TowAlongSpinner
 import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
@@ -39,7 +50,7 @@ fun App() {
 private fun Root(viewModel: RootViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     when (val current = state) {
-        RootState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { TowAlongSpinner() }
+        RootState.Loading -> StartSkeleton()
         RootState.SignedOut -> FreshViewModels("signed-out") { AuthScreen(demoMode) }
         is RootState.NeedsProfile -> FreshViewModels("setup-${current.userId}") { AccountScreen(isSetUp = false) }
         is RootState.Ready -> FreshViewModels("home-${current.userId}-${current.isCompany}") {
@@ -50,6 +61,33 @@ private fun Root(viewModel: RootViewModel = koinViewModel()) {
             AppErrorAlert(current.error)
             // Never strand someone signed in to an account the app cannot load.
             TowAlongButton("Sign out", viewModel::signOut, variant = ButtonVariant.Outline)
+        }
+    }
+}
+
+/** The outline of a home screen, while the session and profile are read: a title, a form, the tab bar. */
+@Composable
+private fun StartSkeleton() {
+    TowAlongScaffold(
+        topBar = {
+            TowAlongLoading(Modifier.padding(TowAlong.spacing.lg)) { TowAlongSkeletonText(0.4f, TextRole.Title) }
+            TowAlongDivider()
+        },
+        bottomBar = {
+            TowAlongDivider()
+            Row(Modifier.fillMaxWidth().padding(TowAlong.spacing.md), Arrangement.SpaceEvenly) {
+                repeat(3) { TowAlongSkeletonCircle(32.dp) }
+            }
+        },
+    ) {
+        TowAlongScreen {
+            TowAlongLoading {
+                TowAlongSkeletonField()
+                TowAlongSkeletonField()
+                TowAlongSkeletonText(0.3f, TextRole.Subtitle)
+                TowAlongSkeletonField()
+                TowAlongSkeletonButton()
+            }
         }
     }
 }

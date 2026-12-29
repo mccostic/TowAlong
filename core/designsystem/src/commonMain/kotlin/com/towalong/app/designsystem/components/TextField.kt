@@ -1,5 +1,6 @@
 package com.towalong.app.designsystem.components
 
+import androidx.compose.ui.semantics.contentDescription
 import com.towalong.app.designsystem.styles.FieldErrorStyle
 import com.towalong.app.designsystem.styles.FieldStyle
 import com.towalong.app.designsystem.theme.TowAlong
@@ -53,13 +54,18 @@ fun TowAlongTextField(
     minLines: Int = 1,
     keyboardType: KeyboardType = KeyboardType.Text,
     digitsOnly: Boolean = false,
+    /** Hidden where the surroundings already say what the field is for; screen readers still hear it. */
+    showLabel: Boolean = true,
 ) {
     val field = rememberSyncedTextFieldState(value, onValueChange)
     val interactions = remember { MutableInteractionSource() }
 
     BasicTextField(
         state = field,
-        modifier = modifier.fillMaxWidth().semantics { if (error != null) error(error) },
+        modifier = modifier.fillMaxWidth().semantics {
+            if (!showLabel) contentDescription = label
+            if (error != null) error(error)
+        },
         enabled = enabled,
         inputTransformation = if (digitsOnly) DigitsOnly() else null,
         textStyle = TowAlong.typography.body.copy(color = TowAlong.colors.content),
@@ -68,7 +74,7 @@ fun TowAlongTextField(
         interactionSource = interactions,
         cursorBrush = SolidColor(TowAlong.colors.primary),
         decorator = fieldDecorator(
-            label, field.text.isEmpty(), placeholder, helper, error, leadingIcon, trailing, enabled, interactions,
+            label.takeIf { showLabel }, field.text.isEmpty(), placeholder, helper, error, leadingIcon, trailing, enabled, interactions,
         ),
     )
 }
@@ -85,7 +91,7 @@ internal class DigitsOnly(private val maxLength: Int = Int.MAX_VALUE) : InputTra
 /** Label and helper sit inside the decoration so screen readers announce them with the field. */
 @Composable
 private fun fieldDecorator(
-    label: String,
+    label: String?,
     empty: Boolean,
     placeholder: String?,
     helper: String?,
@@ -98,7 +104,7 @@ private fun fieldDecorator(
     val state = rememberUpdatedStyleState(interactions) { it.isEnabled = enabled }
     return TextFieldDecorator { input ->
         Column(verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
-            TowAlongText(label, role = TextRole.Label)
+            if (label != null) TowAlongText(label, role = TextRole.Label)
             Row(
                 Modifier.fillMaxWidth().styleable(state, FieldStyle, if (error != null) FieldErrorStyle else Style),
                 horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
