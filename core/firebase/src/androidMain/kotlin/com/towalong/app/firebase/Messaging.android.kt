@@ -22,11 +22,11 @@ internal actual fun messagingSdk(): MessagingSdk = object : MessagingSdk {
     override val platform = "ANDROID"
     override val tokens: Flow<String> = token.onStart {
         try {
-            token.value = FirebaseMessaging.getInstance().token.await()
+            FirebaseMessaging.getInstance().register().await()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // No Play services or no network yet; onNewToken delivers it later.
+            // No Play services or no network yet; it registers on a later launch.
         }
     }.filterNotNull()
 }
@@ -36,8 +36,8 @@ internal actual fun messagingSdk(): MessagingSdk = object : MessagingSdk {
  * the message arrives here instead, and is shown the same way.
  */
 class PushService : FirebaseMessagingService() {
-    override fun onNewToken(newToken: String) {
-        token.value = newToken
+    override fun onRegistered(installationId: String) {
+        token.value = installationId
     }
 
     override fun onMessageReceived(message: RemoteMessage) {

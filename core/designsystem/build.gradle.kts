@@ -6,7 +6,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model"))
-            implementation(libs.kotlinx.datetime)
+            // In public signatures (time zones), so users of this module see it too.
+            api(libs.kotlinx.datetime)
         }
     }
 }

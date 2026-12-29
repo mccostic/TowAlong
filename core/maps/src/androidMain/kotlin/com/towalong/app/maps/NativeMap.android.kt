@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.mapbox.geojson.Point
 import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.MapboxMapComposable
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
 import com.mapbox.maps.extension.compose.annotation.generated.CircleAnnotation
 import com.mapbox.maps.extension.compose.annotation.generated.PolylineAnnotation
@@ -40,20 +41,24 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
         }
     }
     val accent: Color = TowAlong.colors.primary
-    MapboxMap(modifier, mapViewportState = viewport) {
-        if (scene.line.size > 1) {
-            PolylineAnnotation(scene.line.map { it.point() }) {
-                lineColor = accent
-                lineWidth = 4.0
-            }
+    MapboxMap(modifier, mapViewportState = viewport) { Overlays(scene, accent) }
+}
+
+@Composable
+@MapboxMapComposable
+private fun Overlays(scene: MapScene, accent: Color) {
+    if (scene.line.size > 1) {
+        PolylineAnnotation(scene.line.map { it.point() }) {
+            lineColor = accent
+            lineWidth = 4.0
         }
-        scene.markers.forEach { marker ->
-            CircleAnnotation(marker.point()) {
-                circleColor = accent
-                circleRadius = 8.0
-                circleStrokeColor = Color.White
-                circleStrokeWidth = 2.0
-            }
+    }
+    scene.markers.forEach { marker ->
+        CircleAnnotation(marker.point()) {
+            circleColor = accent
+            circleRadius = 8.0
+            circleStrokeColor = Color.White
+            circleStrokeWidth = 2.0
         }
     }
 }
