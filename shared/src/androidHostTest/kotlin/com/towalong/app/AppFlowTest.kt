@@ -54,7 +54,15 @@ class AppFlowTest {
         // The vehicle list comes from the network, which a test must not depend on.
         initKoin(firebase = false, mapboxToken = null)
         loadKoinModules(module { single<VehicleCatalog> { FixedCatalog } })
+        // The slides advance by themselves, so the screen is never idle: step the clock by hand.
+        compose.mainClock.autoAdvance = false
         compose.setContent { App() }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("A tow, when you need one").assertExists()
+        compose.mainClock.advanceTimeBy(5_500)
+        compose.onNodeWithText("Book a truck already heading your way").assertExists()
+        compose.onNodeWithText("Join TowAlong").performClick()
+        compose.mainClock.autoAdvance = true
 
         await("Demo mode")
         type("Phone number", "506 555 0123")
@@ -91,5 +99,7 @@ class AppFlowTest {
         await("Sign out")
         tap("Sign out")
         await("Continue with Google")
+        // Having signed in once, they are not shown the onboarding again.
+        compose.onNodeWithText("Join TowAlong").assertDoesNotExist()
     }
 }

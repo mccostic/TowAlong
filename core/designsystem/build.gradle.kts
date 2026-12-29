@@ -9,6 +9,9 @@ kotlin {
             // In public signatures (time zones), so users of this module see it too.
             api(libs.kotlinx.datetime)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.core)
+        }
     }
 }
 
