@@ -146,11 +146,10 @@ fun TowAlongPasswordField(
         decorator = fieldDecorator(
             label, field.text.isEmpty(), null, null, error, null,
             {
-                TowAlongText(
-                    if (visible) "Hide" else "Show",
-                    Modifier.textAction { visible = !visible },
-                    role = TextRole.Label,
-                    color = TowAlong.colors.primary,
+                TowAlongFieldAction(
+                    if (visible) TowAlongIcons.EyeOff else TowAlongIcons.Eye,
+                    if (visible) "Hide password" else "Show password",
+                    { visible = !visible },
                 )
             },
             true, interactions,
