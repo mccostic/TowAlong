@@ -29,8 +29,9 @@ data class DriveState(
     val provider: ProviderDetails? = null,
     val application: Application = Application(),
     val tripForm: TripForm = TripForm(),
-    val trips: List<Trip> = emptyList(),
-    val nearby: List<Job> = emptyList(),
+    /** Null while loading. */
+    val trips: List<Trip>? = null,
+    val nearby: List<Job>? = null,
     val busy: Boolean = false,
     val error: AppError? = null,
 )

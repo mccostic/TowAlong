@@ -1,5 +1,6 @@
 package com.towalong.app.designsystem.patterns
 
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import androidx.compose.runtime.Composable
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.Tone
@@ -18,6 +19,17 @@ val JobStatus.tone: Tone
         JobStatus.DELIVERED -> Tone.Success
         JobStatus.CANCELLED -> Tone.Neutral
     }
+
+/** [JobCard] while its job is loading. */
+@Composable
+fun JobCardSkeleton() {
+    TowAlongCard {
+        TowAlongSkeletonText(0.3f, TextRole.Label)
+        TowAlongSkeletonText(0.7f, TextRole.Subtitle)
+        TowAlongSkeletonText(0.55f)
+        TowAlongSkeletonText(0.35f, TextRole.BodySmall)
+    }
+}
 
 @Composable
 fun JobCard(job: Job, onClick: () -> Unit) {

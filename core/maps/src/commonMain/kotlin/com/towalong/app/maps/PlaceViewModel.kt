@@ -16,6 +16,7 @@ data class PlaceState(
     val query: String = "",
     val suggestions: List<PlaceSuggestion> = emptyList(),
     val locating: Boolean = false,
+    val searching: Boolean = false,
     val error: AppError? = null,
 )
 
@@ -79,12 +80,13 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
         is PlaceMutation.Query -> state.copy(
             query = mutation.value,
             suggestions = if (mutation.value.trim().length < MIN_QUERY) emptyList() else state.suggestions,
+            searching = mutation.value.trim().length >= MIN_QUERY,
             error = null,
         )
-        is PlaceMutation.Suggested -> state.copy(suggestions = mutation.suggestions)
+        is PlaceMutation.Suggested -> state.copy(suggestions = mutation.suggestions, searching = false)
         PlaceMutation.Locating -> state.copy(locating = true, error = null)
         PlaceMutation.Done -> PlaceState()
-        is PlaceMutation.Failed -> state.copy(locating = false, error = mutation.error)
+        is PlaceMutation.Failed -> state.copy(locating = false, searching = false, error = mutation.error)
     }
 
     private companion object {

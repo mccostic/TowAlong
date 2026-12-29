@@ -1,5 +1,10 @@
 package com.towalong.app.designsystem.gallery
 
+import com.towalong.app.designsystem.patterns.JobCardSkeleton
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonField
+import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
+import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
@@ -97,7 +102,13 @@ private fun FeedbackSamples() {
     TowAlongRating(stars, onRate = { stars = it })
     TowAlongProgressBar(0.6f)
     TowAlongSpinner()
-    TowAlongSkeleton()
+    TowAlongLoading {
+        TowAlongSkeleton()
+        TowAlongSkeletonListItem(leading = true, supporting = true)
+        TowAlongSkeletonField()
+        TowAlongSkeletonButton()
+        JobCardSkeleton()
+    }
     TowAlongEmptyState(TowAlongIcons.List, "Nothing here", "An empty list says what to do next.")
     TowAlongButton("Open dialog", { dialog = true }, variant = ButtonVariant.Outline)
     TowAlongButton("Open bottom sheet", { sheet = true }, variant = ButtonVariant.Outline)

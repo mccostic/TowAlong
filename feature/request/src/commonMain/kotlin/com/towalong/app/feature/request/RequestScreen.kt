@@ -1,5 +1,9 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,9 +55,16 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
 
     TowAlongScaffold(topBar = { TowAlongTopBar("Request a tow") }) {
         TowAlongScreen {
-            if (state.headingOut.isNotEmpty() && state.matches == null) {
+            val headingOut = state.headingOut
+            if (headingOut == null) {
+                TowAlongLoading {
+                    TowAlongSkeletonText(0.55f, TextRole.Subtitle)
+                    TowAlongSkeletonListItem(leading = true, supporting = true)
+                }
+                TowAlongDivider()
+            } else if (headingOut.isNotEmpty() && state.matches == null) {
                 TowAlongText("Trucks heading out now", role = TextRole.Subtitle)
-                state.headingOut.forEach { trip ->
+                headingOut.forEach { trip ->
                     TowAlongListItem(
                         trip.providerName,
                         supporting = "${trip.origin.name} → ${trip.destination.name} · ${trip.truck.type.label}",
@@ -69,14 +80,14 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
             TowAlongChoiceGroup(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })
             TowAlongSelect(
                 "Make", state.makes.items, form.make.ifEmpty { null }, { it }, { edit(form.copy(make = it)) },
-                custom = { it }, loading = state.makes.loading, message = state.makes.failure(),
+                custom = { it }, fullScreen = true, loading = state.makes.loading, message = state.makes.failure(),
                 onOpen = { onIntent(RequestIntent.LoadMakes) },
             )
             TowAlongSelect(
                 "Model", state.models.items, form.model.ifEmpty { null }, { it }, { edit(form.copy(model = it)) },
                 placeholder = if (form.make.isEmpty()) "Choose the make first" else "Choose",
                 enabled = form.make.isNotEmpty(),
-                custom = { it }, loading = state.models.loading, message = state.models.failure(),
+                custom = { it }, fullScreen = true, loading = state.models.loading, message = state.models.failure(),
                 onOpen = { onIntent(RequestIntent.LoadModels) },
             )
             TowAlongTextField(
@@ -96,9 +107,10 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
             TowAlongTextField(form.note, { edit(form.copy(note = it)) }, "Note for the driver (optional)", singleLine = false, minLines = 2)
             TowAlongButton(
                 "Find trucks heading that way", { onIntent(RequestIntent.Search) }, Modifier.fillMaxWidth(),
-                size = ButtonSize.Large, loading = state.busy, enabled = form.isComplete,
+                size = ButtonSize.Large, loading = state.busy && !state.searching, enabled = form.isComplete && !state.busy,
             )
             AppErrorAlert(state.error)
+            if (state.searching) TowAlongLoading { repeat(2) { MatchCardSkeleton() } }
             state.matches?.let { matches ->
                 if (matches.isEmpty()) TowAlongAlert("No truck heading that way right now. Send your request to trucks near the pick-up.")
                 matches.forEach { MatchCard(it, state.busy, onIntent) }
@@ -108,6 +120,16 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
                 )
             }
         }
+    }
+}
+
+/** [MatchCard] while trucks are being looked for. */
+@Composable
+private fun MatchCardSkeleton() {
+    TowAlongCard {
+        TowAlongSkeletonListItem(leading = true, supporting = true)
+        TowAlongSkeletonText(0.7f)
+        TowAlongSkeletonButton()
     }
 }
 
