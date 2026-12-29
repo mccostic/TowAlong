@@ -17,6 +17,7 @@ import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSelect
 import com.towalong.app.designsystem.components.TowAlongSwitch
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
@@ -66,7 +67,22 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
             RoutePreview(form.pickup, form.dropoff)
             TowAlongText("Vehicle", role = TextRole.Subtitle)
             TowAlongChoiceGroup(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })
-            TowAlongTextField(form.description, { edit(form.copy(description = it)) }, "Make, model and what's wrong")
+            TowAlongSelect(
+                "Make", state.makes.items, form.make.ifEmpty { null }, { it }, { edit(form.copy(make = it)) },
+                custom = { it }, loading = state.makes.loading, message = state.makes.failure(),
+                onOpen = { onIntent(RequestIntent.LoadMakes) },
+            )
+            TowAlongSelect(
+                "Model", state.models.items, form.model.ifEmpty { null }, { it }, { edit(form.copy(model = it)) },
+                placeholder = if (form.make.isEmpty()) "Choose the make first" else "Choose",
+                enabled = form.make.isNotEmpty(),
+                custom = { it }, loading = state.models.loading, message = state.models.failure(),
+                onOpen = { onIntent(RequestIntent.LoadModels) },
+            )
+            TowAlongTextField(
+                form.problem, { edit(form.copy(problem = it)) }, "What's wrong",
+                placeholder = "Flat battery, won't start…", singleLine = false, minLines = 2,
+            )
             TowAlongSwitch("It rolls and goes into neutral", form.rolls, { edit(form.copy(rolls = it)) })
             TowAlongText("When", role = TextRole.Subtitle)
             TowAlongChoiceGroup(listOf(null, 0, 1, 2, 3), form.time.daysAhead, ::dayLabel, {
@@ -109,6 +125,8 @@ private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent)
         TowAlongButton("Book this truck", { onIntent(RequestIntent.Book(match)) }, Modifier.fillMaxWidth(), enabled = !busy)
     }
 }
+
+private fun Choices.failure() = if (failed) "Couldn't load the list. Type it in the search box instead." else null
 
 private fun dayLabel(daysAhead: Int?): String = when (daysAhead) {
     null -> "Now"

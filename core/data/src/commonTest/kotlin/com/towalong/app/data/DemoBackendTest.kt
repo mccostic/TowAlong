@@ -22,7 +22,7 @@ class DemoBackendTest {
     private val backend = DemoBackend()
     private val request = TowRequest(
         RoadNetwork.town("Salisbury"), RoadNetwork.town("Fredericton"),
-        Vehicle("Sedan", VehicleClass.CAR, 1500, rolls = true),
+        Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, rolls = true),
     )
 
     private suspend fun <T> kotlinx.coroutines.flow.Flow<Outcome<T>>.value(): T =
