@@ -23,9 +23,11 @@ internal class DeviceRegistry(
             uid?.let { "users/$it/devices/$token" }
         }.collectLatest { path ->
             if (path == null) return@collectLatest
+            // Noted before writing: the write only returns once the server has it, and signing out
+            // meanwhile must still remove it.
+            registered = path
             try {
                 documents.set(path, mapOf("platform" to messaging.platform))
-                registered = path
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
