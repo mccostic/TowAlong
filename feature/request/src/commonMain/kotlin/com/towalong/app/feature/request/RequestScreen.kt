@@ -16,17 +16,19 @@ import com.towalong.app.designsystem.components.TowAlongAvatar
 import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCard
-import com.towalong.app.designsystem.components.TowAlongChoiceGroup
+import com.towalong.app.designsystem.components.TowAlongDateTimeField
 import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSelect
 import com.towalong.app.designsystem.components.TowAlongSwitch
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
+import com.towalong.app.designsystem.rememberNow
 import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
@@ -52,6 +54,9 @@ fun RequestScreen(onOpenJob: (String) -> Unit, viewModel: RequestViewModel = koi
 internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
     fun edit(changed: RequestForm) = onIntent(RequestIntent.Edit(changed))
+    // Time goes on while the form is being filled in, and what was chosen can fall behind it.
+    val now by rememberNow()
+    val passed = form.scheduledFor?.let { it <= now } == true
 
     TowAlongScaffold(topBar = { TowAlongTopBar("Request a tow") }) {
         TowAlongScreen {
@@ -78,7 +83,7 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
             ) { pickup, dropoff -> edit(form.copy(pickup = pickup, dropoff = dropoff)) }
             RoutePreview(form.pickup, form.dropoff)
             TowAlongText("Vehicle", role = TextRole.Subtitle)
-            TowAlongChoiceGroup(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })
+            TowAlongScrollingChoices(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })
             TowAlongSelect(
                 "Make", state.makes.items, form.make.ifEmpty { null }, { it }, { edit(form.copy(make = it)) },
                 custom = { it }, fullScreen = true, loading = state.makes.loading, message = state.makes.failure(),
@@ -96,19 +101,13 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
                 placeholder = "Flat battery, won't start…", singleLine = false, minLines = 2,
             )
             TowAlongSwitch("It rolls and goes into neutral", form.rolls, { edit(form.copy(rolls = it)) })
-            TowAlongText("When", role = TextRole.Subtitle)
-            TowAlongChoiceGroup(listOf(null, 0, 1, 2, 3), form.time.daysAhead, ::dayLabel, {
-                edit(form.copy(time = form.time.copy(daysAhead = it)))
-            })
-            if (form.time.daysAhead != null) {
-                TowAlongChoiceGroup(listOf(8, 11, 14, 17, 20), form.time.hour, { "$it:00" }, {
-                    edit(form.copy(time = form.time.copy(hour = it)))
-                })
-            }
+            TowAlongDateTimeField(
+                "When", form.scheduledFor, { edit(form.copy(scheduledFor = it)) }, now, emptyText = "As soon as possible",
+            )
             TowAlongTextField(form.note, { edit(form.copy(note = it)) }, "Note for the driver (optional)", singleLine = false, minLines = 2)
             TowAlongButton(
                 "Find trucks heading that way", { onIntent(RequestIntent.Search) }, Modifier.fillMaxWidth(),
-                size = ButtonSize.Large, loading = state.busy && !state.searching, enabled = form.isComplete && !state.busy,
+                size = ButtonSize.Large, loading = state.busy && !state.searching, enabled = form.isComplete && !passed && !state.busy,
             )
             AppErrorAlert(state.error)
             if (state.searching) TowAlongLoading { repeat(2) { MatchCardSkeleton() } }
@@ -150,10 +149,3 @@ private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent)
 }
 
 private fun Choices.failure() = if (failed) "Couldn't load the list. Type it in the search box instead." else null
-
-private fun dayLabel(daysAhead: Int?): String = when (daysAhead) {
-    null -> "Now"
-    0 -> "Today"
-    1 -> "Tomorrow"
-    else -> "In $daysAhead days"
-}
