@@ -10,15 +10,12 @@ import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
 import com.towalong.app.model.Truck
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.retryWhen
 
 internal class FirebaseProfileRepository(
     private val auth: AuthSdk,
@@ -39,14 +36,8 @@ internal class FirebaseProfileRepository(
 
     private fun profile(uid: String): Flow<Outcome<Profile>> =
         combine(documents.observe(user(uid)), documents.observe(company(uid))) { user, company ->
-            Outcome.Success(profileOf(uid, user, company, auth.knownName, auth.knownPhone)) as Outcome<Profile>
-        }
-            .retryWhen { cause, _ ->
-                emit(Outcome.Failure(telemetry.report(cause)))
-                delay(RETRY)
-                true
-            }
-            .distinctUntilChanged()
+            profileOf(uid, user, company, auth.knownName, auth.knownPhone)
+        }.outcomes(telemetry)
 
     override suspend fun saveContact(name: String, phone: String, role: Role): Outcome<Unit> = telemetry.attempt {
         val path = user(userId())
@@ -85,9 +76,5 @@ internal class FirebaseProfileRepository(
                 "availableRadiusKm" to radiusKm,
             ),
         )
-    }
-
-    private companion object {
-        val RETRY = 5.seconds
     }
 }

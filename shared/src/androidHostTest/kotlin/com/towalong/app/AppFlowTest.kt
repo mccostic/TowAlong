@@ -3,6 +3,7 @@ package com.towalong.app
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -39,8 +40,9 @@ class AppFlowTest {
         compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextInput(value)
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
 
+    /** On the route screen, which moves to the next empty field by itself. */
     private fun chooseTown(field: String, town: String) {
-        type(field, town)
+        compose.onNode(hasSetTextAction() and hasContentDescription(field)).performTextInput(town)
         val suggestion = hasText(town) and hasText("New Brunswick") and hasClickAction()
         compose.waitUntilAtLeastOneExists(suggestion, 5_000)
         compose.onNode(suggestion).performScrollTo().performClick()
@@ -65,6 +67,7 @@ class AppFlowTest {
         tap("Continue")
 
         await("Request a tow")
+        tap("Choose pick-up")
         chooseTown("Pick-up", "Salisbury")
         chooseTown("Drop-off", "Fredericton")
         tap("Make")

@@ -1,0 +1,155 @@
+package com.towalong.app.designsystem.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.towalong.app.designsystem.theme.TowAlong
+
+/**
+ * One end of a journey, or the only place wanted. [label] is for screen readers. Without [onType] the row
+ * is a button that shows [value]; with it, a field holding what is being typed.
+ */
+data class RouteStop(
+    val label: String,
+    val value: String?,
+    val placeholder: String,
+    val onClick: () -> Unit,
+    val onType: ((String) -> Unit)? = null,
+    /** The field being filled in: it takes the keyboard. */
+    val active: Boolean = false,
+    val onClear: (() -> Unit)? = null,
+    val onMap: (() -> Unit)? = null,
+)
+
+/**
+ * The places of a journey in one card, joined by a line, with a button to swap two of them. [highlighted]
+ * draws the card as being edited.
+ */
+@Composable
+fun TowAlongRouteCard(
+    stops: List<RouteStop>,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    onSwap: (() -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(TowAlong.shapes.lg)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            Modifier.weight(1f).clip(shape).background(TowAlong.colors.surface).border(
+                TowAlong.sizes.focusBorder,
+                if (highlighted) TowAlong.colors.primary else TowAlong.colors.borderStrong,
+                shape,
+            ).padding(horizontal = TowAlong.spacing.md),
+        ) {
+            stops.forEachIndexed { index, stop ->
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StopMarker(
+                        if (index == 0) TowAlong.colors.primary else TowAlong.colors.content,
+                        lineAbove = index > 0,
+                        lineBelow = index < stops.lastIndex,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        StopRow(stop)
+                        if (index < stops.lastIndex) TowAlongDivider()
+                    }
+                }
+            }
+        }
+        if (onSwap != null) TowAlongIconButton(TowAlongIcons.Swap, "Swap", onSwap)
+    }
+}
+
+@Composable
+private fun StopMarker(color: Color, lineAbove: Boolean, lineBelow: Boolean) {
+    val line = TowAlong.colors.content
+    val stroke = TowAlong.sizes.focusBorder
+    Box(
+        Modifier.width(TowAlong.sizes.icon).fillMaxHeight().drawBehind {
+            val middle = size.width / 2
+            if (lineAbove) drawLine(line, Offset(middle, 0f), Offset(middle, size.height / 2), stroke.toPx())
+            if (lineBelow) drawLine(line, Offset(middle, size.height / 2), Offset(middle, size.height), stroke.toPx())
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(TowAlong.sizes.icon).background(color, CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(TowAlong.spacing.sm).background(TowAlong.colors.surface, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun StopRow(stop: RouteStop) {
+    val base = Modifier.fillMaxWidth().heightIn(min = TowAlong.sizes.controlLg)
+    val onType = stop.onType
+    if (onType == null) {
+        Box(
+            base.clickable(role = Role.Button, onClick = stop.onClick).semantics { contentDescription = stop.label },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            TowAlongText(stop.value ?: stop.placeholder, muted = stop.value == null, maxLines = 1)
+        }
+        return
+    }
+    val field = rememberSyncedTextFieldState(stop.value.orEmpty(), onType)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(stop.active) { if (stop.active) focus.requestFocus() }
+    Row(
+        base,
+        horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicTextField(
+            state = field,
+            modifier = Modifier.weight(1f).focusRequester(focus)
+                .onFocusChanged { if (it.isFocused && !stop.active) stop.onClick() }
+                .semantics { contentDescription = stop.label },
+            textStyle = TowAlong.typography.body.copy(color = TowAlong.colors.content),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            cursorBrush = SolidColor(TowAlong.colors.primary),
+            decorator = { input ->
+                Box {
+                    if (field.text.isEmpty()) TowAlongText(stop.placeholder, muted = true, maxLines = 1)
+                    input()
+                }
+            },
+        )
+        stop.onClear?.let { TowAlongFieldAction(TowAlongIcons.Close, "Clear", it) }
+        stop.onMap?.let { TowAlongFieldAction(TowAlongIcons.Pin, "Choose on map", it) }
+    }
+}

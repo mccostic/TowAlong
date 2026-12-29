@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, test } from 'node:test'
 
@@ -70,4 +70,87 @@ test('people register and remove only their own phones', async () => {
   await assertFails(setDoc(doc(as('a'), phone), { platform: 'IOS', admin: true }))
   await assertFails(deleteDoc(doc(as('b'), phone)))
   await assertSucceeds(deleteDoc(doc(as('a'), phone)))
+})
+
+const approved = { ...company, status: 'APPROVED' }
+const trip = {
+  providerName: 'Bo Towing', originName: 'Moncton', originLat: 46.08, originLng: -64.77,
+  destinationName: 'Fredericton', destinationLat: 45.96, destinationLng: -66.64,
+  route: [46.08, -64.77, 45.96, -66.64], departure: 1, truckType: 'FLATBED', maxWeightKg: 3500, maxDetourKm: 20,
+}
+const job = {
+  customerId: 'a', providerId: '', offeredTo: '', tripId: '', status: 'OPEN', createdAt: 1, scheduledFor: 0, note: '',
+  pickupName: '1 Main St, Moncton', pickupLat: 46.08, pickupLng: -64.77,
+  dropoffName: '2 Queen St, Fredericton', dropoffLat: 45.96, dropoffLng: -66.64,
+  make: 'Honda', model: 'Civic', problem: 'Flat battery', vehicleClass: 'CAR', weightKg: 1500, rolls: true, rating: 0,
+}
+const contact = { name: 'Cara', phone: '506 555 0123' }
+const companies = async () => {
+  await seed('companies/b', approved)
+  await seed('companies/c', approved)
+}
+
+test('only an approved company can list a truck, under its own name', async () => {
+  await seed('companies/b', company)
+  await assertFails(setDoc(doc(as('b'), 'trips/b'), trip))
+  await companies()
+  await assertSucceeds(setDoc(doc(as('b'), 'trips/b'), trip))
+  await assertFails(setDoc(doc(as('b'), 'trips/c'), trip))
+  await assertFails(setDoc(doc(as('b'), 'trips/b'), { ...trip, providerName: 'Someone Else' }))
+  await assertSucceeds(getDocs(collection(as('a'), 'trips')))
+  await assertFails(deleteDoc(doc(as('c'), 'trips/b')))
+  await assertSucceeds(deleteDoc(doc(as('b'), 'trips/b')))
+})
+
+test('a customer creates a job and their contact together', async () => {
+  const db = as('a')
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'jobs/j'), job)
+  batch.set(doc(db, 'jobs/j/contacts/customer'), contact)
+  await assertSucceeds(batch.commit())
+  await assertFails(setDoc(doc(db, 'jobs/k'), { ...job, customerId: 'z' }))
+  await assertFails(setDoc(doc(db, 'jobs/k'), { ...job, status: 'ACCEPTED', providerId: 'b' }))
+})
+
+test('open jobs are for approved companies, and only one can accept', async () => {
+  await companies()
+  await seed('jobs/j', job)
+  await seed('jobs/j/contacts/customer', contact)
+  const open = (uid) => query(collection(as(uid), 'jobs'), where('status', '==', 'OPEN'), where('offeredTo', '==', ''))
+  await assertSucceeds(getDocs(open('b')))
+  await assertFails(getDocs(open('z')))
+  await assertFails(getDoc(doc(as('b'), 'jobs/j/contacts/customer')))
+
+  const db = as('b')
+  const batch = writeBatch(db)
+  batch.update(doc(db, 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' })
+  batch.set(doc(db, 'jobs/j/contacts/provider'), contact)
+  await assertSucceeds(batch.commit())
+  await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
+  await assertSucceeds(getDoc(doc(as('b'), 'jobs/j/contacts/customer')))
+  await assertSucceeds(getDoc(doc(as('a'), 'jobs/j/contacts/provider')))
+  await assertFails(getDoc(doc(as('c'), 'jobs/j/contacts/customer')))
+})
+
+test('each side can only take its own next step', async () => {
+  await companies()
+  await seed('jobs/j', { ...job, status: 'ACCEPTED', providerId: 'b' })
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED' }))
+  await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { status: 'EN_ROUTE' }))
+  await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { rating: 5 }))
+  for (const status of ['EN_ROUTE', 'LOADED']) await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status }))
+  await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { status: 'CANCELLED' }))
+  await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED' }))
+  await assertSucceeds(updateDoc(doc(as('a'), 'jobs/j'), { rating: 4 }))
+  await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { rating: 1 }))
+})
+
+test('a booked job is for that truck until it declines', async () => {
+  await companies()
+  await seed('jobs/j', { ...job, offeredTo: 'b', tripId: 'b' })
+  await assertSucceeds(getDocs(query(collection(as('b'), 'jobs'), where('offeredTo', '==', 'b'))))
+  await assertFails(getDoc(doc(as('c'), 'jobs/j')))
+  await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
+  await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { offeredTo: '', tripId: '' }))
+  await assertSucceeds(getDoc(doc(as('c'), 'jobs/j')))
 })

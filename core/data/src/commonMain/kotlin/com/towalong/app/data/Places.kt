@@ -6,7 +6,8 @@ import com.towalong.app.model.Place
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.distanceKmTo
 
-data class PlaceSuggestion(val id: String, val name: String, val detail: String = "")
+/** [distanceKm] is from where the person is, when that is known. */
+data class PlaceSuggestion(val id: String, val name: String, val detail: String = "", val distanceKm: Double? = null)
 
 /** Finding places by typing, or from where the phone is. */
 interface PlaceSearch {
@@ -30,7 +31,7 @@ object TownPlaces : PlaceSearch, Router {
     override suspend fun suggest(query: String, near: LatLng?) = Outcome.Success(
         RoadNetwork.towns.filter { it.name.contains(query.trim(), ignoreCase = true) }
             .take(5)
-            .map { PlaceSuggestion(it.name, it.name, "New Brunswick") },
+            .map { PlaceSuggestion(it.name, it.name, "New Brunswick", near?.distanceKmTo(it.location)) },
     )
 
     override suspend fun resolve(suggestion: PlaceSuggestion) = Outcome.Success(RoadNetwork.town(suggestion.id))

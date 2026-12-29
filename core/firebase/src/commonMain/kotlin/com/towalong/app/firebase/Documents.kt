@@ -1,6 +1,12 @@
 package com.towalong.app.firebase
 
 import com.towalong.app.model.LatLng
+import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.Vehicle
+import com.towalong.app.model.Trip
+import com.towalong.app.model.TowRequest
+import com.towalong.app.model.JobStatus
+import com.towalong.app.model.Job
 import com.towalong.app.model.Place
 import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderDetails
@@ -8,9 +14,11 @@ import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
 import com.towalong.app.model.Truck
 import com.towalong.app.model.TruckType
+import kotlin.time.Instant
 
 /*
- * `users/{uid}` and `companies/{uid}`. firestore.rules checks these field names; change them together.
+ * `users/{uid}`, `companies/{uid}`, `trips/{uid}` and `jobs/{id}` with its `contacts`. firestore.rules checks
+ * these field names; change them together.
  * Anything unrecognised is read as absent or as the least trusted value, never as a crash.
  */
 
@@ -43,3 +51,99 @@ private fun providerOf(data: Map<String, Any?>): ProviderDetails {
         availableRadiusKm = (data["availableRadiusKm"] as? Number)?.toInt() ?: 50,
     )
 }
+
+private fun Map<String, Any?>.text(key: String) = this[key] as? String ?: ""
+private fun Map<String, Any?>.whole(key: String) = (this[key] as? Number)?.toLong() ?: 0L
+private fun Map<String, Any?>.decimal(key: String) = (this[key] as? Number)?.toDouble() ?: 0.0
+
+/** iOS can hand a boolean back as a number. */
+private fun Map<String, Any?>.flag(key: String) = this[key].let { it == true || (it as? Number)?.toInt() == 1 }
+
+private fun Place.fields(prefix: String) =
+    mapOf("${prefix}Name" to name, "${prefix}Lat" to location.lat, "${prefix}Lng" to location.lng)
+
+private fun Map<String, Any?>.place(prefix: String) =
+    Place(text("${prefix}Name"), LatLng(decimal("${prefix}Lat"), decimal("${prefix}Lng")))
+
+internal fun tripFields(trip: Trip): Map<String, Any?> = buildMap {
+    put("providerName", trip.providerName)
+    putAll(trip.origin.fields("origin"))
+    putAll(trip.destination.fields("destination"))
+    // Firestore has no list of lists, so the road is latitude, longitude, latitude, longitude...
+    put("route", trip.route.flatMap { listOf(it.lat, it.lng) })
+    put("departure", trip.departure.toEpochMilliseconds())
+    put("truckType", trip.truck.type.name)
+    put("maxWeightKg", trip.truck.maxWeightKg)
+    put("maxDetourKm", trip.maxDetourKm)
+    trip.priceCad?.let { put("priceCad", it) }
+}
+
+/** Null if it has no road to match against. A trip is stored under its provider's id. */
+internal fun tripOf(providerId: String, data: Map<String, Any?>): Trip? {
+    val route = (data["route"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toDouble() }
+        .chunked(2).filter { it.size == 2 }.map { LatLng(it[0], it[1]) }
+    if (route.isEmpty()) return null
+    return Trip(
+        id = providerId,
+        providerId = providerId,
+        providerName = data.text("providerName"),
+        origin = data.place("origin"),
+        destination = data.place("destination"),
+        route = route,
+        departure = Instant.fromEpochMilliseconds(data.whole("departure")),
+        truck = Truck(
+            TruckType.entries.find { it.name == data["truckType"] } ?: TruckType.WHEEL_LIFT,
+            data.whole("maxWeightKg").toInt(),
+        ),
+        maxDetourKm = data.whole("maxDetourKm").toInt(),
+        priceCad = (data["priceCad"] as? Number)?.toInt(),
+    )
+}
+
+/** A new, unclaimed job. An empty string stands for "nobody", which a query can ask for. */
+internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
+    val request = job.request
+    put("customerId", job.customerId)
+    put("providerId", job.providerId.orEmpty())
+    put("offeredTo", job.offeredTo.orEmpty())
+    put("tripId", job.tripId.orEmpty())
+    put("status", job.status.name)
+    put("createdAt", job.createdAt.toEpochMilliseconds())
+    put("scheduledFor", request.scheduledFor?.toEpochMilliseconds() ?: 0L)
+    put("note", request.note)
+    putAll(request.pickup.fields("pickup"))
+    putAll(request.dropoff.fields("dropoff"))
+    put("make", request.vehicle.make)
+    put("model", request.vehicle.model)
+    put("problem", request.vehicle.problem)
+    put("vehicleClass", request.vehicle.vehicleClass.name)
+    put("weightKg", request.vehicle.weightKg)
+    put("rolls", request.vehicle.rolls)
+    put("rating", job.rating ?: 0)
+}
+
+internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
+    id = id,
+    customerId = data.text("customerId"),
+    request = TowRequest(
+        pickup = data.place("pickup"),
+        dropoff = data.place("dropoff"),
+        vehicle = Vehicle(
+            make = data.text("make"),
+            model = data.text("model"),
+            problem = data.text("problem"),
+            vehicleClass = VehicleClass.entries.find { it.name == data["vehicleClass"] } ?: VehicleClass.CAR,
+            weightKg = data.whole("weightKg").toInt(),
+            rolls = data.flag("rolls"),
+        ),
+        note = data.text("note"),
+        scheduledFor = data.whole("scheduledFor").takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds),
+    ),
+    // Something unrecognised is read as cancelled, which offers no actions.
+    status = JobStatus.entries.find { it.name == data["status"] } ?: JobStatus.CANCELLED,
+    createdAt = Instant.fromEpochMilliseconds(data.whole("createdAt")),
+    providerId = data.text("providerId").ifEmpty { null },
+    offeredTo = data.text("offeredTo").ifEmpty { null },
+    tripId = data.text("tripId").ifEmpty { null },
+    rating = data.whole("rating").toInt().takeIf { it > 0 },
+)

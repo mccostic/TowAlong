@@ -13,7 +13,6 @@ import com.towalong.app.feature.jobs.jobsModule
 import com.towalong.app.feature.request.requestModule
 import com.towalong.app.firebase.FirebaseBackend
 import com.towalong.app.maps.mapsModule
-import com.towalong.app.model.Outcome
 import com.towalong.app.network.networkModule
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -35,24 +34,18 @@ private val demoModule = module {
     )
 }
 
-/** Accounts and company profiles are in Firebase. Trips and jobs are still in memory on this device. */
+/** Everything is kept in Firebase. */
 private val firebaseModule = module {
     single {
-        FirebaseBackend().also { backend ->
+        FirebaseBackend(get(), get()).also { backend ->
             appScope.launch { backend.keepDeviceRegistered() }
         }
     }
     single<AuthRepository> { get<FirebaseBackend>().auth }
     single<ProfileRepository> { get<FirebaseBackend>().profiles }
+    single<TripRepository> { get<FirebaseBackend>().trips }
+    single<JobRepository> { get<FirebaseBackend>().jobs }
     single<Telemetry> { get<FirebaseBackend>().telemetry }
-    single {
-        val profiles = get<ProfileRepository>()
-        DemoBackend(seed = false, router = get()).also { local ->
-            appScope.launch {
-                profiles.observeProfile().collect { if (it is Outcome.Success) local.follow(it.value) }
-            }
-        }
-    } binds arrayOf(TripRepository::class, JobRepository::class)
 }
 
 /** Lives as long as the app. */

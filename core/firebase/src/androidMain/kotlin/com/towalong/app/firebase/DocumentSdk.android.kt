@@ -3,6 +3,7 @@ package com.towalong.app.firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.towalong.app.model.AppError
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.awaitClose
@@ -37,6 +38,36 @@ internal actual fun documentSdk(): DocumentSdk = object : DocumentSdk {
 
     override suspend fun delete(path: String) {
         translating { firestore.document(path).delete().await() }
+    }
+
+    override fun observeWhere(
+        collection: String,
+        equals: Map<String, Any>,
+    ): Flow<Map<String, Map<String, Any?>>> = callbackFlow {
+        var query: Query = firestore.collection(collection)
+        equals.forEach { (field, value) -> query = query.whereEqualTo(field, value) }
+        val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            if (error != null) {
+                close(error.asFailure())
+            } else if (snapshot != null && (!snapshot.isEmpty || !snapshot.metadata.isFromCache)) {
+                trySend(snapshot.documents.associate { it.id to it.data.orEmpty() })
+            }
+        }
+        awaitClose { registration.remove() }
+    }
+
+    override suspend fun write(writes: List<Write>) {
+        translating {
+            val batch = firestore.batch()
+            writes.forEach { write ->
+                val document = firestore.document(write.path)
+                when (write) {
+                    is Write.Set -> batch.set(document, write.data)
+                    is Write.Update -> batch.update(document, write.data)
+                }
+            }
+            batch.commit().await()
+        }
     }
 }
 

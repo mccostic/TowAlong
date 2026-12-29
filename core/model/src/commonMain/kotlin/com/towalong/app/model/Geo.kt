@@ -28,7 +28,7 @@ data class RouteProjection(val offRouteKm: Double, val fraction: Double)
 
 /**
  * Nearest point of the polyline to [point]. Each segment is flattened around [point], which is accurate
- * to well under a kilometre at provincial distances. The database does the same job with PostGIS.
+ * to well under a kilometre at provincial distances.
  */
 fun List<LatLng>.project(point: LatLng): RouteProjection {
     require(isNotEmpty()) { "A route needs at least one point" }
