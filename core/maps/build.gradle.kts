@@ -23,6 +23,8 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.activity.compose)
             implementation(libs.play.services.location)
+            implementation(libs.mapbox.maps)
+            implementation(libs.mapbox.maps.compose)
             implementation(libs.kotlinx.coroutines.play.services)
         }
         iosMain.dependencies {

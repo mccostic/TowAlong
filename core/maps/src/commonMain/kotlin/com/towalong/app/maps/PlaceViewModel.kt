@@ -4,6 +4,7 @@ import com.towalong.app.data.DeviceLocation
 import com.towalong.app.data.PlaceSearch
 import com.towalong.app.data.PlaceSuggestion
 import com.towalong.app.model.AppError
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.fold
@@ -22,6 +23,7 @@ sealed interface PlaceIntent {
     data class Typed(val query: String) : PlaceIntent
     data class Pick(val suggestion: PlaceSuggestion) : PlaceIntent
     data object UseCurrentLocation : PlaceIntent
+    data class PickedOnMap(val location: LatLng) : PlaceIntent
 }
 
 sealed interface PlaceMutation {
@@ -52,6 +54,7 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
                 }
             }
             is PlaceIntent.Pick -> launchLatest("choose") { choose(search.resolve(intent.suggestion)) }
+            is PlaceIntent.PickedOnMap -> launchLatest("choose") { choose(search.placeAt(intent.location)) }
             PlaceIntent.UseCurrentLocation -> launchLatest("choose") {
                 mutate(PlaceMutation.Locating)
                 when (val here = location.current()) {

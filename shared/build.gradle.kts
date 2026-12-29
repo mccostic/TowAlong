@@ -11,16 +11,19 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true
+            // The Swift map implements an interface from core:maps.
+            export(project(":core:maps"))
+            export(project(":core:model"))
         }
     }
     sourceSets {
         commonMain {
             dependencies {
-                implementation(project(":core:model"))
+                api(project(":core:model"))
                 implementation(project(":core:mvi"))
                 implementation(project(":core:data"))
                 implementation(project(":core:firebase"))
-                implementation(project(":core:maps"))
+                api(project(":core:maps"))
                 implementation(project(":core:designsystem"))
                 implementation(project(":feature:auth"))
                 implementation(project(":feature:request"))
