@@ -7,8 +7,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:maps"))
-            implementation(libs.ktor.client.core)
-            implementation(libs.kotlinx.serialization.json)
+            implementation(project(":core:network"))
         }
         commonTest.dependencies {
             implementation(libs.ktor.client.mock)

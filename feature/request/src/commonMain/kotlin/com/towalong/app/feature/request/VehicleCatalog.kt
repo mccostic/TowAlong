@@ -1,18 +1,15 @@
 package com.towalong.app.feature.request
 
-import com.towalong.app.model.AppError
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.network.AppLogger
+import com.towalong.app.network.safeApiCall
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.encodeURLPathPart
-import io.ktor.http.isSuccess
-import kotlinx.coroutines.CancellationException
-import kotlinx.io.IOException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** The makes and models a customer can pick from. */
 interface VehicleCatalog {
@@ -22,8 +19,7 @@ interface VehicleCatalog {
 }
 
 /** The US government's vehicle catalog, vPIC: free, no key, and covers what is sold in Canada. */
-internal class VpicCatalog(private val http: HttpClient) : VehicleCatalog {
-    private val json = Json { ignoreUnknownKeys = true }
+internal class VpicCatalog(private val http: HttpClient, private val logger: AppLogger) : VehicleCatalog {
     private val cache = mutableMapOf<String, List<String>>()
 
     override suspend fun makes(vehicleClass: VehicleClass): Outcome<List<String>> =
@@ -50,22 +46,15 @@ internal class VpicCatalog(private val http: HttpClient) : VehicleCatalog {
         vehicleClass: VehicleClass,
         path: (type: String) -> String,
         name: (Row) -> String?,
-    ): Outcome<List<String>> = try {
-        val names = types(vehicleClass).flatMap { fetch(path(it), name) }
-        Outcome.Success(names.distinct())
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: IOException) {
-        Outcome.Failure(AppError.Network)
-    } catch (e: Exception) {
-        Outcome.Failure(AppError.Unexpected("The vehicle list could not be read"))
+    ): Outcome<List<String>> = safeApiCall("The vehicle list", logger) {
+        types(vehicleClass).flatMap { fetch(path(it), name) }.distinct()
     }
 
     private suspend fun fetch(path: String, name: (Row) -> String?): List<String> {
         cache[path]?.let { return it }
-        val response = http.get("https://vpic.nhtsa.dot.gov/api/vehicles/$path?format=json")
-        check(response.status.isSuccess())
-        return json.decodeFromString<Answer>(response.bodyAsText()).results
+        return http.get("https://vpic.nhtsa.dot.gov/api/vehicles/$path?format=json")
+            .body<Answer>()
+            .results
             .mapNotNull { name(it)?.trim()?.ifEmpty { null } }
             .also { cache[path] = it }
     }

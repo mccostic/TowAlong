@@ -4,7 +4,6 @@ import com.towalong.app.data.DeviceLocation
 import com.towalong.app.data.PlaceSearch
 import com.towalong.app.data.Router
 import com.towalong.app.data.TownPlaces
-import io.ktor.client.HttpClient
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.binds
 import org.koin.dsl.module
@@ -14,7 +13,7 @@ fun mapsModule(token: String?) = module {
     if (token == null) {
         single { TownPlaces } binds arrayOf(PlaceSearch::class, Router::class)
     } else {
-        single { Mapbox(HttpClient(), token) } binds arrayOf(PlaceSearch::class, Router::class)
+        single { Mapbox(get(), get(), token) } binds arrayOf(PlaceSearch::class, Router::class)
     }
     single<DeviceLocation> { deviceLocation() }
     viewModelOf(::PlaceViewModel)
