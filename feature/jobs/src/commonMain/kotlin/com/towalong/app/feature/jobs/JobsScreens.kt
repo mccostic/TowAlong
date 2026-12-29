@@ -1,5 +1,9 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.designsystem.patterns.JobCardSkeleton
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -7,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongAvatar
@@ -21,7 +24,6 @@ import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongRating
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
-import com.towalong.app.designsystem.components.TowAlongSkeleton
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
@@ -44,7 +46,7 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
             AppErrorAlert(state.error)
             val jobs = state.jobs
             if (jobs == null) {
-                repeat(3) { TowAlongSkeleton(height = 96.dp) }
+                if (state.error == null) TowAlongLoading { repeat(3) { JobCardSkeleton() } }
                 return@TowAlongScreen
             }
             if (jobs.isEmpty()) {
@@ -79,7 +81,7 @@ internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onInten
             val job = state.job
             if (job == null) {
                 if (state.loading) {
-                    TowAlongSkeleton(height = 160.dp)
+                    JobDetailSkeleton()
                 } else {
                     TowAlongEmptyState(TowAlongIcons.Info, "Not available", "This job is no longer available.")
                 }
@@ -91,6 +93,22 @@ internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onInten
             Details(job)
             Actions(state, job, onIntent)
         }
+    }
+}
+
+/** The route, the status, the details card and the first action. */
+@Composable
+private fun JobDetailSkeleton() {
+    TowAlongLoading {
+        TowAlongSkeletonText(0.75f, TextRole.Headline)
+        TowAlongSkeletonText(0.3f, TextRole.Label)
+        TowAlongCard {
+            TowAlongSkeletonText(0.5f)
+            TowAlongSkeletonText(0.65f)
+            TowAlongSkeletonText(0.4f, TextRole.BodySmall)
+            TowAlongSkeletonText(0.45f)
+        }
+        TowAlongSkeletonButton()
     }
 }
 

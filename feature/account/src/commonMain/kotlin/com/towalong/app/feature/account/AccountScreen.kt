@@ -1,5 +1,9 @@
 package com.towalong.app.feature.account
 
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonField
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +50,10 @@ internal fun AccountContent(
     val isCompany = state.role == Role.TOWING_COMPANY
     TowAlongScaffold(topBar = { TowAlongTopBar(if (isSetUp) "Your details" else "Set up your account") }) {
         TowAlongScreen {
+            if (state.loading && isSetUp) {
+                AccountSkeleton()
+                return@TowAlongScreen
+            }
             if (isSetUp) {
                 TowAlongBadge(if (isCompany) "Towing company" else "Customer", tone = Tone.Info)
             } else {
@@ -81,5 +89,17 @@ internal fun AccountContent(
             }
             TowAlongButton("Sign out", { onIntent(AccountIntent.SignOut) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline)
         }
+    }
+}
+
+/** The role badge, the note about the phone number, the two fields and the button. */
+@Composable
+private fun AccountSkeleton() {
+    TowAlongLoading {
+        TowAlongSkeletonText(0.25f, TextRole.Label)
+        TowAlongSkeletonText(0.9f)
+        TowAlongSkeletonField()
+        TowAlongSkeletonField()
+        TowAlongSkeletonButton()
     }
 }

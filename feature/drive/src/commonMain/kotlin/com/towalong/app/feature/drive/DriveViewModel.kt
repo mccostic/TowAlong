@@ -24,10 +24,17 @@ class DriveViewModel(
             }
         }
         launch {
-            trips.observeMyTrips().collect { mutate(it.fold(DriveMutation::TripsLoaded, DriveMutation::Failed)) }
+            trips.observeMyTrips().collect { outcome ->
+                // A failed list is shown as empty, with the error, rather than loading for ever.
+                if (outcome is Outcome.Failure) mutate(DriveMutation.TripsLoaded(emptyList()))
+                mutate(outcome.fold(DriveMutation::TripsLoaded, DriveMutation::Failed))
+            }
         }
         launch {
-            jobs.observeNearbyJobs().collect { mutate(it.fold(DriveMutation::NearbyLoaded, DriveMutation::Failed)) }
+            jobs.observeNearbyJobs().collect { outcome ->
+                if (outcome is Outcome.Failure) mutate(DriveMutation.NearbyLoaded(emptyList()))
+                mutate(outcome.fold(DriveMutation::NearbyLoaded, DriveMutation::Failed))
+            }
         }
     }
 

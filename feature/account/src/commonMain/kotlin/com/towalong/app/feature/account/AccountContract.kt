@@ -8,6 +8,8 @@ data class AccountState(
     val phone: String = "",
     /** Editable only while the account is being set up. */
     val role: Role = Role.CUSTOMER,
+    /** Until the saved details arrive. */
+    val loading: Boolean = true,
     val busy: Boolean = false,
     val saved: Boolean = false,
     val error: AppError? = null,
@@ -24,6 +26,7 @@ sealed interface AccountIntent {
 }
 
 sealed interface AccountMutation {
+    data object NothingToLoad : AccountMutation
     data class Loaded(val name: String, val phone: String, val role: Role?) : AccountMutation
     data class RolePicked(val value: Role) : AccountMutation
     data class Name(val value: String) : AccountMutation

@@ -1,5 +1,7 @@
 package com.towalong.app.maps
 
+import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
+import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,10 @@ fun PlaceField(label: String, selected: Place?, onSelect: (Place?) -> Unit) {
             TowAlongFieldAction(TowAlongIcons.MyLocation, "Use my current location", locate, loading = state.locating)
         },
     )
+    // Earlier suggestions stay while more is typed; placeholders are only for having none to show.
+    if (state.searching && state.suggestions.isEmpty()) {
+        TowAlongLoading { repeat(3) { TowAlongSkeletonListItem(it, supporting = true) } }
+    }
     state.suggestions.forEach { suggestion ->
         TowAlongListItem(
             suggestion.name,
