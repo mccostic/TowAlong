@@ -38,6 +38,7 @@ import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCheckbox
 import com.towalong.app.designsystem.components.TowAlongChoiceGroup
 import com.towalong.app.designsystem.components.TowAlongCodeField
+import com.towalong.app.designsystem.components.TowAlongPasswordField
 import com.towalong.app.designsystem.components.TowAlongRating
 import com.towalong.app.designsystem.components.TowAlongSelect
 import com.towalong.app.designsystem.components.TowAlongSwitch
@@ -86,6 +87,21 @@ class ComponentsTest {
             .performTextInput("506")
         compose.waitForIdle()
         assertEquals("506", value)
+    }
+
+    @Test
+    fun aPasswordFieldIsAsTallAsATextFieldAndCanBeRevealed() {
+        show {
+            Column {
+                TowAlongTextField("", {}, "Name")
+                TowAlongPasswordField("secret", {}, "Password")
+            }
+        }
+        fun height(label: String) =
+            compose.onNode(hasSetTextAction() and hasText(label)).getUnclippedBoundsInRoot().run { bottom - top }
+        assertEquals(height("Name"), height("Password"))
+        compose.onNodeWithContentDescription("Show password").performClick()
+        compose.onNodeWithContentDescription("Hide password").assertIsDisplayed()
     }
 
     @Test

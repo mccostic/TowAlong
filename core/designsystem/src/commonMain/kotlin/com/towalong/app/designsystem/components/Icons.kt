@@ -20,6 +20,12 @@ object TowAlongIcons {
     val Person = icon("Person", "M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M4 21c0-4 3.6-6 8-6s8 2 8 6")
     val Phone = icon("Phone", "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z")
     val Upload = icon("Upload", "M12 16V4 M7 9l5-5 5 5 M4 17v3h16v-3")
+    val MyLocation = icon(
+        "MyLocation",
+        "M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+    )
+    val Eye = icon("Eye", EYE)
+    val EyeOff = icon("EyeOff", "$EYE M4 4l16 16")
     val Info = icon("Info", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M12 11v6 M12 7.5h.01")
     val Warning = icon("Warning", "M12 3l10 18H2z M12 10v5 M12 18h.01")
     val Star = icon("Star", STAR)
@@ -36,4 +42,5 @@ object TowAlongIcons {
         ).build()
 }
 
+private const val EYE = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"
 private const val STAR = "M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"
