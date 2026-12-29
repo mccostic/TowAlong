@@ -36,20 +36,19 @@ class AppFlowTest {
     }
 
     @Test
-    fun bookATruckThenListOneOfYourOwn() {
+    fun createAnAccountBookATruckAndSignOut() {
         compose.setContent { App() }
 
-        await("Email me a code")
+        await("Demo mode")
+        tap("Create account")
         type("Email", "cara@example.com")
-        tap("Email me a code")
-        await("Enter the code")
-        type("Code", "123456")
-        tap("Sign in")
+        type("Password", "secret123")
+        tap("Create my account")
 
-        await("Your details")
+        await("Set up your account")
         type("Name", "Cara")
         type("Phone", "506 555 0123")
-        tap("Save")
+        tap("Continue")
 
         await("Request a tow")
         chooseTown("Pick-up", "Salisbury")
@@ -63,21 +62,11 @@ class AppFlowTest {
         await("Looking for a truck")
         compose.onNodeWithText("Salisbury → Fredericton").assertExists()
 
-        // A customer has no company screens until they register one.
+        // A customer never sees the company screens, and signing out returns to sign-in.
         compose.onNodeWithText("Drive").assertDoesNotExist()
         compose.onNodeWithText("Account").performClick()
-        await("Register a towing company")
-        tap("Register a towing company")
-        await("Business name")
-        type("Business name", "Cara's Towing")
-        tap("Apply")
-        await("Heading somewhere?")
-        chooseTown("Leaving from", "Moncton")
-        chooseTown("Heading to", "Fredericton")
-        tap("List me")
-        await("You're listed: Moncton → Fredericton")
-        compose.onNodeWithText("Request").assertDoesNotExist()
-        tap("Stop listing")
-        await("Heading to")
+        await("Sign out")
+        tap("Sign out")
+        await("Forgot password?")
     }
 }

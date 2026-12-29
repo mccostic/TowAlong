@@ -1,6 +1,7 @@
 package com.towalong.app.feature.auth
 
 import com.towalong.app.data.AuthRepository
+import com.towalong.app.model.AppError
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 
@@ -10,32 +11,46 @@ class AuthViewModel(private val auth: AuthRepository) :
 
     override fun handle(intent: AuthIntent) {
         when (intent) {
+            is AuthIntent.ModeChanged -> mutate(AuthMutation.Mode(intent.mode))
             is AuthIntent.EmailChanged -> mutate(AuthMutation.Email(intent.value))
-            is AuthIntent.CodeChanged -> mutate(AuthMutation.Code(intent.value))
-            AuthIntent.ChangeEmail -> mutate(AuthMutation.Restart)
+            is AuthIntent.PasswordChanged -> mutate(AuthMutation.Password(intent.value))
             AuthIntent.Submit -> submit()
+            AuthIntent.ResetPassword -> resetPassword()
         }
     }
 
-    private fun submit() = launchOnce("submit") {
+    private fun submit() {
         val current = state.value
-        mutate(AuthMutation.Working)
-        val outcome = if (current.codeSent) auth.verifyCode(current.email, current.code) else auth.sendCode(current.email)
-        mutate(
-            outcome.fold(
-                onSuccess = { if (current.codeSent) AuthMutation.Verified else AuthMutation.CodeSent },
-                onFailure = AuthMutation::Failed,
-            ),
-        )
+        if (!current.canSubmit) return
+        launchOnce("submit") {
+            mutate(AuthMutation.Working)
+            val outcome = when (current.mode) {
+                AuthMode.SIGN_IN -> auth.signIn(current.email, current.password)
+                AuthMode.CREATE_ACCOUNT -> auth.signUp(current.email, current.password)
+            }
+            mutate(outcome.fold({ AuthMutation.Done }, AuthMutation::Failed))
+        }
+    }
+
+    private fun resetPassword() {
+        val email = state.value.email
+        if (email.isBlank()) {
+            mutate(AuthMutation.Failed(AppError.Invalid("Enter your email first")))
+            return
+        }
+        launchOnce("reset") {
+            mutate(AuthMutation.Working)
+            mutate(auth.sendPasswordReset(email).fold({ AuthMutation.ResetSent }, AuthMutation::Failed))
+        }
     }
 
     override fun reduce(state: AuthState, mutation: AuthMutation): AuthState = when (mutation) {
-        is AuthMutation.Email -> state.copy(email = mutation.value, error = null)
-        is AuthMutation.Code -> state.copy(code = mutation.value.filter(Char::isDigit), error = null)
-        AuthMutation.Working -> state.copy(busy = true, error = null)
-        AuthMutation.CodeSent -> state.copy(busy = false, codeSent = true)
-        AuthMutation.Verified -> state.copy(busy = false)
+        is AuthMutation.Mode -> AuthState(mode = mutation.mode, email = state.email)
+        is AuthMutation.Email -> state.copy(email = mutation.value, resetSent = false, error = null)
+        is AuthMutation.Password -> state.copy(password = mutation.value, error = null)
+        AuthMutation.Working -> state.copy(busy = true, resetSent = false, error = null)
+        AuthMutation.Done -> state.copy(busy = false)
+        AuthMutation.ResetSent -> state.copy(busy = false, resetSent = true)
         is AuthMutation.Failed -> state.copy(busy = false, error = mutation.error)
-        AuthMutation.Restart -> AuthState(email = state.email)
     }
 }

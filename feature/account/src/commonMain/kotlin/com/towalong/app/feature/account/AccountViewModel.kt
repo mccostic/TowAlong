@@ -13,7 +13,7 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
     init {
         launch {
             val profile = (profiles.observeProfile().first() as? Outcome.Success)?.value ?: return@launch
-            mutate(AccountMutation.Loaded(profile.name, profile.phone))
+            mutate(AccountMutation.Loaded(profile.name, profile.phone, profile.role))
         }
     }
 
@@ -21,6 +21,7 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
         when (intent) {
             is AccountIntent.NameChanged -> mutate(AccountMutation.Name(intent.value))
             is AccountIntent.PhoneChanged -> mutate(AccountMutation.Phone(intent.value))
+            is AccountIntent.RoleChanged -> mutate(AccountMutation.RolePicked(intent.value))
             AccountIntent.Save -> save()
             AccountIntent.SignOut -> launchOnce("signOut") { auth.signOut() }
         }
@@ -32,7 +33,7 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
         launchOnce("save") {
             mutate(AccountMutation.Working)
             mutate(
-                profiles.saveContact(current.name, current.phone)
+                profiles.saveContact(current.name, current.phone, current.role)
                     .fold({ AccountMutation.Saved }, AccountMutation::Failed),
             )
         }
@@ -43,9 +44,11 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
         is AccountMutation.Loaded -> state.copy(
             name = state.name.ifEmpty { mutation.name },
             phone = state.phone.ifEmpty { mutation.phone },
+            role = mutation.role ?: state.role,
         )
         is AccountMutation.Name -> state.copy(name = mutation.value, saved = false, error = null)
         is AccountMutation.Phone -> state.copy(phone = mutation.value, saved = false, error = null)
+        is AccountMutation.RolePicked -> state.copy(role = mutation.value, error = null)
         AccountMutation.Working -> state.copy(busy = true, error = null)
         AccountMutation.Saved -> state.copy(busy = false, saved = true)
         is AccountMutation.Failed -> state.copy(busy = false, error = mutation.error)

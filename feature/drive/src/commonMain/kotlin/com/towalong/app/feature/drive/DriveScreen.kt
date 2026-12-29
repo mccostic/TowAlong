@@ -72,8 +72,8 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
                 ProviderStatus.APPROVED -> Dashboard(state, provider, onOpenJob, onIntent)
                 ProviderStatus.REJECTED -> TowAlongAlert("Your application was not approved. Contact support.", tone = Tone.Danger)
                 else -> {
-                    TowAlongAlert("We're reviewing your application. Upload your documents to speed it up.", tone = Tone.Warning)
-                    Documents(provider, onIntent)
+                    TowAlongAlert("We're reviewing your application. You'll be able to take jobs once it's approved.", tone = Tone.Warning)
+                    if (state.acceptsDocuments) Documents(provider, onIntent)
                 }
             }
         }
@@ -169,7 +169,9 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
         )
     }
 
-    TowAlongDivider()
-    TowAlongText("Documents", role = TextRole.Subtitle)
-    Documents(provider, onIntent)
+    if (state.acceptsDocuments) {
+        TowAlongDivider()
+        TowAlongText("Documents", role = TextRole.Subtitle)
+        Documents(provider, onIntent)
+    }
 }

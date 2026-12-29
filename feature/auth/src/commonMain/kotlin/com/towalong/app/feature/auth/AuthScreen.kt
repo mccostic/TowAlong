@@ -9,7 +9,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongAlert
 import com.towalong.app.designsystem.components.TowAlongButton
-import com.towalong.app.designsystem.components.TowAlongCodeField
+import com.towalong.app.designsystem.components.TowAlongPasswordField
+import com.towalong.app.designsystem.components.TowAlongSegmentedControl
+import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongText
@@ -27,19 +29,31 @@ fun AuthScreen(demoMode: Boolean, viewModel: AuthViewModel = koinViewModel()) {
 
 @Composable
 internal fun AuthContent(state: AuthState, demoMode: Boolean, onIntent: (AuthIntent) -> Unit) {
+    val creating = state.mode == AuthMode.CREATE_ACCOUNT
     TowAlongScaffold {
         TowAlongScreen {
             TowAlongText("TowAlong", role = TextRole.Display, color = TowAlong.colors.primary)
             TowAlongText("Tows from trucks already heading your way.", muted = true)
-            if (demoMode) TowAlongAlert("Any email and any 6 digits will sign you in. Nothing is saved.", title = "Demo mode")
-            if (!state.codeSent) {
-                TowAlongTextField(state.email, { onIntent(AuthIntent.EmailChanged(it)) }, "Email", keyboardType = KeyboardType.Email)
-                TowAlongButton("Email me a code", { onIntent(AuthIntent.Submit) }, Modifier.fillMaxWidth(), loading = state.busy)
-            } else {
-                TowAlongText("Enter the code sent to ${state.email}.", muted = true)
-                TowAlongCodeField(state.code, { onIntent(AuthIntent.CodeChanged(it)) }, "Code")
-                TowAlongButton("Sign in", { onIntent(AuthIntent.Submit) }, Modifier.fillMaxWidth(), loading = state.busy)
-                TowAlongButton("Use a different email", { onIntent(AuthIntent.ChangeEmail) }, variant = ButtonVariant.Ghost)
+            if (demoMode) {
+                TowAlongAlert("Any email and a 6-character password will sign you in. Nothing is saved.", title = "Demo mode")
+            }
+            TowAlongSegmentedControl(
+                AuthMode.entries, state.mode,
+                { if (it == AuthMode.SIGN_IN) "Sign in" else "Create account" },
+                { onIntent(AuthIntent.ModeChanged(it)) },
+            )
+            TowAlongTextField(state.email, { onIntent(AuthIntent.EmailChanged(it)) }, "Email", keyboardType = KeyboardType.Email)
+            TowAlongPasswordField(state.password, { onIntent(AuthIntent.PasswordChanged(it)) }, "Password")
+            if (creating) TowAlongText("At least 6 characters.", role = TextRole.BodySmall, muted = true)
+            TowAlongButton(
+                if (creating) "Create my account" else "Log in", { onIntent(AuthIntent.Submit) }, Modifier.fillMaxWidth(),
+                loading = state.busy, enabled = state.canSubmit,
+            )
+            if (!creating) {
+                TowAlongButton("Forgot password?", { onIntent(AuthIntent.ResetPassword) }, variant = ButtonVariant.Ghost)
+            }
+            if (state.resetSent) {
+                TowAlongAlert("If that email has an account, a reset link is on its way.", tone = Tone.Success)
             }
             AppErrorAlert(state.error)
         }

@@ -8,17 +8,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongSpinner
 import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.theme.TowAlongTheme
 import com.towalong.app.feature.account.AccountScreen
@@ -27,7 +26,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun App() {
-    initKoin()
+    initKoin(rememberFirebaseStarted())
     TowAlongTheme {
         Box(Modifier.fillMaxSize().background(TowAlong.colors.background).safeDrawingPadding()) {
             Root()
@@ -38,21 +37,18 @@ fun App() {
 @Composable
 private fun Root(viewModel: RootViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Picked at sign-up; takes a new company straight to registration.
-    var companySignUp by rememberSaveable { mutableStateOf(false) }
     when (val current = state) {
         RootState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { TowAlongSpinner() }
-        RootState.SignedOut -> FreshViewModels("signed-out") {
-            companySignUp = false
-            AuthScreen(demoMode)
-        }
-        is RootState.NeedsContact -> FreshViewModels("contact-${current.userId}") {
-            AccountScreen(companySignUp = companySignUp, onCompanySignUp = { companySignUp = it })
-        }
+        RootState.SignedOut -> FreshViewModels("signed-out") { AuthScreen(demoMode) }
+        is RootState.NeedsProfile -> FreshViewModels("setup-${current.userId}") { AccountScreen(isSetUp = false) }
         is RootState.Ready -> FreshViewModels("home-${current.userId}-${current.isCompany}") {
-            MainScaffold(current.isCompany, startRegistration = companySignUp)
+            MainScaffold(current.isCompany)
         }
-        is RootState.Unavailable -> TowAlongScreen { AppErrorAlert(current.error) }
+        is RootState.Unavailable -> TowAlongScreen {
+            AppErrorAlert(current.error)
+            // Never strand someone signed in to an account the app cannot load.
+            TowAlongButton("Sign out", viewModel::signOut, variant = ButtonVariant.Outline)
+        }
     }
 }
 
@@ -63,3 +59,7 @@ private fun FreshViewModels(id: String, content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner(), content)
     }
 }
+
+/** Starts Firebase if the app is configured for it, and says whether it is. */
+@Composable
+internal expect fun rememberFirebaseStarted(): Boolean

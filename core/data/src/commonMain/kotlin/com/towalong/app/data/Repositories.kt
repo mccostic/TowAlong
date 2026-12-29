@@ -6,6 +6,7 @@ import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.Profile
+import com.towalong.app.model.Role
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.Trip
 import com.towalong.app.model.TripDraft
@@ -19,18 +20,22 @@ sealed interface Session {
     data class SignedIn(val userId: String) : Session
 }
 
-/** Passwordless sign-in: a code is emailed, then typed back. */
+/** Email and password accounts. The session survives restarts until [signOut]. */
 interface AuthRepository {
     val session: Flow<Session>
-    suspend fun sendCode(email: String): Outcome<Unit>
-    suspend fun verifyCode(email: String, code: String): Outcome<Unit>
+    suspend fun signUp(email: String, password: String): Outcome<Unit>
+    suspend fun signIn(email: String, password: String): Outcome<Unit>
+    suspend fun sendPasswordReset(email: String): Outcome<Unit>
     suspend fun signOut(): Outcome<Unit>
 }
 
 interface ProfileRepository {
+    /** False where there is nowhere to put a company's documents yet. */
+    val acceptsDocuments: Boolean get() = true
     /** The signed-in user's profile, re-emitted whenever it changes. */
     fun observeProfile(): Flow<Outcome<Profile>>
-    suspend fun saveContact(name: String, phone: String): Outcome<Unit>
+    /** [role] is recorded the first time and ignored after that. */
+    suspend fun saveContact(name: String, phone: String, role: Role): Outcome<Unit>
     /** Puts the account into PENDING; a person approves it outside the app. */
     suspend fun applyAsProvider(businessName: String, truck: Truck): Outcome<Unit>
     suspend fun uploadDocument(kind: DocumentKind, fileName: String, bytes: ByteArray): Outcome<Unit>

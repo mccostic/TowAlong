@@ -1,10 +1,13 @@
 package com.towalong.app.feature.account
 
 import com.towalong.app.model.AppError
+import com.towalong.app.model.Role
 
 data class AccountState(
     val name: String = "",
     val phone: String = "",
+    /** Editable only while the account is being set up. */
+    val role: Role = Role.CUSTOMER,
     val busy: Boolean = false,
     val saved: Boolean = false,
     val error: AppError? = null,
@@ -15,12 +18,14 @@ data class AccountState(
 sealed interface AccountIntent {
     data class NameChanged(val value: String) : AccountIntent
     data class PhoneChanged(val value: String) : AccountIntent
+    data class RoleChanged(val value: Role) : AccountIntent
     data object Save : AccountIntent
     data object SignOut : AccountIntent
 }
 
 sealed interface AccountMutation {
-    data class Loaded(val name: String, val phone: String) : AccountMutation
+    data class Loaded(val name: String, val phone: String, val role: Role?) : AccountMutation
+    data class RolePicked(val value: Role) : AccountMutation
     data class Name(val value: String) : AccountMutation
     data class Phone(val value: String) : AccountMutation
     data object Working : AccountMutation
