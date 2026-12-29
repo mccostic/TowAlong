@@ -8,6 +8,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import com.towalong.app.designsystem.components.TowAlongDateTimeField
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import com.towalong.app.designsystem.components.TowAlongBottomSheet
@@ -33,6 +37,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCheckbox
@@ -198,5 +204,42 @@ class ComponentsTest {
         show { TowAlongRating(0, onRate = { rating = it }) }
         compose.onNodeWithContentDescription("Rate 4 out of 5").performClick()
         assertEquals(4, rating)
+    }
+
+    @Test
+    fun pastDaysAndTimesCannotBeChosen() {
+        var chosen: Instant? = null
+        var now by mutableStateOf(Instant.parse("2027-01-10T12:10:00Z"))
+        show { TowAlongDateTimeField("When", chosen, { chosen = it }, now, "As soon as possible", zone = TimeZone.UTC) }
+        compose.onNodeWithContentDescription("When").performClick()
+
+        compose.onNodeWithContentDescription("January 9").assertIsNotEnabled()
+        compose.onNodeWithText("12:00").assertIsNotEnabled()
+        compose.onNodeWithText("12:30").assertIsEnabled().performClick()
+        compose.onNodeWithText("Set Jan 10, 12:30").assertIsEnabled()
+
+        // The screen stays open until the chosen time has gone by.
+        now = Instant.parse("2027-01-10T12:30:00Z")
+        compose.waitForIdle()
+        compose.onNodeWithText("Choose a time").assertIsNotEnabled()
+        compose.onNodeWithText("That time has passed. Pick a later one.").assertIsDisplayed()
+
+        compose.onNodeWithText("13:00").performClick()
+        compose.onNodeWithText("Set Jan 10, 13:00").performClick()
+        assertEquals(Instant.parse("2027-01-10T13:00:00Z"), chosen)
+    }
+
+    @Test
+    @Config(qualifiers = "w240dp-h600dp")
+    fun choicesThatDoNotFitStayOnOneLineAndCanBeScrolledTo() {
+        val options = listOf("Motorcycle", "Car", "SUV", "Pickup", "Van")
+        show { TowAlongScrollingChoices(options, "Car", { it }, {}) }
+        val top = compose.onNodeWithText("Motorcycle").getUnclippedBoundsInRoot().top
+        assertEquals(top, compose.onNodeWithText("Van").getUnclippedBoundsInRoot().top)
+        compose.onNodeWithContentDescription("Show earlier options").assertDoesNotExist()
+
+        compose.onNodeWithText("Van").performScrollTo()
+        compose.onNodeWithContentDescription("Show earlier options").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Show more options").assertDoesNotExist()
     }
 }

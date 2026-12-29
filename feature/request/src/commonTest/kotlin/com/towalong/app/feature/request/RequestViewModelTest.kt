@@ -14,6 +14,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,8 +31,10 @@ class RequestViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private var time = Instant.parse("2027-01-10T12:00:00Z")
+
     private val clock = object : Clock {
-        override fun now() = Instant.parse("2027-01-10T12:00:00Z")
+        override fun now() = time
     }
 
     private fun viewModel(): RequestViewModel {
@@ -112,10 +115,22 @@ class RequestViewModelTest {
     @Test
     fun aTimeThatHasPassedIsRefused() {
         val viewModel = viewModel()
-        // Two days ago is in the past in every time zone.
-        viewModel.onIntent(RequestIntent.Edit(form.copy(time = When(daysAhead = -2))))
+        viewModel.onIntent(RequestIntent.Edit(form.copy(scheduledFor = time - 1.minutes)))
         viewModel.onIntent(RequestIntent.Search)
         assertIs<AppError.Invalid>(viewModel.state.value.error)
+    }
+
+    @Test
+    fun aTimeThatPassesWhileTheFormIsOpenIsRefusedOnSending() {
+        val viewModel = viewModel()
+        viewModel.onIntent(RequestIntent.Edit(form.copy(scheduledFor = time + 5.minutes)))
+        viewModel.onIntent(RequestIntent.Search)
+        assertNull(viewModel.state.value.error)
+
+        time += 6.minutes
+        viewModel.onIntent(RequestIntent.SendToNearby)
+        assertIs<AppError.Invalid>(viewModel.state.value.error)
+        assertEquals("Honda", viewModel.state.value.form.make)
     }
 
     @Test

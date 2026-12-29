@@ -5,9 +5,7 @@ import com.towalong.app.model.Place
 import com.towalong.app.model.Trip
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.VehicleClass
-
-/** When the customer wants the tow; [daysAhead] null means as soon as possible. */
-data class When(val daysAhead: Int? = null, val hour: Int = 9)
+import kotlin.time.Instant
 
 data class RequestForm(
     val pickup: Place? = null,
@@ -18,7 +16,8 @@ data class RequestForm(
     val problem: String = "",
     val rolls: Boolean = true,
     val note: String = "",
-    val time: When = When(),
+    /** Null means as soon as possible. */
+    val scheduledFor: Instant? = null,
 ) {
     val isComplete: Boolean
         get() = pickup != null && dropoff != null && pickup != dropoff &&

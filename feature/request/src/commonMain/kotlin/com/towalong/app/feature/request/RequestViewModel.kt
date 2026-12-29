@@ -2,7 +2,6 @@ package com.towalong.app.feature.request
 
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.TripRepository
-import com.towalong.app.designsystem.timeOn
 import com.towalong.app.designsystem.typicalWeightKg
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Outcome
@@ -96,7 +95,7 @@ class RequestViewModel(
         val request = state.value.form.toRequest() ?: return null
         val wanted = request.scheduledFor
         if (wanted != null && wanted <= clock.now()) {
-            mutate(RequestMutation.Failed(AppError.Invalid("Pick a time later than now")))
+            mutate(RequestMutation.Failed(AppError.Invalid("That time has passed. Pick a later one.")))
             return null
         }
         return request
@@ -109,7 +108,7 @@ class RequestViewModel(
             dropoff = dropoff!!,
             vehicle = Vehicle(make.trim(), model.trim(), problem.trim(), vehicleClass, vehicleClass.typicalWeightKg, rolls),
             note = note.trim(),
-            scheduledFor = time.daysAhead?.let { timeOn(clock.now(), it, time.hour) },
+            scheduledFor = scheduledFor,
         )
     }
 
