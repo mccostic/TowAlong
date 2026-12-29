@@ -1,0 +1,61 @@
+package com.towalong.app
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Drives the real app, with its real DI and navigation, against the demo backend. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w400dp-h900dp")
+class AppFlowTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun type(label: String, value: String) =
+        compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextInput(value)
+    private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
+
+    @Test
+    fun aCustomerSignsInFindsATruckAndBooksIt() {
+        compose.setContent { App() }
+
+        await("Email me a code")
+        type("Email", "cara@example.com")
+        tap("Email me a code")
+        await("Enter the code")
+        type("Code", "123456")
+        tap("Sign in")
+
+        await("Your details")
+        type("Name", "Cara")
+        type("Phone", "506 555 0123")
+        tap("Save")
+
+        await("Request a tow")
+        tap("Pick-up: choose a town")
+        compose.onNodeWithText("Salisbury").performScrollTo().performClick()
+        tap("Drop-off: choose a town")
+        compose.onNodeWithText("Fredericton").performScrollTo().performClick()
+        type("Make, model and what's wrong", "Grey sedan, dead battery")
+        tap("Find trucks heading that way")
+
+        await("Hub City Towing")
+        tap("Book this truck")
+
+        await("Looking for a truck")
+        compose.onNodeWithText("Salisbury → Fredericton").assertExists()
+    }
+}

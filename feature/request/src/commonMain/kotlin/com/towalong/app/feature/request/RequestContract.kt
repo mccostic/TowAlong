@@ -1,0 +1,49 @@
+package com.towalong.app.feature.request
+
+import com.towalong.app.model.AppError
+import com.towalong.app.model.Place
+import com.towalong.app.model.TripMatch
+import com.towalong.app.model.VehicleClass
+
+/** When the customer wants the tow; [daysAhead] null means as soon as possible. */
+data class When(val daysAhead: Int? = null, val hour: Int = 9)
+
+data class RequestForm(
+    val pickup: Place? = null,
+    val dropoff: Place? = null,
+    val vehicleClass: VehicleClass = VehicleClass.CAR,
+    val description: String = "",
+    val rolls: Boolean = true,
+    val note: String = "",
+    val time: When = When(),
+) {
+    val isComplete: Boolean
+        get() = pickup != null && dropoff != null && pickup != dropoff && description.isNotBlank()
+}
+
+data class RequestState(
+    val form: RequestForm = RequestForm(),
+    /** Null until a search has run for the current form. */
+    val matches: List<TripMatch>? = null,
+    val busy: Boolean = false,
+    val error: AppError? = null,
+)
+
+sealed interface RequestIntent {
+    data class Edit(val form: RequestForm) : RequestIntent
+    data object Search : RequestIntent
+    data class Book(val match: TripMatch) : RequestIntent
+    data object SendToNearby : RequestIntent
+}
+
+sealed interface RequestMutation {
+    data class Edited(val form: RequestForm) : RequestMutation
+    data object Working : RequestMutation
+    data class Found(val matches: List<TripMatch>) : RequestMutation
+    data object Sent : RequestMutation
+    data class Failed(val error: AppError) : RequestMutation
+}
+
+sealed interface RequestEffect {
+    data class OpenJob(val jobId: String) : RequestEffect
+}

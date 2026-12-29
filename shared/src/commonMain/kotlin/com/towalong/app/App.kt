@@ -1,49 +1,54 @@
 package com.towalong.app
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
-
-import towalong.shared.generated.resources.Res
-import towalong.shared.generated.resources.compose_multiplatform
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import androidx.compose.runtime.CompositionLocalProvider
+import com.towalong.app.designsystem.Screen
+import com.towalong.app.designsystem.TowAlongTheme
+import com.towalong.app.designsystem.ErrorText
+import com.towalong.app.feature.account.AccountScreen
+import com.towalong.app.feature.auth.AuthScreen
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-@Preview
 fun App() {
-    MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
-                }
+    initKoin()
+    TowAlongTheme {
+        Surface(Modifier.fillMaxSize()) {
+            Box(Modifier.safeDrawingPadding()) {
+                Root()
             }
         }
+    }
+}
+
+@Composable
+private fun Root(viewModel: RootViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    when (val current = state) {
+        RootState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+        RootState.SignedOut -> FreshViewModels("signed-out") { AuthScreen(demoMode) }
+        is RootState.NeedsContact -> FreshViewModels("contact-${current.userId}") { AccountScreen() }
+        is RootState.Ready -> FreshViewModels("home-${current.userId}") { MainScaffold() }
+        is RootState.Unavailable -> Screen { ErrorText(current.error) }
+    }
+}
+
+/** Screen state belongs to one account: it is thrown away on sign-out, but survives rotation. */
+@Composable
+private fun FreshViewModels(id: String, content: @Composable () -> Unit) {
+    key(id) {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner(), content)
     }
 }

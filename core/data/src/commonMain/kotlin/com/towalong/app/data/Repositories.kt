@@ -1,0 +1,68 @@
+package com.towalong.app.data
+
+import com.towalong.app.model.DocumentKind
+import com.towalong.app.model.Job
+import com.towalong.app.model.JobStatus
+import com.towalong.app.model.Outcome
+import com.towalong.app.model.Place
+import com.towalong.app.model.Profile
+import com.towalong.app.model.TowRequest
+import com.towalong.app.model.Trip
+import com.towalong.app.model.TripDraft
+import com.towalong.app.model.TripMatch
+import com.towalong.app.model.Truck
+import kotlinx.coroutines.flow.Flow
+
+sealed interface Session {
+    data object Loading : Session
+    data object SignedOut : Session
+    data class SignedIn(val userId: String) : Session
+}
+
+/** Passwordless sign-in: a code is emailed, then typed back. */
+interface AuthRepository {
+    val session: Flow<Session>
+    suspend fun sendCode(email: String): Outcome<Unit>
+    suspend fun verifyCode(email: String, code: String): Outcome<Unit>
+    suspend fun signOut(): Outcome<Unit>
+}
+
+interface ProfileRepository {
+    /** The signed-in user's profile, re-emitted whenever it changes. */
+    fun observeProfile(): Flow<Outcome<Profile>>
+    suspend fun saveContact(name: String, phone: String): Outcome<Unit>
+    /** Puts the account into PENDING; a person approves it outside the app. */
+    suspend fun applyAsProvider(businessName: String, truck: Truck): Outcome<Unit>
+    suspend fun uploadDocument(kind: DocumentKind, fileName: String, bytes: ByteArray): Outcome<Unit>
+    /** A null [at] stops "nearby now" jobs. */
+    suspend fun setAvailability(at: Place?, radiusKm: Int): Outcome<Unit>
+}
+
+interface TripRepository {
+    fun observeMyTrips(): Flow<Outcome<List<Trip>>>
+    suspend fun post(draft: TripDraft): Outcome<Unit>
+    suspend fun withdraw(tripId: String): Outcome<Unit>
+    /** Trips that can take [request], best first. */
+    suspend fun findMatches(request: TowRequest): Outcome<List<TripMatch>>
+}
+
+interface JobRepository {
+    /** Jobs where the signed-in user is the customer, the assigned provider or the booked provider. */
+    fun observeMyJobs(): Flow<Outcome<List<Job>>>
+
+    /** Open jobs an available, approved provider could take right now. */
+    fun observeNearbyJobs(): Flow<Outcome<List<Job>>>
+
+    /** With a [match] the job goes to that truck only; without one every suitable truck nearby sees it. */
+    suspend fun request(request: TowRequest, match: TripMatch?): Outcome<Job>
+
+    /** First provider wins; everyone after gets [com.towalong.app.model.AppError.Conflict]. */
+    suspend fun accept(jobId: String): Outcome<Unit>
+
+    /** The booked provider turns it down, which opens the job to every suitable truck nearby. */
+    suspend fun decline(jobId: String): Outcome<Unit>
+
+    suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit>
+    suspend fun cancel(jobId: String): Outcome<Unit>
+    suspend fun rate(jobId: String, stars: Int): Outcome<Unit>
+}
