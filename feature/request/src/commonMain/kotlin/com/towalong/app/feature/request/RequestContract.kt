@@ -13,14 +13,20 @@ data class RequestForm(
     val pickup: Place? = null,
     val dropoff: Place? = null,
     val vehicleClass: VehicleClass = VehicleClass.CAR,
-    val description: String = "",
+    val make: String = "",
+    val model: String = "",
+    val problem: String = "",
     val rolls: Boolean = true,
     val note: String = "",
     val time: When = When(),
 ) {
     val isComplete: Boolean
-        get() = pickup != null && dropoff != null && pickup != dropoff && description.isNotBlank()
+        get() = pickup != null && dropoff != null && pickup != dropoff &&
+            make.isNotBlank() && model.isNotBlank() && problem.isNotBlank()
 }
+
+/** One list from the vehicle catalog, fetched when its picker is first opened. */
+data class Choices(val items: List<String> = emptyList(), val loading: Boolean = false, val failed: Boolean = false)
 
 data class RequestState(
     val form: RequestForm = RequestForm(),
@@ -30,10 +36,14 @@ data class RequestState(
     val error: AppError? = null,
     /** Trucks listed right now, shown before the customer searches. */
     val headingOut: List<Trip> = emptyList(),
+    val makes: Choices = Choices(),
+    val models: Choices = Choices(),
 )
 
 sealed interface RequestIntent {
     data class Edit(val form: RequestForm) : RequestIntent
+    data object LoadMakes : RequestIntent
+    data object LoadModels : RequestIntent
     data object Search : RequestIntent
     data class Book(val match: TripMatch) : RequestIntent
     data object SendToNearby : RequestIntent
@@ -41,6 +51,8 @@ sealed interface RequestIntent {
 
 sealed interface RequestMutation {
     data class Edited(val form: RequestForm) : RequestMutation
+    data class Makes(val choices: Choices) : RequestMutation
+    data class Models(val choices: Choices) : RequestMutation
     data object Working : RequestMutation
     data class HeadingOutLoaded(val trips: List<Trip>) : RequestMutation
     data class Found(val matches: List<TripMatch>) : RequestMutation

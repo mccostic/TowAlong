@@ -15,7 +15,7 @@ class RouteMatcherTest {
     private val fredericton = RoadNetwork.town("Fredericton")
     private val salisbury = RoadNetwork.town("Salisbury")
     private val oromocto = RoadNetwork.town("Oromocto")
-    private val sedan = Vehicle("Grey sedan", VehicleClass.CAR, 1500, rolls = true)
+    private val sedan = Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, rolls = true)
 
     private fun trip(
         id: String = "t1",
