@@ -21,21 +21,19 @@ import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongSkeleton
-import com.towalong.app.designsystem.components.TowAlongSwitch
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.patterns.JobCard
-import com.towalong.app.designsystem.patterns.TownSelect
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.styles.CardVariant
+import com.towalong.app.maps.PlaceField
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
-import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.TruckType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.name
@@ -123,11 +121,9 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
     val radius = provider.availableRadiusKm
 
     TowAlongText("Nearby now", role = TextRole.Subtitle)
-    TowAlongSwitch("Take jobs near me", at != null, { on ->
-        onIntent(DriveIntent.SetAvailability(if (on) RoadNetwork.town("Moncton") else null, radius))
-    })
+    TowAlongText("Say where you are to be offered jobs around there.", muted = true)
+    PlaceField("Take jobs near", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
     if (at != null) {
-        TownSelect("I'm in", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
         TowAlongChoiceGroup(listOf(25, 50, 100), radius, { "$it km" }, { onIntent(DriveIntent.SetAvailability(at, it)) })
         if (state.nearby.isEmpty()) TowAlongText("No open jobs near ${at.name} yet.", muted = true)
         state.nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
@@ -148,24 +144,18 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
         }
     } else {
         val form = state.tripForm
-        // Start from the town the provider is already working from.
-        val from = form.origin ?: at
-        fun edit(changed: TripForm) = onIntent(DriveIntent.EditTrip(changed.copy(origin = changed.origin ?: from)))
+        fun edit(changed: TripForm) = onIntent(DriveIntent.EditTrip(changed))
 
         TowAlongText("Set your destination as you're about to leave, and customers will see you.", muted = true)
-        TownSelect("Leaving from", from) { edit(form.copy(origin = it)) }
-        TownSelect("Heading to", form.destination) { edit(form.copy(destination = it)) }
+        PlaceField("Leaving from", form.origin) { edit(form.copy(origin = it)) }
+        PlaceField("Heading to", form.destination) { edit(form.copy(destination = it)) }
         TowAlongTextField(
             form.price, { edit(form.copy(price = it.filter(Char::isDigit))) }, "Asking price in CAD (optional)",
             keyboardType = KeyboardType.Number,
         )
         TowAlongButton(
-            "List me", {
-                edit(form)
-                onIntent(DriveIntent.PostTrip)
-            },
-            Modifier.fillMaxWidth(),
-            loading = state.busy, enabled = from != null && form.destination != null && from != form.destination,
+            "List me", { onIntent(DriveIntent.PostTrip) }, Modifier.fillMaxWidth(),
+            loading = state.busy, enabled = form.isComplete,
         )
     }
 
