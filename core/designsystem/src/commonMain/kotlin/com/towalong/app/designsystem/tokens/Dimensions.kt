@@ -40,6 +40,8 @@ data class TowAlongSizes(
     /** Reserved on focusable controls at rest, so focus never moves the layout. */
     val focusBorder: Dp = 2.dp,
     val contentMaxWidth: Dp = 560.dp,
+    /** A bottom sheet is never shorter than this, however little is in it. */
+    val sheetMinHeight: Dp = 280.dp,
 )
 
 /** Durations in milliseconds. */
