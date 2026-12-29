@@ -6,8 +6,8 @@ import com.towalong.app.data.Telemetry
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSError
 import platform.Foundation.NSLocalizedDescriptionKey
-import swiftPMImport.com.towalong.firebase.FIRAnalytics
-import swiftPMImport.com.towalong.firebase.FIRCrashlytics
+import swiftPMImport.com.towalong.core.firebase.FIRAnalytics
+import swiftPMImport.com.towalong.core.firebase.FIRCrashlytics
 
 internal actual fun telemetrySdk(): Telemetry = object : Telemetry {
     private val crashlytics = FIRCrashlytics.crashlytics()

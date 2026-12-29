@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.towalong.kmp.library)
 }
 
-// Names the generated iOS bindings: swiftPMImport.com.towalong.firebase
+// Names the generated iOS bindings: swiftPMImport.com.towalong.core.firebase
 group = "com.towalong"
 
 kotlin {
