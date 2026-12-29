@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -38,8 +39,12 @@ private class FakeDocuments : DocumentSdk {
     val stored = MutableStateFlow(emptyMap<String, Map<String, Any?>>())
     override fun observe(path: String): Flow<Map<String, Any?>?> = stored.map { it[path] }
     override suspend fun get(path: String) = stored.value[path]
+    var unacknowledged = false
+
     override suspend fun set(path: String, data: Map<String, Any?>) {
         stored.value += path to data
+        // Like Firestore offline: stored locally, but the call does not return.
+        if (unacknowledged) awaitCancellation()
     }
 
     override suspend fun update(path: String, data: Map<String, Any?>) {
@@ -97,6 +102,15 @@ class FirebaseRepositoriesTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { devices.keepRegistered() }
         accounts.signIn("a@example.com", "secret123")
         assertEquals(mapOf("platform" to "ANDROID"), documents.stored.value["users/uid-1/devices/token-1"])
+        accounts.signOut()
+        assertNull(documents.stored.value["users/uid-1/devices/token-1"])
+    }
+
+    @Test
+    fun aRegistrationStillOnItsWayIsRemovedOnSignOutToo() = runTest {
+        documents.unacknowledged = true
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { devices.keepRegistered() }
+        accounts.signIn("a@example.com", "secret123")
         accounts.signOut()
         assertNull(documents.stored.value["users/uid-1/devices/token-1"])
     }
