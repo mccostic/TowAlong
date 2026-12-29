@@ -43,6 +43,13 @@ class DemoBackendTest {
     }
 
     @Test
+    fun theNumberUsedToSignInIsKept() = runTest {
+        backend.sendCode("+15065550123")
+        backend.confirmCode("123456")
+        assertEquals("+15065550123", (backend.observeProfile().first() as com.towalong.app.model.Outcome.Success).value.phone)
+    }
+
+    @Test
     fun onlyProvidersSeeNearbyJobs() = runTest {
         assertTrue(backend.observeNearbyJobs().value().isEmpty())
         becomeProvider()

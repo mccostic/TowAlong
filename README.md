@@ -10,7 +10,7 @@ The account type is chosen at sign-up. A company can be listed and take jobs onc
 
 Open in Android Studio and run `androidApp`, or open `iosApp` in Xcode (needs a Mac).
 
-With no Firebase configuration the app runs in **demo mode**: any email and a 6-character password,
+With no Firebase configuration the app runs in **demo mode**: any phone number and any 6 digits,
 in-memory data with one seeded truck and one waiting job, and nothing is saved.
 
 For real accounts, follow [docs/firebase-setup.md](docs/firebase-setup.md). Accounts, roles and company
