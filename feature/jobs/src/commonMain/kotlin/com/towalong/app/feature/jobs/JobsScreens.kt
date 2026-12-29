@@ -37,7 +37,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun JobsScreen(onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
+fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     TowAlongScaffold(topBar = { TowAlongTopBar("Your jobs") }) {
         TowAlongScreen {
@@ -48,7 +48,10 @@ fun JobsScreen(onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewM
                 return@TowAlongScreen
             }
             if (jobs.isEmpty()) {
-                TowAlongEmptyState(TowAlongIcons.List, "No jobs yet", "Request a tow, or take a job from the Drive tab.")
+                TowAlongEmptyState(
+                    TowAlongIcons.List, "No jobs yet",
+                    if (isCompany) "Jobs you accept and bookings for your truck show here." else "Tows you request show here.",
+                )
             }
             val (finished, active) = jobs.partition { it.status.isFinished }
             active.forEach { job -> JobCard(job) { onOpenJob(job.id) } }

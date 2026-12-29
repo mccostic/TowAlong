@@ -1,7 +1,11 @@
 package com.towalong.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -26,19 +30,19 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object DriveRoute
 @Serializable internal data object AccountRoute
 @Serializable internal data object GalleryRoute
+@Serializable internal data object RegisterRoute
 @Serializable internal data class JobRoute(val jobId: String)
 
 private class Tab(val route: Any, val item: BottomBarItem)
 
-private val tabs = listOf(
-    Tab(RequestRoute, BottomBarItem("Request", TowAlongIcons.Pin)),
-    Tab(JobsRoute, BottomBarItem("Jobs", TowAlongIcons.List)),
-    Tab(DriveRoute, BottomBarItem("Drive", TowAlongIcons.Truck)),
-    Tab(AccountRoute, BottomBarItem("Account", TowAlongIcons.Person)),
-)
+private val jobs = Tab(JobsRoute, BottomBarItem("Jobs", TowAlongIcons.List))
+private val account = Tab(AccountRoute, BottomBarItem("Account", TowAlongIcons.Person))
+private val customerTabs = listOf(Tab(RequestRoute, BottomBarItem("Request", TowAlongIcons.Pin)), jobs, account)
+private val companyTabs = listOf(Tab(DriveRoute, BottomBarItem("Drive", TowAlongIcons.Truck)), jobs, account)
 
 @Composable
-internal fun MainScaffold() {
+internal fun MainScaffold(isCompany: Boolean, startRegistration: Boolean) {
+    val tabs = if (isCompany) companyTabs else customerTabs
     val navigation = rememberNavController()
     val current by navigation.currentBackStackEntryAsState()
     val openJob: (String) -> Unit = { navigation.navigate(JobRoute(it)) }
@@ -58,18 +62,33 @@ internal fun MainScaffold() {
             )
         },
     ) {
-        NavHost(navigation, startDestination = RequestRoute) {
+        NavHost(navigation, startDestination = tabs.first().route) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
-            composable<JobsRoute> { JobsScreen(onOpenJob = openJob) }
+            composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob) }
             composable<DriveRoute> { DriveScreen(onOpenJob = openJob) }
             composable<AccountRoute> {
                 // The component gallery is a development aid, so only demo builds link to it.
-                AccountScreen(onOpenGallery = if (demoMode) ({ navigation.navigate(GalleryRoute) }) else null)
+                AccountScreen(
+                    isCompany = isCompany,
+                    onRegisterCompany = if (isCompany) null else ({ navigation.navigate(RegisterRoute) }),
+                    onOpenGallery = if (demoMode) ({ navigation.navigate(GalleryRoute) }) else null,
+                )
             }
             composable<JobRoute> { entry ->
                 JobDetailScreen(entry.toRoute<JobRoute>().jobId, onBack = { navigation.popBackStack() })
             }
+            // The same screen as Drive: it shows the application until the company exists.
+            composable<RegisterRoute> { DriveScreen(onOpenJob = openJob, onBack = { navigation.popBackStack() }) }
             composable<GalleryRoute> { DesignSystemGallery(onBack = { navigation.popBackStack() }) }
+        }
+    }
+
+    // After the NavHost, so the graph exists. Saved, so it happens once.
+    var registrationShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (startRegistration && !isCompany && !registrationShown) {
+            registrationShown = true
+            navigation.navigate(RegisterRoute)
         }
     }
 }
