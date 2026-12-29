@@ -1,0 +1,13 @@
+package com.towalong.app.maps
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.towalong.app.model.LatLng
+
+/** False without a token, or where the platform has not supplied a map. */
+@Composable
+internal expect fun isMapAvailable(): Boolean
+
+/** Mapbox's own view. [onCenter] reports what is in the middle as the person moves it. */
+@Composable
+internal expect fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier)

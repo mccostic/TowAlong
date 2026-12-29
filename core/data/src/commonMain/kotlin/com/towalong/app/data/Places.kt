@@ -1,0 +1,43 @@
+package com.towalong.app.data
+
+import com.towalong.app.model.LatLng
+import com.towalong.app.model.Outcome
+import com.towalong.app.model.Place
+import com.towalong.app.model.RoadNetwork
+import com.towalong.app.model.distanceKmTo
+
+data class PlaceSuggestion(val id: String, val name: String, val detail: String = "")
+
+/** Finding places by typing, or from where the phone is. */
+interface PlaceSearch {
+    suspend fun suggest(query: String, near: LatLng? = null): Outcome<List<PlaceSuggestion>>
+    suspend fun resolve(suggestion: PlaceSuggestion): Outcome<Place>
+    suspend fun placeAt(location: LatLng): Outcome<Place>
+}
+
+/** The road a truck would drive, which matching compares pick-ups and drop-offs against. */
+interface Router {
+    suspend fun route(from: Place, to: Place): Outcome<List<LatLng>>
+}
+
+interface DeviceLocation {
+    /** Where the phone is now. Ask for permission first. */
+    suspend fun current(): Outcome<LatLng>
+}
+
+/** The built-in New Brunswick towns, for when there is no maps account configured. */
+object TownPlaces : PlaceSearch, Router {
+    override suspend fun suggest(query: String, near: LatLng?) = Outcome.Success(
+        RoadNetwork.towns.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            .take(5)
+            .map { PlaceSuggestion(it.name, it.name, "New Brunswick") },
+    )
+
+    override suspend fun resolve(suggestion: PlaceSuggestion) = Outcome.Success(RoadNetwork.town(suggestion.id))
+
+    override suspend fun placeAt(location: LatLng) = Outcome.Success(
+        Place("Near " + RoadNetwork.towns.minBy { it.location.distanceKmTo(location) }.name, location),
+    )
+
+    override suspend fun route(from: Place, to: Place) = Outcome.Success(RoadNetwork.route(from, to))
+}

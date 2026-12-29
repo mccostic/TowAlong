@@ -9,3 +9,9 @@ kotlin {
         }
     }
 }
+
+kotlin {
+    sourceSets.getByName("commonMain").dependencies {
+        implementation(project(":core:maps"))
+    }
+}

@@ -93,7 +93,11 @@ private fun topViewController(): UIViewController? {
 /** The numbers are FIRAuthErrorCode values. */
 private fun translate(error: NSError) = FirebaseFailure(
     when (error.code.toInt()) {
-        17006 -> AuthProblem.SIGN_IN_NOT_SET_UP.error
+        17006 -> if (error.localizedDescription.contains("region")) {
+            AuthProblem.REGION_BLOCKED.error
+        } else {
+            AuthProblem.SIGN_IN_NOT_SET_UP.error
+        }
         17010, 17052 -> AuthProblem.TOO_MANY_REQUESTS.error
         17020 -> AppError.Network
         17041, 17042 -> AuthProblem.BAD_PHONE.error
