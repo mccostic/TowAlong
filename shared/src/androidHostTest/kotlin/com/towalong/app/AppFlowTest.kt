@@ -2,6 +2,7 @@ package com.towalong.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -28,6 +29,12 @@ class AppFlowTest {
         compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextInput(value)
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
 
+    private fun chooseTown(field: String, town: String) {
+        tap(field)
+        compose.onNode(hasSetTextAction() and hasText("Search")).performTextInput(town)
+        compose.onNode(hasText(town) and hasClickAction() and !hasSetTextAction()).performClick()
+    }
+
     @Test
     fun aCustomerSignsInFindsATruckAndBooksIt() {
         compose.setContent { App() }
@@ -45,10 +52,8 @@ class AppFlowTest {
         tap("Save")
 
         await("Request a tow")
-        tap("Pick-up: choose a town")
-        compose.onNodeWithText("Salisbury").performScrollTo().performClick()
-        tap("Drop-off: choose a town")
-        compose.onNodeWithText("Fredericton").performScrollTo().performClick()
+        chooseTown("Pick-up", "Salisbury")
+        chooseTown("Drop-off", "Fredericton")
         type("Make, model and what's wrong", "Grey sedan, dead battery")
         tap("Find trucks heading that way")
 

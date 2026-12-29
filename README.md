@@ -43,7 +43,7 @@ core/model               Domain types and route matching (pure Kotlin)
 core/mvi                 MviViewModel and effect collection
 core/data                Repository interfaces and the demo backend
 core/supabase            Supabase implementation of those interfaces
-core/designsystem        Theme and components
+core/designsystem        Tokens, theme and components (no Material); see docs/design-system.md
 build-logic/             Gradle convention plugins
 supabase/                Schema, access rules and their tests
 ```

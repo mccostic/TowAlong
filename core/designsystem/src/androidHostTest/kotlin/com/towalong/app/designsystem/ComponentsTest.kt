@@ -1,0 +1,123 @@
+package com.towalong.app.designsystem
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongCheckbox
+import com.towalong.app.designsystem.components.TowAlongChoiceGroup
+import com.towalong.app.designsystem.components.TowAlongCodeField
+import com.towalong.app.designsystem.components.TowAlongRating
+import com.towalong.app.designsystem.components.TowAlongSelect
+import com.towalong.app.designsystem.components.TowAlongSwitch
+import com.towalong.app.designsystem.components.TowAlongTextField
+import com.towalong.app.designsystem.styles.ButtonSize
+import com.towalong.app.designsystem.theme.TowAlongTheme
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Behaviour and accessibility of the controls, which is what a restyle must not break. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w400dp-h900dp")
+class ComponentsTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun show(content: @androidx.compose.runtime.Composable () -> Unit) =
+        compose.setContent { TowAlongTheme { content() } }
+
+    @Test
+    fun aButtonClicksAndASmallOneStillHasAFullTouchTarget() {
+        var clicks = 0
+        show { TowAlongButton("Go", { clicks++ }, size = ButtonSize.Small) }
+        compose.onNodeWithText("Go").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun aLoadingButtonCannotBePressed() {
+        var clicks = 0
+        show { TowAlongButton("Save", { clicks++ }, loading = true) }
+        compose.onNodeWithText("Save").assertIsNotEnabled().performClick()
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun aTextFieldIsFoundByItsLabelAndReportsItsError() {
+        var value by mutableStateOf("")
+        show { TowAlongTextField(value, { value = it }, "Phone", error = "Too short") }
+        compose.onNode(hasSetTextAction() and hasText("Phone"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Too short"))
+            .performTextInput("506")
+        assertEquals("506", value)
+    }
+
+    @Test
+    fun theCodeFieldKeepsOnlyDigitsUpToItsLength() {
+        var value by mutableStateOf("")
+        show { TowAlongCodeField(value, { value = it }, "Code") }
+        compose.onNode(hasSetTextAction()).performTextInput("12a34567")
+        assertEquals("123456", value)
+    }
+
+    @Test
+    fun checkboxAndSwitchToggleFromTheirLabels() {
+        var checked by mutableStateOf(false)
+        var on by mutableStateOf(true)
+        show {
+            androidx.compose.foundation.layout.Column {
+                TowAlongCheckbox("Agree", checked, { checked = it })
+                TowAlongSwitch("Available", on, { on = it })
+            }
+        }
+        compose.onNodeWithText("Agree").performClick().assertIsOn()
+        compose.onNodeWithText("Available").performClick().assertIsOff()
+    }
+
+    @Test
+    fun choosingAChipSelectsIt() {
+        var selected by mutableStateOf("Car")
+        show { TowAlongChoiceGroup(listOf("Car", "Van"), selected, { it }, { selected = it }) }
+        compose.onNodeWithText("Van").performClick().assertIsSelected()
+    }
+
+    @Test
+    fun aLongSelectCanBeSearched() {
+        var town by mutableStateOf<String?>(null)
+        val towns = (1..20).map { "Town $it" }
+        show { TowAlongSelect("Pick-up", towns, town, { it }, { town = it }) }
+        compose.onNodeWithText("Pick-up").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("19")
+        compose.onNodeWithText("Town 19").performClick()
+        assertEquals("Town 19", town)
+    }
+
+    @Test
+    fun aStarCanBePickedByName() {
+        var rating = 0
+        show { TowAlongRating(0, onRate = { rating = it }) }
+        compose.onNodeWithContentDescription("Rate 4 out of 5").performClick()
+        assertEquals(4, rating)
+    }
+}

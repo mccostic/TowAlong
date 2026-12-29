@@ -1,0 +1,100 @@
+package com.towalong.app.designsystem.components
+
+import com.towalong.app.designsystem.theme.LocalContentColor
+import com.towalong.app.designsystem.theme.TowAlong
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+
+/** The frame of the app: background, content colour, and an optional bar above and below. */
+@Composable
+fun TowAlongScaffold(
+    modifier: Modifier = Modifier,
+    topBar: @Composable () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalContentColor provides TowAlong.colors.content) {
+        Column(modifier.fillMaxSize().background(TowAlong.colors.background)) {
+            topBar()
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            bottomBar()
+        }
+    }
+}
+
+/** The one place a screen's title lives. */
+@Composable
+fun TowAlongTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = TowAlong.sizes.controlLg).padding(horizontal = TowAlong.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) TowAlongIconButton(TowAlongIcons.Back, "Back", onBack)
+            TowAlongText(title, Modifier.padding(horizontal = TowAlong.spacing.sm), role = TextRole.Title, maxLines = 1)
+        }
+        TowAlongDivider()
+    }
+}
+
+data class BottomBarItem(val label: String, val icon: ImageVector)
+
+@Composable
+fun TowAlongBottomBar(items: List<BottomBarItem>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().background(TowAlong.colors.surface)) {
+        TowAlongDivider()
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            items.forEachIndexed { index, item ->
+                val on = index == selectedIndex
+                val color = if (on) TowAlong.colors.primary else TowAlong.colors.contentMuted
+                Column(
+                    Modifier.weight(1f)
+                        .selectable(on, role = Role.Tab) { onSelect(index) }
+                        .padding(vertical = TowAlong.spacing.sm),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.background(if (on) TowAlong.colors.primaryMuted else Color.Transparent, CircleShape)
+                            .padding(horizontal = TowAlong.spacing.lg, vertical = TowAlong.spacing.xs),
+                    ) {
+                        TowAlongIcon(item.icon, null, tint = color)
+                    }
+                    TowAlongText(item.label, role = TextRole.Caption, color = color)
+                }
+            }
+        }
+    }
+}
+
+/** The scrolling, width-limited column a screen's content goes in. */
+@Composable
+fun TowAlongScreen(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Box(modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = TowAlong.sizes.contentMaxWidth).fillMaxWidth().padding(TowAlong.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.md),
+            content = content,
+        )
+    }
+}
