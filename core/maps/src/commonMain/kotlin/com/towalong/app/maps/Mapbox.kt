@@ -40,9 +40,13 @@ class Mapbox(
             parameter("session_token", session)
             parameter("country", "CA,US")
             parameter("limit", 6)
-            if (near != null) parameter("proximity", "${near.lng},${near.lat}")
+            if (near != null) {
+                parameter("proximity", "${near.lng},${near.lat}")
+                // Without an origin the results come back with no distances.
+                parameter("origin", "${near.lng},${near.lat}")
+            }
         }) { found ->
-            found.suggestions.map { PlaceSuggestion(it.id, it.name, it.address ?: it.area.orEmpty()) }
+            found.suggestions.map { PlaceSuggestion(it.id, it.name, it.address ?: it.area.orEmpty(), it.distance?.let { m -> m / 1000 }) }
         }
 
     override suspend fun resolve(suggestion: PlaceSuggestion): Outcome<Place> =
@@ -101,6 +105,8 @@ private data class Suggestion(
     val name: String,
     @SerialName("full_address") val address: String? = null,
     @SerialName("place_formatted") val area: String? = null,
+    /** Metres from the origin. */
+    val distance: Double? = null,
 )
 
 @Serializable

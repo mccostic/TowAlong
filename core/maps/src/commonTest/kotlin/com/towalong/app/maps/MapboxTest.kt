@@ -33,10 +33,11 @@ class MapboxTest {
     @Test
     fun suggestionsAreRead() = runTest {
         val found = mapbox(
-            """{"suggestions":[{"mapbox_id":"a1","name":"Champlain Place","full_address":"477 Paul St","x":1}]}""",
+            """{"suggestions":[{"mapbox_id":"a1","name":"Champlain Place","full_address":"477 Paul St","distance":2400,"x":1}]}""",
         ).suggest("champ")
         val first = (found as Outcome.Success).value.single()
         assertEquals("Champlain Place" to "477 Paul St", first.name to first.detail)
+        assertEquals(2.4, first.distanceKm)
     }
 
     @Test

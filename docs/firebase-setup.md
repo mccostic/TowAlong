@@ -22,7 +22,8 @@ Either paste `firebase/firestore.rules` into **Firestore → Rules** and press *
 npx firebase-tools deploy --only firestore:rules --project YOUR_PROJECT_ID
 ```
 
-Until this is done the app can sign in but shows "Your account can't do that yet".
+Until this is done the app can sign in but shows "Your account can't do that yet". **Publish them again
+whenever the file changes**: trips and requests are refused by older rules. No indexes need creating.
 
 ## 3. Android
 
@@ -64,7 +65,7 @@ console. Both then work with no more setup.
 ## 6. Push notifications
 
 The app asks permission after sign-in and saves the phone's token under `users/{uid}/devices`. **Nothing
-sends notifications yet**: that needs jobs in Firestore and a server function. To try delivery, use
+sends notifications yet**: that needs a server function. To try delivery, use
 **Messaging → New campaign → Send test message** with the id copied from Firestore (the document name under
 `devices`). Android registers a Firebase installation ID, so a server has to send to `fid`; iOS registers an
 FCM token, so it sends to `token`. The `platform` field says which.
@@ -91,6 +92,11 @@ the app from changing `status`.
 | `users/{uid}` | `name`, `phone`, `role` (`CUSTOMER` or `TOWING_COMPANY`, chosen once) |
 | `companies/{uid}` | business name, truck, `status`, where it is taking jobs |
 | `users/{uid}/devices/{token}` | `ANDROID` or `IOS`; removed on sign-out |
+
+Trips are in `trips/{provider id}` and tows in `jobs/{id}`. Names and phone numbers for a tow are in
+`jobs/{id}/contacts`, readable only by the two sides once a truck has accepted. Any signed-in person can see
+which trucks are listed and where they are heading, and any approved company can see an unclaimed request,
+including its addresses.
 
 ## Good to know
 

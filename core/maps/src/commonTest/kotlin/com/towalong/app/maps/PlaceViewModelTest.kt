@@ -50,9 +50,9 @@ class PlaceViewModelTest {
     }
 
     @Test
-    fun closingForgetsTheSearch() = runTest(dispatcher) {
+    fun startingOverForgetsTheSearch() = runTest(dispatcher) {
         model.onIntent(PlaceIntent.Typed("Monc"))
-        model.onIntent(PlaceIntent.Closed)
+        model.onIntent(PlaceIntent.Reset)
         advanceUntilIdle()
         assertEquals(PlaceState(), model.state.value)
     }
