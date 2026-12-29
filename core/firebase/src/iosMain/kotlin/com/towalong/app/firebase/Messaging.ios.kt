@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import platform.darwin.NSObject
-import swiftPMImport.com.towalong.firebase.FIRMessaging
-import swiftPMImport.com.towalong.firebase.FIRMessagingDelegateProtocol
+import swiftPMImport.com.towalong.core.firebase.FIRMessaging
+import swiftPMImport.com.towalong.core.firebase.FIRMessagingDelegateProtocol
 
 private val token = MutableStateFlow<String?>(null)
 

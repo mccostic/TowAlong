@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import platform.Foundation.NSError
 import platform.Foundation.NSNumber
-import swiftPMImport.com.towalong.firebase.FIRDocumentSnapshot
-import swiftPMImport.com.towalong.firebase.FIRFirestore
+import swiftPMImport.com.towalong.core.firebase.FIRDocumentSnapshot
+import swiftPMImport.com.towalong.core.firebase.FIRFirestore
 
 internal actual fun documentSdk(): DocumentSdk = object : DocumentSdk {
     private val firestore = FIRFirestore.firestore()
