@@ -21,18 +21,17 @@ internal class FirebaseAuthRepository(
         .onEach(telemetry::identify)
         .map { if (it == null) Session.SignedOut else Session.SignedIn(it) }
 
-    override suspend fun signUp(email: String, password: String): Outcome<Unit> = telemetry.attempt {
-        auth.signUp(email.trim(), password)
-        telemetry.event("sign_up", mapOf("method" to "password"))
+    override suspend fun sendCode(phone: String): Outcome<Unit> =
+        telemetry.attempt(WAITING_FOR_THE_PERSON) { auth.sendCode(phone) }
+
+    override suspend fun confirmCode(code: String): Outcome<Unit> = telemetry.attempt {
+        auth.confirmCode(code)
+        telemetry.event("login", mapOf("method" to "phone"))
     }
 
-    override suspend fun signIn(email: String, password: String): Outcome<Unit> = telemetry.attempt {
-        auth.signIn(email.trim(), password)
-        telemetry.event("login", mapOf("method" to "password"))
+    override suspend fun signInWithGoogle(): Outcome<Unit> = telemetry.attempt(WAITING_FOR_THE_PERSON) {
+        if (auth.signInWithGoogle()) telemetry.event("login", mapOf("method" to "google"))
     }
-
-    override suspend fun sendPasswordReset(email: String): Outcome<Unit> =
-        telemetry.attempt { auth.sendPasswordReset(email.trim()) }
 
     override suspend fun signOut(): Outcome<Unit> = telemetry.attempt {
         // While still signed in: afterwards the rules would not allow it.

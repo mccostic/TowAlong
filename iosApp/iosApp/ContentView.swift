@@ -14,5 +14,7 @@ struct ContentView: View {
     var body: some View {
         ComposeView()
             .ignoresSafeArea()
+            // Google sign-in and phone verification return through here.
+            .onOpenURL { url in _ = MainViewControllerKt.handleOpenUrl(url: url) }
     }
 }

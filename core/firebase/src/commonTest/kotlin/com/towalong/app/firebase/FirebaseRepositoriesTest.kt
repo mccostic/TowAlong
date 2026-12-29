@@ -22,15 +22,26 @@ private class FakeAuth(uid: String? = null) : AuthSdk {
     override val userId = MutableStateFlow(uid)
     override val currentUserId: String? get() = userId.value
     var failure: AuthProblem? = null
+    var closesGoogleChooser = false
+    override var knownName: String? = null
+    override var knownPhone: String? = null
 
-    override suspend fun signUp(email: String, password: String) = signIn(email, password)
-    override suspend fun signIn(email: String, password: String) {
+    override suspend fun sendCode(phone: String) {
+        knownPhone = phone
+    }
+
+    override suspend fun confirmCode(code: String) {
         failure?.let { throw FirebaseFailure(it.error) }
         userId.value = "uid-1"
     }
 
-    override suspend fun sendPasswordReset(email: String) = Unit
-    override fun signOut() {
+    override suspend fun signInWithGoogle(): Boolean {
+        if (closesGoogleChooser) return false
+        userId.value = "uid-1"
+        return true
+    }
+
+    override suspend fun signOut() {
         userId.value = null
     }
 }
@@ -73,7 +84,7 @@ class FirebaseRepositoriesTest {
 
     @Test
     fun theRoleIsRecordedOnlyTheFirstTime() = runTest {
-        accounts.signUp("a@example.com", "secret123")
+        accounts.confirmCode("123456")
         profiles.saveContact("Bo", "5065550124", Role.TOWING_COMPANY)
         profiles.saveContact("Bo B", "5065550999", Role.CUSTOMER)
         assertEquals(Role.TOWING_COMPANY, profile().role)
@@ -90,17 +101,29 @@ class FirebaseRepositoriesTest {
 
     @Test
     fun sdkErrorsReachTheScreenAsValues() = runTest {
-        auth.failure = AuthProblem.WRONG_CREDENTIALS
-        assertEquals(
-            Outcome.Failure(AppError.Invalid("Wrong email or password")),
-            accounts.signIn("a@example.com", "nope"),
-        )
+        auth.failure = AuthProblem.WRONG_CODE
+        assertEquals(Outcome.Failure(AppError.Invalid("That code isn't right")), accounts.confirmCode("000000"))
+    }
+
+    @Test
+    fun closingTheGoogleChooserIsNotAnError() = runTest {
+        auth.closesGoogleChooser = true
+        assertEquals(Outcome.Success(Unit), accounts.signInWithGoogle())
+        assertNull(auth.currentUserId)
+    }
+
+    @Test
+    fun aNewAccountIsPrefilledWithTheVerifiedNumber() = runTest {
+        accounts.sendCode("+15065550123")
+        accounts.confirmCode("123456")
+        assertEquals("+15065550123", profile().phone)
+        assertNull(profile().role)
     }
 
     @Test
     fun aPhoneIsRegisteredWhileSignedInAndForgottenOnSignOut() = runTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { devices.keepRegistered() }
-        accounts.signIn("a@example.com", "secret123")
+        accounts.confirmCode("123456")
         assertEquals(mapOf("platform" to "ANDROID"), documents.stored.value["users/uid-1/devices/token-1"])
         accounts.signOut()
         assertNull(documents.stored.value["users/uid-1/devices/token-1"])
@@ -110,7 +133,7 @@ class FirebaseRepositoriesTest {
     fun aRegistrationStillOnItsWayIsRemovedOnSignOutToo() = runTest {
         documents.unacknowledged = true
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { devices.keepRegistered() }
-        accounts.signIn("a@example.com", "secret123")
+        accounts.confirmCode("123456")
         accounts.signOut()
         assertNull(documents.stored.value["users/uid-1/devices/token-1"])
     }

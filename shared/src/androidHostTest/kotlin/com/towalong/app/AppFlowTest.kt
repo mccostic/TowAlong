@@ -40,14 +40,13 @@ class AppFlowTest {
         compose.setContent { App() }
 
         await("Demo mode")
-        tap("Create account")
-        type("Email", "cara@example.com")
-        type("Password", "secret123")
-        tap("Create my account")
+        type("Phone number", "506 555 0123")
+        tap("Text me a code")
+        await("Enter the code")
+        type("Code", "123456")
 
         await("Set up your account")
         type("Name", "Cara")
-        type("Phone", "506 555 0123")
         tap("Continue")
 
         await("Request a tow")
@@ -67,6 +66,6 @@ class AppFlowTest {
         compose.onNodeWithText("Account").performClick()
         await("Sign out")
         tap("Sign out")
-        await("Forgot password?")
+        await("Continue with Google")
     }
 }

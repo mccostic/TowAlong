@@ -15,10 +15,18 @@ internal interface AuthSdk {
     /** The signed-in user's id, or null; emits on every change. */
     val userId: Flow<String?>
     val currentUserId: String?
-    suspend fun signUp(email: String, password: String)
-    suspend fun signIn(email: String, password: String)
-    suspend fun sendPasswordReset(email: String)
-    fun signOut()
+
+    /** What the sign-in method already knows, to prefill the account form. */
+    val knownName: String?
+    val knownPhone: String?
+
+    /** Returns once the message is on its way, or the phone has verified itself and signed in. */
+    suspend fun sendCode(phone: String)
+    suspend fun confirmCode(code: String)
+
+    /** False if the person closed Google's chooser. */
+    suspend fun signInWithGoogle(): Boolean
+    suspend fun signOut()
 }
 
 /** Firestore documents as plain maps. Paths look like `users/{uid}`. */

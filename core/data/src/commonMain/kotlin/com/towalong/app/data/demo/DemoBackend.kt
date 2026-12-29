@@ -81,18 +81,25 @@ class DemoBackend(
     override val session: Flow<Session> =
         db.map { if (it.userId == null) Session.SignedOut else Session.SignedIn(it.userId) }.distinctUntilChanged()
 
-    override suspend fun signUp(email: String, password: String) = signIn(email, password)
+    private var codeSentTo: String? = null
 
-    // Demo accounts are not stored, so any well-formed pair gets in.
-    override suspend fun signIn(email: String, password: String): Outcome<Unit> {
-        if ('@' !in email) return invalid("Enter an email address")
-        if (password.length < MIN_PASSWORD) return invalid("Use at least $MIN_PASSWORD characters")
-        db.update { it.copy(userId = ME) }
+    // Demo accounts are not stored: any number and any six digits get in.
+    override suspend fun sendCode(phone: String): Outcome<Unit> {
+        codeSentTo = phone
         return ok()
     }
 
-    override suspend fun sendPasswordReset(email: String): Outcome<Unit> =
-        if ('@' in email) ok() else invalid("Enter an email address")
+    override suspend fun confirmCode(code: String): Outcome<Unit> {
+        val phone = codeSentTo ?: return invalid("Ask for a code first")
+        if (code.length != CODE_LENGTH) return invalid("Enter the $CODE_LENGTH-digit code")
+        db.update { it.copy(userId = ME, profile = it.profile.copy(phone = it.profile.phone.ifEmpty { phone })) }
+        return ok()
+    }
+
+    override suspend fun signInWithGoogle(): Outcome<Unit> {
+        db.update { it.copy(userId = ME) }
+        return ok()
+    }
 
     /**
      * Used when accounts live elsewhere and only trips and jobs are held here: take on that account,
@@ -255,7 +262,7 @@ class DemoBackend(
     private fun invalid(reason: String) = fail(AppError.Invalid(reason))
 
     companion object {
-        const val MIN_PASSWORD = 6
+        const val CODE_LENGTH = 6
         const val ME = "me"
         private const val OTHER = "other"
     }
