@@ -19,6 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -33,6 +38,7 @@ import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.theme.TowAlongTheme
 import com.towalong.app.feature.account.AccountScreen
 import com.towalong.app.feature.auth.AuthScreen
+import com.towalong.app.feature.auth.OnboardingScreen
 import com.towalong.app.maps.rememberMapboxToken
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -40,7 +46,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun App() {
     initKoin(rememberFirebaseStarted(), rememberMapboxToken(), rememberIsDebugBuild())
     TowAlongTheme {
-        Box(Modifier.fillMaxSize().background(TowAlong.colors.background).safeDrawingPadding()) {
+        // Not inset here: the onboarding draws behind the system bars.
+        Box(Modifier.fillMaxSize().background(TowAlong.colors.background)) {
             Root()
         }
     }
@@ -49,9 +56,45 @@ fun App() {
 @Composable
 private fun Root(viewModel: RootViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    when (val current = state) {
+    val welcome = rememberWelcome()
+    val current = state
+    if (current != RootState.Loading && current != RootState.SignedOut) {
+        LaunchedEffect(Unit) { welcome.isOver = true }
+    }
+    if (current == RootState.SignedOut) {
+        FreshViewModels("signed-out") { SignedOut(welcome) }
+    } else {
+        Inset { SignedInOrStarting(current, viewModel) }
+    }
+}
+
+@Composable
+private fun Inset(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding()) { content() }
+}
+
+/** The onboarding first, for someone new to this device; after that, straight to sign-in. */
+@Composable
+private fun SignedOut(welcome: Welcome) {
+    if (remember { welcome.isOver }) {
+        Inset { AuthScreen(demoMode) }
+        return
+    }
+    val navigation = rememberNavController()
+    NavHost(navigation, startDestination = "welcome") {
+        composable("welcome") {
+            val signIn = { navigation.navigate("auth") { launchSingleTop = true } }
+            OnboardingScreen(onJoin = signIn, onSignIn = signIn)
+        }
+        composable("auth") { Inset { AuthScreen(demoMode) } }
+    }
+}
+
+@Composable
+private fun SignedInOrStarting(current: RootState, viewModel: RootViewModel) {
+    when (current) {
         RootState.Loading -> StartSkeleton()
-        RootState.SignedOut -> FreshViewModels("signed-out") { AuthScreen(demoMode) }
+        RootState.SignedOut -> Unit
         is RootState.NeedsProfile -> FreshViewModels("setup-${current.userId}") { AccountScreen(isSetUp = false) }
         is RootState.Ready -> FreshViewModels("home-${current.userId}-${current.isCompany}") {
             if (!demoMode) AskForNotifications()
