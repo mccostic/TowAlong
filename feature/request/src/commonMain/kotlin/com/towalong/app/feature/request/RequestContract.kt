@@ -2,6 +2,7 @@ package com.towalong.app.feature.request
 
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Place
+import com.towalong.app.model.Trip
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.VehicleClass
 
@@ -27,6 +28,8 @@ data class RequestState(
     val matches: List<TripMatch>? = null,
     val busy: Boolean = false,
     val error: AppError? = null,
+    /** Trucks listed right now, shown before the customer searches. */
+    val headingOut: List<Trip> = emptyList(),
 )
 
 sealed interface RequestIntent {
@@ -39,6 +42,7 @@ sealed interface RequestIntent {
 sealed interface RequestMutation {
     data class Edited(val form: RequestForm) : RequestMutation
     data object Working : RequestMutation
+    data class HeadingOutLoaded(val trips: List<Trip>) : RequestMutation
     data class Found(val matches: List<TripMatch>) : RequestMutation
     data object Sent : RequestMutation
     data class Failed(val error: AppError) : RequestMutation

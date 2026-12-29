@@ -36,7 +36,7 @@ class AppFlowTest {
     }
 
     @Test
-    fun aCustomerSignsInFindsATruckAndBooksIt() {
+    fun bookATruckThenListOneOfYourOwn() {
         compose.setContent { App() }
 
         await("Email me a code")
@@ -62,5 +62,18 @@ class AppFlowTest {
 
         await("Looking for a truck")
         compose.onNodeWithText("Salisbury → Fredericton").assertExists()
+
+        // The same account offers towing and lists itself as heading home.
+        compose.onNodeWithText("Drive").performClick()
+        await("Business name")
+        type("Business name", "Cara's Towing")
+        tap("Apply")
+        await("Heading somewhere?")
+        chooseTown("Leaving from", "Moncton")
+        chooseTown("Heading to", "Fredericton")
+        tap("List me")
+        await("You're listed: Moncton → Fredericton")
+        tap("Stop listing")
+        await("Heading to")
     }
 }

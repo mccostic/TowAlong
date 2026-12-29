@@ -31,6 +31,7 @@ import com.towalong.app.designsystem.patterns.JobCard
 import com.towalong.app.designsystem.patterns.TownSelect
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.designsystem.styles.CardVariant
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
@@ -84,7 +85,7 @@ private fun ApplicationForm(state: DriveState, onIntent: (DriveIntent) -> Unit) 
     val form = state.application
     fun edit(changed: Application) = onIntent(DriveIntent.EditApplication(changed))
 
-    TowAlongText("Fill empty return trips and take jobs near you. We check every provider before they go live.", muted = true)
+    TowAlongText("Fill your empty drive back and take jobs near you. We check every provider before they go live.", muted = true)
     TowAlongTextField(form.businessName, { edit(form.copy(businessName = it)) }, "Business name")
     TowAlongText("Truck", role = TextRole.Subtitle)
     TowAlongChoiceGroup(TruckType.entries, form.truckType, { it.label }, { edit(form.copy(truckType = it)) })
@@ -131,44 +132,42 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
         if (state.nearby.isEmpty()) TowAlongText("No open jobs near ${at.name} yet.", muted = true)
         state.nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
     }
-    TowAlongText("Bookings on your trips appear under Jobs.", role = TextRole.BodySmall, muted = true)
+    TowAlongText("Bookings while you're listed appear under Jobs.", role = TextRole.BodySmall, muted = true)
     TowAlongDivider()
 
-    TowAlongText("Your return trips", role = TextRole.Subtitle)
-    if (state.trips.isEmpty()) TowAlongText("None posted.", muted = true)
-    state.trips.forEach { trip ->
-        TowAlongCard {
-            TowAlongText("${trip.origin.name} → ${trip.destination.name}", role = TextRole.Subtitle)
-            TowAlongText("${trip.departure.label()} · up to ${trip.maxDetourKm} km off route", role = TextRole.BodySmall, muted = true)
+    TowAlongText("Heading somewhere?", role = TextRole.Subtitle)
+    val listed = state.trips.firstOrNull()
+    if (listed != null) {
+        TowAlongCard(variant = CardVariant.Highlighted) {
+            TowAlongText("You're listed: ${listed.origin.name} → ${listed.destination.name}", role = TextRole.Subtitle)
+            TowAlongText("Customers along the way can book you.", role = TextRole.BodySmall)
             TowAlongButton(
-                "Withdraw", { onIntent(DriveIntent.WithdrawTrip(trip.id)) },
-                variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = !state.busy,
+                "Stop listing", { onIntent(DriveIntent.WithdrawTrip(listed.id)) },
+                variant = ButtonVariant.Outline, size = ButtonSize.Small, enabled = !state.busy,
             )
         }
+    } else {
+        val form = state.tripForm
+        // Start from the town the provider is already working from.
+        val from = form.origin ?: at
+        fun edit(changed: TripForm) = onIntent(DriveIntent.EditTrip(changed.copy(origin = changed.origin ?: from)))
+
+        TowAlongText("Set your destination as you're about to leave, and customers will see you.", muted = true)
+        TownSelect("Leaving from", from) { edit(form.copy(origin = it)) }
+        TownSelect("Heading to", form.destination) { edit(form.copy(destination = it)) }
+        TowAlongTextField(
+            form.price, { edit(form.copy(price = it.filter(Char::isDigit))) }, "Asking price in CAD (optional)",
+            keyboardType = KeyboardType.Number,
+        )
+        TowAlongButton(
+            "List me", {
+                edit(form)
+                onIntent(DriveIntent.PostTrip)
+            },
+            Modifier.fillMaxWidth(),
+            loading = state.busy, enabled = from != null && form.destination != null && from != form.destination,
+        )
     }
-
-    val form = state.tripForm
-    fun edit(changed: TripForm) = onIntent(DriveIntent.EditTrip(changed))
-
-    TowAlongText("Post a return trip", role = TextRole.Subtitle)
-    TownSelect("From", form.origin) { edit(form.copy(origin = it)) }
-    TownSelect("To", form.destination) { edit(form.copy(destination = it)) }
-    TowAlongChoiceGroup(
-        listOf(0, 1, 2, 3), form.daysAhead,
-        { if (it == 0) "Today" else if (it == 1) "Tomorrow" else "In $it days" },
-        { edit(form.copy(daysAhead = it)) },
-    )
-    TowAlongChoiceGroup(listOf(8, 11, 14, 17, 20), form.hour, { "$it:00" }, { edit(form.copy(hour = it)) })
-    TowAlongText("Furthest you'll leave your route", role = TextRole.Label)
-    TowAlongChoiceGroup(listOf(5, 15, 30, 50), form.maxDetourKm, { "$it km" }, { edit(form.copy(maxDetourKm = it)) })
-    TowAlongTextField(
-        form.price, { edit(form.copy(price = it.filter(Char::isDigit))) }, "Asking price in CAD (optional)",
-        keyboardType = KeyboardType.Number,
-    )
-    TowAlongButton(
-        "Post trip", { onIntent(DriveIntent.PostTrip) }, Modifier.fillMaxWidth(),
-        loading = state.busy, enabled = form.isComplete,
-    )
 
     TowAlongDivider()
     TowAlongText("Documents", role = TextRole.Subtitle)

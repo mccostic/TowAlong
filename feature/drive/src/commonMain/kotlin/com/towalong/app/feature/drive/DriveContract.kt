@@ -17,9 +17,6 @@ data class Application(
 data class TripForm(
     val origin: Place? = null,
     val destination: Place? = null,
-    val daysAhead: Int = 0,
-    val hour: Int = 17,
-    val maxDetourKm: Int = 15,
     val price: String = "",
 ) {
     val isComplete: Boolean get() = origin != null && destination != null && origin != destination
