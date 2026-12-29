@@ -9,20 +9,23 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
-fun Instant.label(zone: TimeZone = TimeZone.currentSystemDefault()): String {
+fun Instant.label(zone: TimeZone = TimeZoneContext.System.currentTimeZone()): String {
     val time = toLocalDateTime(zone)
     val month = time.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
     return "$month ${time.day}, ${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
 }
 
 /** [hour] o'clock, [daysAhead] days after [now], on the phone's own calendar. */
-fun timeOn(now: Instant, daysAhead: Int, hour: Int, zone: TimeZone = TimeZone.currentSystemDefault()): Instant {
+fun timeOn(now: Instant, daysAhead: Int, hour: Int, zone: TimeZone = TimeZoneContext.System.currentTimeZone()): Instant {
     val date = now.toLocalDateTime(zone).date.plus(DatePeriod(days = daysAhead))
-    return LocalDateTime(date, LocalTime(hour, 0)).toInstant(zone)
+    // An hour skipped or repeated by a clock change is read with the offset from before it.
+    return LocalDateTime(date, LocalTime(hour, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 }
 
 val TruckType.label: String get() = if (this == TruckType.FLATBED) "Flatbed" else "Wheel-lift"

@@ -40,7 +40,7 @@ internal interface DocumentSdk {
 }
 
 internal interface MessagingSdk {
-    /** This installation's push token, again whenever it changes. */
+    /** What to address a push to (an installation ID on Android, a token on iOS), again when it changes. */
     val tokens: Flow<String>
     val platform: String
 }

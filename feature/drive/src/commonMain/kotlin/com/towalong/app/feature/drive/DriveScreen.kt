@@ -152,8 +152,8 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
         PlaceField("Heading to", form.destination) { edit(form.copy(destination = it)) }
         RoutePreview(form.origin, form.destination)
         TowAlongTextField(
-            form.price, { edit(form.copy(price = it.filter(Char::isDigit))) }, "Asking price in CAD (optional)",
-            keyboardType = KeyboardType.Number,
+            form.price, { edit(form.copy(price = it)) }, "Asking price in CAD (optional)",
+            keyboardType = KeyboardType.Number, digitsOnly = true,
         )
         TowAlongButton(
             "List me", { onIntent(DriveIntent.PostTrip) }, Modifier.fillMaxWidth(),

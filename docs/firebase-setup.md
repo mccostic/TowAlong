@@ -65,7 +65,9 @@ console. Both then work with no more setup.
 
 The app asks permission after sign-in and saves the phone's token under `users/{uid}/devices`. **Nothing
 sends notifications yet**: that needs jobs in Firestore and a server function. To try delivery, use
-**Messaging → New campaign → Send test message** with a token copied from Firestore.
+**Messaging → New campaign → Send test message** with the id copied from Firestore (the document name under
+`devices`). Android registers a Firebase installation ID, so a server has to send to `fid`; iOS registers an
+FCM token, so it sends to `token`. The `platform` field says which.
 
 - Android needs nothing more. Test on a device or an emulator with Google Play.
 - iOS needs a paid Apple Developer account and a real iPhone:
