@@ -5,3 +5,9 @@ PRODUCT_BUNDLE_IDENTIFIER=com.towalong.app.TowAlong$(TEAM_ID)
 
 CURRENT_PROJECT_VERSION=1
 MARKETING_VERSION=1.0
+
+// From your Firebase project, for Google and phone sign-in. See docs/firebase-setup.md.
+// REVERSED_CLIENT_ID in GoogleService-Info.plist.
+GOOGLE_URL_SCHEME=towalong-google-unset
+// "Encoded App ID" in Project settings, starting "app-1-".
+FIREBASE_URL_SCHEME=towalong-firebase-unset

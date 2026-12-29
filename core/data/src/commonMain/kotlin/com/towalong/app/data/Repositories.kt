@@ -20,12 +20,19 @@ sealed interface Session {
     data class SignedIn(val userId: String) : Session
 }
 
-/** Email and password accounts. The session survives restarts until [signOut]. */
+/** Sign-in by text message or with Google. The session survives restarts until [signOut]. */
 interface AuthRepository {
     val session: Flow<Session>
-    suspend fun signUp(email: String, password: String): Outcome<Unit>
-    suspend fun signIn(email: String, password: String): Outcome<Unit>
-    suspend fun sendPasswordReset(email: String): Outcome<Unit>
+
+    /** [phone] is E.164. Some Android phones read the message themselves and are signed in at once. */
+    suspend fun sendCode(phone: String): Outcome<Unit>
+
+    /** The code from the message sent by the last [sendCode]. */
+    suspend fun confirmCode(code: String): Outcome<Unit>
+
+    /** Shows Google's account chooser. Closing it succeeds and leaves the session as it was. */
+    suspend fun signInWithGoogle(): Outcome<Unit>
+
     suspend fun signOut(): Outcome<Unit>
 }
 
