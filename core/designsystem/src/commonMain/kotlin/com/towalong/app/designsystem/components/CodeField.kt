@@ -12,6 +12,8 @@ import androidx.compose.foundation.style.Style
 import androidx.compose.foundation.style.styleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,25 +35,27 @@ fun TowAlongCodeField(
     error: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val field = rememberSyncedTextFieldState(value, onValueChange)
+    val typed = field.text
     BasicTextField(
-        value = value,
-        onValueChange = { onValueChange(it.filter(Char::isDigit).take(length)) },
+        state = field,
+        inputTransformation = DigitsOnly(length),
         modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        decorationBox = {
+        decorator = TextFieldDecorator {
             Column(verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
                 TowAlongText(label, role = TextRole.Label)
                 Row(horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm)) {
                     repeat(length) { index ->
-                        val current = focused && index == value.length.coerceAtMost(length - 1)
+                        val current = focused && index == typed.length.coerceAtMost(length - 1)
                         val focusColor = TowAlong.colors.focus
                         val highlight = if (current) Style { borderColor(focusColor) } else Style
                         Box(
                             Modifier.weight(1f).styleable(null, FieldStyle, highlight, if (error != null) FieldErrorStyle else Style),
                             contentAlignment = Alignment.Center,
                         ) {
-                            TowAlongText(value.getOrNull(index)?.toString().orEmpty(), role = TextRole.Title)
+                            TowAlongText(typed.getOrNull(index)?.toString().orEmpty(), role = TextRole.Title)
                         }
                     }
                 }

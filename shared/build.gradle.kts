@@ -12,8 +12,8 @@ kotlin {
             baseName = "Shared"
             isStatic = true
             // The Swift map implements an interface from core:maps.
-            export(project(":core:maps"))
-            export(project(":core:model"))
+            export(project.dependencies.project(":core:maps"))
+            export(project.dependencies.project(":core:model"))
         }
     }
     sourceSets {
