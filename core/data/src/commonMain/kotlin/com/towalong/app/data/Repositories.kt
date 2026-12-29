@@ -39,7 +39,11 @@ interface ProfileRepository {
 }
 
 interface TripRepository {
+    /** The signed-in provider's current listing, gone once the truck should have arrived. */
     fun observeMyTrips(): Flow<Outcome<List<Trip>>>
+    /** Other trucks that are listed right now. */
+    fun observeHeadingOut(): Flow<Outcome<List<Trip>>>
+    /** Lists the truck, replacing any listing it already has. */
     suspend fun post(draft: TripDraft): Outcome<Unit>
     suspend fun withdraw(tripId: String): Outcome<Unit>
     /** Trips that can take [request], best first. */

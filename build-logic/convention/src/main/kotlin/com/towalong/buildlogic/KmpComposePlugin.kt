@@ -16,7 +16,6 @@ class KmpComposePlugin : Plugin<Project> {
             sourceSets.getByName("commonMain").dependencies {
                 implementation(library("compose-runtime"))
                 implementation(library("compose-foundation"))
-                implementation(library("compose-material3"))
                 implementation(library("compose-ui"))
             }
         }

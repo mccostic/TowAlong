@@ -129,12 +129,14 @@ class SupabaseBackend(url: String, anonKey: String) :
         client.postgrest.rpc("my_trips").decodeList<TripRow>().map { it.toModel() }
     }
 
+    override fun observeHeadingOut(): Flow<Outcome<List<Trip>>> = live("trips") {
+        client.postgrest.rpc("open_trips").decodeList<TripRow>().map { it.toModel() }
+    }
+
     override suspend fun post(draft: TripDraft) = call("post_trip") {
         put("p_origin_name", draft.origin.name)
         put("p_destination_name", draft.destination.name)
         put("p_route", routeJson(draft.origin, draft.destination))
-        put("p_departure", draft.departure.toString())
-        put("p_max_detour_km", draft.maxDetourKm)
         put("p_price_cad", draft.priceCad)
     }
 

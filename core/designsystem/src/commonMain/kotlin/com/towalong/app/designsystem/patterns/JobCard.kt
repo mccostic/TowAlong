@@ -1,0 +1,30 @@
+package com.towalong.app.designsystem.patterns
+
+import androidx.compose.runtime.Composable
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongBadge
+import com.towalong.app.designsystem.components.TowAlongCard
+import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.label
+import com.towalong.app.designsystem.routeLabel
+import com.towalong.app.model.Job
+import com.towalong.app.model.JobStatus
+
+val JobStatus.tone: Tone
+    get() = when (this) {
+        JobStatus.OPEN -> Tone.Warning
+        JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.LOADED -> Tone.Info
+        JobStatus.DELIVERED -> Tone.Success
+        JobStatus.CANCELLED -> Tone.Neutral
+    }
+
+@Composable
+fun JobCard(job: Job, onClick: () -> Unit) {
+    TowAlongCard(onClick = onClick) {
+        TowAlongBadge(job.status.label, tone = job.status.tone)
+        TowAlongText(job.routeLabel, role = TextRole.Subtitle)
+        TowAlongText(job.request.vehicle.description)
+        TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible", role = TextRole.BodySmall, muted = true)
+    }
+}

@@ -1,22 +1,36 @@
 package com.towalong.app.feature.jobs
 
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.towalong.app.designsystem.Choices
-import com.towalong.app.designsystem.ErrorText
-import com.towalong.app.designsystem.Heading
-import com.towalong.app.designsystem.Hint
-import com.towalong.app.designsystem.JobCard
-import com.towalong.app.designsystem.PrimaryButton
-import com.towalong.app.designsystem.Screen
-import com.towalong.app.designsystem.SecondaryButton
-import com.towalong.app.designsystem.SectionCard
-import com.towalong.app.designsystem.Title
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.TowAlongAvatar
+import com.towalong.app.designsystem.components.TowAlongBadge
+import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongCard
+import com.towalong.app.designsystem.components.TowAlongDialog
+import com.towalong.app.designsystem.components.TowAlongEmptyState
+import com.towalong.app.designsystem.components.TowAlongIcons
+import com.towalong.app.designsystem.components.TowAlongListItem
+import com.towalong.app.designsystem.components.TowAlongRating
+import com.towalong.app.designsystem.components.TowAlongScaffold
+import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSkeleton
+import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
+import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.patterns.JobCard
+import com.towalong.app.designsystem.patterns.tone
 import com.towalong.app.designsystem.routeLabel
+import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.designsystem.styles.CardVariant
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import org.koin.compose.viewmodel.koinViewModel
@@ -25,15 +39,22 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun JobsScreen(onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Screen {
-        Title("Your jobs")
-        ErrorText(state.error)
-        val jobs = state.jobs ?: return@Screen Hint("Loading…")
-        if (jobs.isEmpty()) Hint("Nothing yet. Request a tow, or take a job from the Drive tab.")
-        val (finished, active) = jobs.partition { it.status.isFinished }
-        active.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
-        if (finished.isNotEmpty()) Heading("Finished")
-        finished.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+    TowAlongScaffold(topBar = { TowAlongTopBar("Your jobs") }) {
+        TowAlongScreen {
+            AppErrorAlert(state.error)
+            val jobs = state.jobs
+            if (jobs == null) {
+                repeat(3) { TowAlongSkeleton(height = 96.dp) }
+                return@TowAlongScreen
+            }
+            if (jobs.isEmpty()) {
+                TowAlongEmptyState(TowAlongIcons.List, "No jobs yet", "Request a tow, or take a job from the Drive tab.")
+            }
+            val (finished, active) = jobs.partition { it.status.isFinished }
+            active.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+            if (finished.isNotEmpty()) TowAlongText("Finished", role = TextRole.Subtitle)
+            finished.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+        }
     }
 }
 
@@ -49,54 +70,85 @@ fun JobDetailScreen(
 
 @Composable
 internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onIntent: (JobDetailIntent) -> Unit) {
-    Screen {
-        TextButton(onBack) { Text("Back") }
-        ErrorText(state.error)
-        val job = state.job ?: return@Screen Hint(if (state.loading) "Loading…" else "This job is no longer available.")
-        Title(job.routeLabel)
-        val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
-        Heading(if (bookingForMe) "Booking request for you" else job.status.label)
-        Details(job)
-        Actions(state, job, onIntent)
+    TowAlongScaffold(topBar = { TowAlongTopBar("Job", onBack = onBack) }) {
+        TowAlongScreen {
+            AppErrorAlert(state.error)
+            val job = state.job
+            if (job == null) {
+                if (state.loading) {
+                    TowAlongSkeleton(height = 160.dp)
+                } else {
+                    TowAlongEmptyState(TowAlongIcons.Info, "Not available", "This job is no longer available.")
+                }
+                return@TowAlongScreen
+            }
+            val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
+            TowAlongText(job.routeLabel, role = TextRole.Headline)
+            TowAlongBadge(if (bookingForMe) "Booking request for you" else job.status.label, tone = job.status.tone)
+            Details(job)
+            Actions(state, job, onIntent)
+        }
     }
 }
 
 @Composable
 private fun Details(job: Job) {
-    SectionCard {
+    TowAlongCard {
         val vehicle = job.request.vehicle
-        Text("${vehicle.vehicleClass.label}: ${vehicle.description}")
-        Hint(if (vehicle.rolls) "Rolls" else "Does not roll: flatbed needed")
-        Text(job.request.scheduledFor?.label() ?: "As soon as possible")
-        if (job.request.note.isNotBlank()) Text(job.request.note)
+        TowAlongText("${vehicle.vehicleClass.label}: ${vehicle.description}")
+        TowAlongText(if (vehicle.rolls) "Rolls" else "Does not roll: flatbed needed", role = TextRole.BodySmall, muted = true)
+        TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible")
+        if (job.request.note.isNotBlank()) TowAlongText(job.request.note)
     }
     job.contactPhone?.let { phone ->
-        SectionCard {
-            Heading(job.contactName ?: "Contact")
-            Text(phone)
+        TowAlongCard(variant = CardVariant.Highlighted) {
+            val name = job.contactName ?: "Contact"
+            TowAlongListItem(name, supporting = phone, leading = { TowAlongAvatar(name) })
         }
     }
 }
 
 @Composable
 private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
+    var confirmingCancel by remember { mutableStateOf(false) }
     if (job.status == JobStatus.OPEN && !state.isCustomer) {
-        PrimaryButton("Accept job", { onIntent(JobDetailIntent.Accept) }, busy = state.busy)
+        TowAlongButton("Accept job", { onIntent(JobDetailIntent.Accept) }, Modifier.fillMaxWidth(), loading = state.busy)
         if (job.offeredTo == state.userId) {
-            SecondaryButton("Decline", { onIntent(JobDetailIntent.Decline) }, enabled = !state.busy)
+            TowAlongButton(
+                "Decline", { onIntent(JobDetailIntent.Decline) }, Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Outline, enabled = !state.busy,
+            )
         }
     }
     val next = job.status.next
     if (state.isAssignedProvider && next != null) {
-        PrimaryButton("Mark: ${next.label}", { onIntent(JobDetailIntent.Advance) }, busy = state.busy)
+        TowAlongButton("Mark: ${next.label}", { onIntent(JobDetailIntent.Advance) }, Modifier.fillMaxWidth(), loading = state.busy)
     }
     if (state.isCustomer && job.status.customerCanCancel) {
-        SecondaryButton("Cancel request", { onIntent(JobDetailIntent.Cancel) }, enabled = !state.busy)
+        TowAlongButton(
+            "Cancel request", { confirmingCancel = true }, Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline, enabled = !state.busy,
+        )
+    }
+    if (confirmingCancel) {
+        TowAlongDialog(
+            title = "Cancel this request?",
+            message = "Any truck that accepted it will see it as cancelled.",
+            confirmLabel = "Yes, cancel it",
+            onConfirm = {
+                confirmingCancel = false
+                onIntent(JobDetailIntent.Cancel)
+            },
+            onDismiss = { confirmingCancel = false },
+            dismissLabel = "Keep it",
+            destructive = true,
+        )
     }
     if (state.isCustomer && job.status == JobStatus.DELIVERED) {
-        Heading(if (job.rating == null) "Rate your tow" else "Your rating")
-        Choices((1..5).toList(), job.rating, { "$it ★" }) {
-            if (job.rating == null) onIntent(JobDetailIntent.Rate(it))
-        }
+        TowAlongText(if (job.rating == null) "Rate your tow" else "Your rating", role = TextRole.Subtitle)
+        TowAlongRating(
+            job.rating ?: 0,
+            onRate = if (job.rating == null) { stars -> onIntent(JobDetailIntent.Rate(stars)) } else null,
+        )
     }
 }

@@ -2,7 +2,7 @@ package com.towalong.app.model
 
 import kotlin.time.Instant
 
-/** An empty return trip a provider has posted. */
+/** A truck heading somewhere with room for a tow. A provider has at most one at a time. */
 data class Trip(
     val id: String,
     val providerId: String,
@@ -17,11 +17,10 @@ data class Trip(
     val priceCad: Int?,
 )
 
+/** "I'm here, heading there." The truck is taken to be leaving now. */
 data class TripDraft(
     val origin: Place,
     val destination: Place,
-    val departure: Instant,
-    val maxDetourKm: Int,
     val priceCad: Int?,
 )
 
