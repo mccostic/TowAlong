@@ -44,6 +44,7 @@ TowAlongTheme {
 
 - Screens take colours, type and spacing from tokens or components, not literals.
 - A screen's title goes in `TowAlongTopBar`.
+- A form's buttons go in `TowAlongScreen(actions = …)`, so they sit at the bottom of the screen, never after the last field.
 - Icon-only controls need a `contentDescription`.
 - Do not show state by colour alone.
 - The Styles API stays inside this module: public components take variants, not `Style`.

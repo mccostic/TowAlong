@@ -14,9 +14,9 @@ import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongCodeField
-import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
 import org.koin.compose.viewmodel.koinViewModel
@@ -29,16 +29,20 @@ fun AuthScreen(demoMode: Boolean, viewModel: AuthViewModel = koinViewModel()) {
 
 @Composable
 internal fun AuthContent(state: AuthState, demoMode: Boolean, onIntent: (AuthIntent) -> Unit) {
+    val sentTo = state.sentTo
     TowAlongScaffold {
-        TowAlongScreen {
+        TowAlongScreen(
+            actions = {
+                AppErrorAlert(state.error)
+                if (sentTo == null) PhoneActions(state, onIntent) else CodeActions(state, onIntent)
+            },
+        ) {
             TowAlongText("TowAlong", role = TextRole.Display, color = TowAlong.colors.primary)
             TowAlongText("Tows from trucks already heading your way.", muted = true)
             if (demoMode) {
                 TowAlongAlert("Any phone number and any 6 digits will sign you in. Nothing is saved.", title = "Demo mode")
             }
-            val sentTo = state.sentTo
             if (sentTo == null) PhoneStep(state, onIntent) else CodeStep(state, sentTo, onIntent)
-            AppErrorAlert(state.error)
         }
     }
 }
@@ -50,14 +54,18 @@ private fun PhoneStep(state: AuthState, onIntent: (AuthIntent) -> Unit) {
         leadingIcon = TowAlongIcons.Phone, keyboardType = KeyboardType.Phone,
         helper = "Canada and US numbers need no country code. We'll text you a code.",
     )
+}
+
+@Composable
+private fun PhoneActions(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     TowAlongButton(
         "Text me a code", { onIntent(AuthIntent.SendCode) }, Modifier.fillMaxWidth(),
-        loading = state.busy == AuthWork.PHONE, enabled = state.canSend,
+        size = ButtonSize.Large, loading = state.busy == AuthWork.PHONE, enabled = state.canSend,
     )
-    TowAlongDivider()
     TowAlongButton(
         "Continue with Google", { onIntent(AuthIntent.Google) }, Modifier.fillMaxWidth(),
-        variant = ButtonVariant.Outline, loading = state.busy == AuthWork.GOOGLE, enabled = state.busy == null,
+        variant = ButtonVariant.Outline, size = ButtonSize.Large,
+        loading = state.busy == AuthWork.GOOGLE, enabled = state.busy == null,
     )
 }
 
@@ -66,14 +74,21 @@ private fun CodeStep(state: AuthState, sentTo: String, onIntent: (AuthIntent) ->
     TowAlongText("Enter the code", role = TextRole.Subtitle)
     TowAlongText("We texted it to $sentTo.", muted = true)
     TowAlongCodeField(state.code, { onIntent(AuthIntent.CodeChanged(it)) }, "Code", length = CODE_LENGTH)
+}
+
+@Composable
+private fun CodeActions(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     TowAlongButton(
         "Sign in", { onIntent(AuthIntent.Confirm) }, Modifier.fillMaxWidth(),
-        loading = state.busy == AuthWork.PHONE, enabled = state.canConfirm,
+        size = ButtonSize.Large, loading = state.busy == AuthWork.PHONE, enabled = state.canConfirm,
     )
     TowAlongButton(
         if (state.resendIn > 0) "Send again in ${state.resendIn}s" else "Send again",
-        { onIntent(AuthIntent.Resend) }, variant = ButtonVariant.Ghost,
+        { onIntent(AuthIntent.Resend) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost,
         enabled = state.resendIn == 0 && state.busy == null,
     )
-    TowAlongButton("Use a different number", { onIntent(AuthIntent.ChangeNumber) }, variant = ButtonVariant.Ghost)
+    TowAlongButton(
+        "Use a different number", { onIntent(AuthIntent.ChangeNumber) }, Modifier.fillMaxWidth(),
+        variant = ButtonVariant.Ghost,
+    )
 }

@@ -87,14 +87,34 @@ fun TowAlongBottomBar(items: List<BottomBarItem>, selectedIndex: Int, onSelect: 
     }
 }
 
-/** The scrolling, width-limited column a screen's content goes in. */
+/**
+ * The scrolling, width-limited column a screen's content goes in.
+ *
+ * A form's buttons go in [actions], never at the end of [content]: they stay at the bottom of the screen, and
+ * above the keyboard, however long or short the form is. Put the form's error there too, where it is seen.
+ */
 @Composable
-fun TowAlongScreen(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Box(modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier.widthIn(max = TowAlong.sizes.contentMaxWidth).fillMaxWidth().padding(TowAlong.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.md),
-            content = content,
-        )
+fun TowAlongScreen(
+    modifier: Modifier = Modifier,
+    actions: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            ScreenColumn(content = content)
+        }
+        if (actions != null) ScreenColumn(Arrangement.spacedBy(TowAlong.spacing.sm), actions)
     }
+}
+
+@Composable
+private fun ScreenColumn(
+    arrangement: Arrangement.Vertical = Arrangement.spacedBy(TowAlong.spacing.md),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier.widthIn(max = TowAlong.sizes.contentMaxWidth).fillMaxWidth().padding(TowAlong.spacing.lg),
+        verticalArrangement = arrangement,
+        content = content,
+    )
 }

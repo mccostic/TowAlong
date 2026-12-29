@@ -4,6 +4,7 @@ import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongLoading
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import com.towalong.app.designsystem.components.TowAlongCard
 import com.towalong.app.designsystem.components.TowAlongIcon
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.ProviderDetails
@@ -61,8 +63,17 @@ internal fun AccountContent(
         else -> "Your details"
     }
     TowAlongScaffold(topBar = { TowAlongTopBar(title) }) {
-        TowAlongScreen {
-            if (state.loading && isSetUp) {
+        val loading = state.loading && isSetUp
+        val save: @Composable ColumnScope.() -> Unit = {
+            if (state.saved) TowAlongAlert("Your details are saved.", tone = Tone.Success)
+            AppErrorAlert(state.error)
+            TowAlongButton(
+                if (isSetUp) "Save" else "Continue", { onIntent(AccountIntent.Save) }, Modifier.fillMaxWidth(),
+                size = ButtonSize.Large, loading = state.busy, enabled = state.canSave,
+            )
+        }
+        TowAlongScreen(actions = save.takeUnless { loading }) {
+            if (loading) {
                 AccountSkeleton()
                 return@TowAlongScreen
             }
@@ -94,12 +105,6 @@ internal fun AccountContent(
                 state.phone, { onIntent(AccountIntent.PhoneChanged(it)) }, if (isSetUp && isCompany) "Company phone" else "Phone",
                 leadingIcon = TowAlongIcons.Phone, keyboardType = KeyboardType.Phone,
             )
-            TowAlongButton(
-                if (isSetUp) "Save" else "Continue", { onIntent(AccountIntent.Save) }, Modifier.fillMaxWidth(),
-                loading = state.busy, enabled = state.canSave,
-            )
-            if (state.saved) TowAlongAlert("Your details are saved.", tone = Tone.Success)
-            AppErrorAlert(state.error)
             TowAlongDivider()
             if (onOpenGallery != null) {
                 TowAlongListItem("Design system", supporting = "Every component, for development", onClick = onOpenGallery)
