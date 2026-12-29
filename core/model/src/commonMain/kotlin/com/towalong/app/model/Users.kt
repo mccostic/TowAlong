@@ -11,7 +11,12 @@ data class ProviderDetails(
     /** Set while the provider is taking "nearby now" jobs. */
     val availableAt: Place? = null,
     val availableRadiusKm: Int = 50,
-)
+) {
+    /** Nothing to review yet, or turned down: the company has to send its application (again). */
+    val mustApply: Boolean
+        get() = status == ProviderStatus.REJECTED ||
+            (status != ProviderStatus.APPROVED && !documents.containsAll(DocumentKind.entries))
+}
 
 enum class DocumentKind { DRIVER_LICENCE, VEHICLE_REGISTRATION, INSURANCE }
 

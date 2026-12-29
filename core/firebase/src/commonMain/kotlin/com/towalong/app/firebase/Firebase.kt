@@ -18,7 +18,7 @@ class FirebaseBackend(router: Router, clock: Clock) {
     private val devices = DeviceRegistry(authSdk, documents, messagingSdk(), telemetry)
 
     val auth: AuthRepository = FirebaseAuthRepository(authSdk, telemetry, devices)
-    val profiles: ProfileRepository = FirebaseProfileRepository(authSdk, documents, telemetry)
+    val profiles: ProfileRepository = FirebaseProfileRepository(authSdk, documents, fileSdk(), telemetry)
 
     val trips: TripRepository = FirebaseTripRepository(authSdk, documents, telemetry, router, clock)
     val jobs: JobRepository = FirebaseJobRepository(authSdk, documents, telemetry, clock)

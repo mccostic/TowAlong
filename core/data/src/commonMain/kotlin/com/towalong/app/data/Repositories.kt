@@ -1,5 +1,6 @@
 package com.towalong.app.data
 
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
@@ -37,15 +38,15 @@ interface AuthRepository {
 }
 
 interface ProfileRepository {
-    /** False where there is nowhere to put a company's documents yet. */
-    val acceptsDocuments: Boolean get() = true
     /** The signed-in user's profile, re-emitted whenever it changes. */
     fun observeProfile(): Flow<Outcome<Profile>>
     /** [role] is recorded the first time and ignored after that. */
     suspend fun saveContact(name: String, phone: String, role: Role): Outcome<Unit>
-    /** Puts the account into PENDING; a person approves it outside the app. */
-    suspend fun applyAsProvider(businessName: String, truck: Truck): Outcome<Unit>
-    suspend fun uploadDocument(kind: DocumentKind, fileName: String, bytes: ByteArray): Outcome<Unit>
+    /**
+     * Sends the company for review, with every one of [DocumentKind]; a person approves it outside the app.
+     * Also how one that was turned down tries again.
+     */
+    suspend fun applyAsProvider(businessName: String, truck: Truck, documents: Map<DocumentKind, DocumentFile>): Outcome<Unit>
     /** A null [at] stops "nearby now" jobs. */
     suspend fun setAvailability(at: Place?, radiusKm: Int): Outcome<Unit>
 }

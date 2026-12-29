@@ -19,6 +19,7 @@ kotlin {
                 product("FirebaseCore"),
                 product("FirebaseAuth"),
                 product("FirebaseFirestore"),
+                product("FirebaseStorage"),
                 product("FirebaseAnalytics"),
                 product("FirebaseCrashlytics"),
                 product("FirebaseMessaging"),
@@ -28,6 +29,7 @@ kotlin {
                 "FirebaseAuth",
                 // Firestore's Objective-C API lives in this module.
                 "FirebaseFirestoreInternal",
+                "FirebaseStorage",
                 "FirebaseAnalytics",
                 "FirebaseCrashlytics",
                 "FirebaseMessaging",
@@ -50,6 +52,7 @@ kotlin {
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.auth)
             implementation(libs.firebase.firestore)
+            implementation(libs.firebase.storage)
             implementation(libs.firebase.analytics)
             implementation(libs.firebase.crashlytics)
             implementation(libs.firebase.messaging)

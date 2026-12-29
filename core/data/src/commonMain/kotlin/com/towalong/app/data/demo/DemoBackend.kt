@@ -8,6 +8,7 @@ import com.towalong.app.data.TownPlaces
 import com.towalong.app.data.Session
 import com.towalong.app.data.TripRepository
 import com.towalong.app.model.AppError
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
@@ -115,18 +116,18 @@ class DemoBackend(
         db.copy(profile = db.profile.copy(name = name.trim(), phone = phone.trim(), role = db.profile.role ?: role))
     }
 
-    override suspend fun applyAsProvider(businessName: String, truck: Truck) = change { db ->
-        db.copy(
-            profile = db.profile.copy(
-                provider = ProviderDetails(businessName.trim(), truck, ProviderStatus.APPROVED),
-            ),
-        )
-    }
-
-    override suspend fun uploadDocument(kind: DocumentKind, fileName: String, bytes: ByteArray): Outcome<Unit> {
-        val provider = db.value.profile.provider ?: return fail(AppError.NotAllowed)
-        return change { it.copy(profile = it.profile.copy(provider = provider.copy(documents = provider.documents + kind))) }
-    }
+    override suspend fun applyAsProvider(businessName: String, truck: Truck, documents: Map<DocumentKind, DocumentFile>) =
+        if (!documents.keys.containsAll(DocumentKind.entries)) {
+            invalid("Add all your documents first")
+        } else {
+            change { db ->
+                db.copy(
+                    profile = db.profile.copy(
+                        provider = ProviderDetails(businessName.trim(), truck, ProviderStatus.APPROVED, documents.keys),
+                    ),
+                )
+            }
+        }
 
     override suspend fun setAvailability(at: Place?, radiusKm: Int): Outcome<Unit> {
         val provider = approvedProvider() ?: return fail(AppError.NotAllowed)

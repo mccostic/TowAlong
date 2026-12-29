@@ -29,24 +29,34 @@ service cloud.firestore {
         && request.resource.data.platform in ['ANDROID', 'IOS'];
     }
 
-    // A towing company. Approval is set by an administrator in the console, never by the app.
+    // A towing company. Approval is set by an administrator in the console, never by the app. Until then it
+    // can only send its application, complete with documents, or send it again.
     match /companies/{uid} {
+      function application(data) {
+        return data.keys().hasOnly(['businessName', 'truckType', 'maxWeightKg', 'status', 'documents'])
+          && text(data.businessName)
+          && data.truckType in ['FLATBED', 'WHEEL_LIFT']
+          && data.maxWeightKg is int
+          && data.maxWeightKg > 0
+          && data.status == 'PENDING'
+          // The files themselves are in Cloud Storage; storage.rules controls them.
+          && data.documents.keys().hasAll(['DRIVER_LICENCE', 'VEHICLE_REGISTRATION', 'INSURANCE'])
+          && data.documents.keys().hasOnly(['DRIVER_LICENCE', 'VEHICLE_REGISTRATION', 'INSURANCE'])
+          && data.documents.DRIVER_LICENCE == 'companies/' + uid + '/DRIVER_LICENCE'
+          && data.documents.VEHICLE_REGISTRATION == 'companies/' + uid + '/VEHICLE_REGISTRATION'
+          && data.documents.INSURANCE == 'companies/' + uid + '/INSURANCE';
+      }
+
       allow get: if isMe(uid);
       allow create: if isMe(uid)
         && get(/databases/$(database)/documents/users/$(uid)).data.role == 'TOWING_COMPANY'
-        && request.resource.data.keys().hasOnly(
-          ['businessName', 'truckType', 'maxWeightKg', 'status', 'availableName', 'availableLat',
-           'availableLng', 'availableRadiusKm'])
-        && text(request.resource.data.businessName)
-        && request.resource.data.truckType in ['FLATBED', 'WHEEL_LIFT']
-        && request.resource.data.maxWeightKg is int
-        && request.resource.data.maxWeightKg > 0
-        && request.resource.data.status == 'PENDING';
-      // Only an approved company may change where it is taking jobs.
-      allow update: if isMe(uid)
-        && resource.data.status == 'APPROVED'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-          ['availableName', 'availableLat', 'availableLng', 'availableRadiusKm']);
+        && application(request.resource.data);
+      allow update: if isMe(uid) && (
+        (resource.data.status != 'APPROVED' && application(request.resource.data))
+        // Only an approved company may change where it is taking jobs.
+        || (resource.data.status == 'APPROVED'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['availableName', 'availableLat', 'availableLng', 'availableRadiusKm'])));
     }
 
     function approved() {

@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// A company's documents. Read them in the console: Storage, companies/{uid}/.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /companies/{uid}/{kind} {
+      // Once approved, what was checked cannot be swapped for something else.
+      function approved() {
+        return firestore.exists(/databases/(default)/documents/companies/$(uid))
+          && firestore.get(/databases/(default)/documents/companies/$(uid)).data.status == 'APPROVED';
+      }
+
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && kind in ['DRIVER_LICENCE', 'VEHICLE_REGISTRATION', 'INSURANCE']
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/(jpeg|png|heic|webp)')
+        && !approved();
+    }
+  }
+}

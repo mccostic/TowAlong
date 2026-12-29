@@ -1,5 +1,6 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
+import { ref, uploadBytes, getBytes } from 'firebase/storage'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, test } from 'node:test'
 
@@ -8,6 +9,7 @@ before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-towalong',
     firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
+    storage: { rules: readFileSync(new URL('../storage.rules', import.meta.url), 'utf8') },
   })
 })
 beforeEach(() => env.clearFirestore())
@@ -16,7 +18,9 @@ after(() => env.cleanup())
 const as = (uid) => env.authenticatedContext(uid).firestore()
 const customer = { name: 'Cara', phone: '506 555 0123', role: 'CUSTOMER' }
 const owner = { name: 'Bo', phone: '506 555 0124', role: 'TOWING_COMPANY' }
-const company = { businessName: 'Bo Towing', truckType: 'FLATBED', maxWeightKg: 3500, status: 'PENDING' }
+const papers = (uid) => Object.fromEntries(
+  ['DRIVER_LICENCE', 'VEHICLE_REGISTRATION', 'INSURANCE'].map((kind) => [kind, `companies/${uid}/${kind}`]))
+const company = { businessName: 'Bo Towing', truckType: 'FLATBED', maxWeightKg: 3500, status: 'PENDING', documents: papers('b') }
 const seed = (path, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), data))
 
 test('people create and read only their own account', async () => {
@@ -153,4 +157,33 @@ test('a booked job is for that truck until it declines', async () => {
   await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
   await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { offeredTo: '', tripId: '' }))
   await assertSucceeds(getDoc(doc(as('c'), 'jobs/j')))
+})
+
+test('an application needs every document, and can be sent again until approved', async () => {
+  await seed('users/b', owner)
+  const { INSURANCE, ...missing } = company.documents
+  await assertFails(setDoc(doc(as('b'), 'companies/b'), { ...company, documents: missing }))
+  await assertFails(setDoc(doc(as('b'), 'companies/b'), { ...company, documents: papers('z') }))
+  await assertSucceeds(setDoc(doc(as('b'), 'companies/b'), company))
+  await seed('companies/b', { ...company, status: 'REJECTED' })
+  await assertSucceeds(setDoc(doc(as('b'), 'companies/b'), company))
+  await seed('companies/b', { ...company, status: 'APPROVED' })
+  await assertFails(setDoc(doc(as('b'), 'companies/b'), company))
+})
+
+test('only the company can hand in its documents, and not after approval', async () => {
+  const file = (uid, path = 'companies/b/INSURANCE') => ref(env.authenticatedContext(uid).storage(), path)
+  const bytes = new Uint8Array([1, 2, 3])
+  const jpeg = { contentType: 'image/jpeg' }
+  await assertSucceeds(uploadBytes(file('b'), bytes, jpeg))
+  await assertSucceeds(getBytes(file('b')))
+  await assertFails(getBytes(file('z')))
+  await assertFails(uploadBytes(file('z'), bytes, jpeg))
+  await assertFails(uploadBytes(file('b', 'companies/b/OTHER'), bytes, jpeg))
+  await assertFails(uploadBytes(file('b'), bytes, { contentType: 'text/html' }))
+  const limit = 5 * 1024 * 1024
+  await assertSucceeds(uploadBytes(file('b'), new Uint8Array(limit), jpeg))
+  await assertFails(uploadBytes(file('b'), new Uint8Array(limit + 1), jpeg))
+  await seed('companies/b', { ...company, status: 'APPROVED' })
+  await assertFails(uploadBytes(file('b'), bytes, jpeg))
 })
