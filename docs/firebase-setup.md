@@ -25,6 +25,23 @@ npx firebase-tools deploy --only firestore:rules --project YOUR_PROJECT_ID
 Until this is done the app can sign in but shows "Your account can't do that yet". **Publish them again
 whenever the file changes**: trips and requests are refused by older rules. No indexes need creating.
 
+### Company documents (Cloud Storage)
+
+Towing companies cannot sign up without this.
+
+1. **Build → Storage → Get started**. It needs the **Blaze** plan: there is a free allowance, but a billing
+   card is required. Pick the same region as Firestore.
+2. Publish `firebase/storage.rules` under **Storage → Rules**, or:
+
+   ```bash
+   npx firebase-tools deploy --only storage --project YOUR_PROJECT_ID
+   ```
+
+   The first time, accept the prompt to let Storage rules read Firestore: that is how approved documents are
+   locked.
+3. Download `google-services.json` and `GoogleService-Info.plist` again if you added them before creating
+   the bucket, so that they name it.
+
 ## 3. Android
 
 1. **Project settings → Your apps → Add app → Android**, package name `com.towalong.app`.
@@ -80,14 +97,22 @@ FCM token, so it sends to `token`. The `platform` field says which.
 
 ## Approving a towing company
 
-A new company is `PENDING`. After checking it, open **Firestore → companies → (its document)** and change
-`status` to `APPROVED` (or `REJECTED`). The app updates on its own. Only you can do this: the rules stop
-the app from changing `status`.
+A company hands in its driver's licence, vehicle registration and insurance with its application, and is
+`PENDING`. To review one:
+
+1. Open **Storage → companies → (the company's id)** and check all three files.
+2. Open **Firestore → companies → (the same id)** and change `status` to `APPROVED` or `REJECTED`.
+
+The app updates on its own. A rejected company can send its application again. Only you can approve: the
+rules stop the app from setting `status` to anything but `PENDING`, and stop an approved company from
+replacing its documents. To make a company hand them in again, set `status` back to `PENDING` and delete its
+`documents` field.
 
 ## What is stored
 
 | Where | Fields |
 |---|---|
+| Cloud Storage `companies/{id}/` | driver's licence, vehicle registration and insurance, readable by that company and you |
 | Authentication | phone number, or the Google account's name and email |
 | `users/{uid}` | `name`, `phone`, `role` (`CUSTOMER` or `TOWING_COMPANY`, chosen once) |
 | `companies/{uid}` | business name, truck, `status`, where it is taking jobs |

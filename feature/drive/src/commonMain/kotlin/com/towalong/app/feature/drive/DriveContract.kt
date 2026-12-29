@@ -1,6 +1,7 @@
 package com.towalong.app.feature.drive
 
 import com.towalong.app.model.AppError
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
 import com.towalong.app.model.Place
@@ -12,7 +13,10 @@ data class Application(
     val businessName: String = "",
     val truckType: TruckType = TruckType.FLATBED,
     val maxWeightKg: Int = 3500,
-)
+    val documents: Map<DocumentKind, DocumentFile> = emptyMap(),
+) {
+    val isComplete: Boolean get() = businessName.isNotBlank() && documents.keys.containsAll(DocumentKind.entries)
+}
 
 data class TripForm(
     val origin: Place? = null,
@@ -24,7 +28,6 @@ data class TripForm(
 
 data class DriveState(
     val loading: Boolean = true,
-    val acceptsDocuments: Boolean = true,
     /** Null until the account has applied. */
     val provider: ProviderDetails? = null,
     val application: Application = Application(),
@@ -39,7 +42,7 @@ data class DriveState(
 sealed interface DriveIntent {
     data class EditApplication(val application: Application) : DriveIntent
     data object Apply : DriveIntent
-    data class Upload(val kind: DocumentKind, val fileName: String, val bytes: ByteArray) : DriveIntent
+    data class Attach(val kind: DocumentKind, val file: DocumentFile) : DriveIntent
     /** A null town goes off duty. */
     data class SetAvailability(val at: Place?, val radiusKm: Int) : DriveIntent
     data class EditTrip(val form: TripForm) : DriveIntent

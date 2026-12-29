@@ -59,6 +59,6 @@ cd firebase && npm ci && npm test    # security rules on the local emulator; nee
 
 ## Not built yet
 
-- Uploading company documents.
+- Renewing documents once a company is approved (for example when insurance expires).
 - "Added minutes" is an estimate, not real driving time.
 - Live truck tracking, and sending push notifications (phones register for them).

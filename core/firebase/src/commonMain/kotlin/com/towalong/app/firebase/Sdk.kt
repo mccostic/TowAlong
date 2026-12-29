@@ -56,6 +56,11 @@ internal sealed interface Write {
     data class Update(override val path: String, override val data: Map<String, Any?>) : Write
 }
 
+/** Cloud Storage. */
+internal interface FileSdk {
+    suspend fun upload(path: String, bytes: ByteArray, contentType: String)
+}
+
 internal interface MessagingSdk {
     /** What to address a push to (an installation ID on Android, a token on iOS), again when it changes. */
     val tokens: Flow<String>
@@ -64,6 +69,7 @@ internal interface MessagingSdk {
 
 internal expect fun authSdk(): AuthSdk
 internal expect fun documentSdk(): DocumentSdk
+internal expect fun fileSdk(): FileSdk
 internal expect fun messagingSdk(): MessagingSdk
 
 /** Crashlytics and Analytics. */

@@ -2,6 +2,10 @@ package com.towalong.app.firebase
 
 import com.towalong.app.data.Telemetry
 import com.towalong.app.model.AppError
+import com.towalong.app.model.DocumentFile
+import com.towalong.app.model.DocumentKind
+import com.towalong.app.model.Truck
+import com.towalong.app.model.TruckType
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
@@ -80,6 +84,16 @@ internal class FakeDocuments : DocumentSdk {
     }
 }
 
+private class FakeFiles : FileSdk {
+    val uploaded = mutableMapOf<String, String>()
+    var failsOn: String? = null
+
+    override suspend fun upload(path: String, bytes: ByteArray, contentType: String) {
+        if (path.endsWith(failsOn ?: "-")) throw FirebaseFailure(AppError.Network)
+        uploaded[path] = contentType
+    }
+}
+
 private class FakeMessaging : MessagingSdk {
     override val tokens = MutableStateFlow("token-1")
     override val platform = "ANDROID"
@@ -91,7 +105,35 @@ class FirebaseRepositoriesTest {
     private val documents = FakeDocuments()
     private val devices = DeviceRegistry(auth, documents, FakeMessaging(), Telemetry.None)
     private val accounts = FirebaseAuthRepository(auth, Telemetry.None, devices)
-    private val profiles = FirebaseProfileRepository(auth, documents, Telemetry.None)
+    private val files = FakeFiles()
+    private val profiles = FirebaseProfileRepository(auth, documents, files, Telemetry.None)
+
+    private val papers = DocumentKind.entries.associateWith { DocumentFile("scan.JPG", byteArrayOf(1)) }
+
+    private suspend fun apply(with: Map<DocumentKind, DocumentFile> = papers) =
+        profiles.applyAsProvider("Bo Towing", Truck(TruckType.FLATBED, 3500), with)
+
+    @Test
+    fun aCompanyIsSentForReviewWithEveryDocumentUploaded() = runTest {
+        accounts.confirmCode("123456")
+        profiles.saveContact("Bo", "5065550124", Role.TOWING_COMPANY)
+        assertEquals(Outcome.Success(Unit), apply())
+        assertEquals("image/jpeg", files.uploaded["companies/uid-1/INSURANCE"])
+        assertEquals(3, files.uploaded.size)
+        assertEquals(ProviderStatus.PENDING, profile().providerStatus)
+        assertEquals(false, profile().provider?.mustApply)
+    }
+
+    @Test
+    fun nothingIsSentForReviewUnlessEveryDocumentGetsThere() = runTest {
+        accounts.confirmCode("123456")
+        assertEquals(Outcome.Failure(AppError.Invalid("Add all your documents first")), apply(papers - DocumentKind.INSURANCE))
+        val wrong = papers + (DocumentKind.INSURANCE to DocumentFile("notes.txt", byteArrayOf(1)))
+        assertEquals(Outcome.Failure(AppError.Invalid("Choose a photo or a PDF")), apply(wrong))
+        files.failsOn = "INSURANCE"
+        assertEquals(Outcome.Failure(AppError.Network), apply())
+        assertNull(documents.stored.value["companies/uid-1"])
+    }
 
     private suspend fun profile() = (profiles.observeProfile().first() as Outcome.Success).value
 

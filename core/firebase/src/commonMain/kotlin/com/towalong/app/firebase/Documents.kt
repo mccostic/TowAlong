@@ -6,6 +6,7 @@ import com.towalong.app.model.Vehicle
 import com.towalong.app.model.Trip
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
 import com.towalong.app.model.Place
 import com.towalong.app.model.Profile
@@ -47,6 +48,7 @@ private fun providerOf(data: Map<String, Any?>): ProviderDetails {
             (data["maxWeightKg"] as? Number)?.toInt() ?: 0,
         ),
         status = ProviderStatus.entries.find { it.name == data["status"] } ?: ProviderStatus.PENDING,
+        documents = DocumentKind.entries.filter { (data["documents"] as? Map<*, *>)?.containsKey(it.name) == true }.toSet(),
         availableAt = if (name != null && lat != null && lng != null) Place(name, LatLng(lat, lng)) else null,
         availableRadiusKm = (data["availableRadiusKm"] as? Number)?.toInt() ?: 50,
     )

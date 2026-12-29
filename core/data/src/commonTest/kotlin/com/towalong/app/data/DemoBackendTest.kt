@@ -29,7 +29,10 @@ class DemoBackendTest {
         assertIs<Outcome.Success<T>>(first()).value
 
     private suspend fun becomeProvider() {
-        backend.applyAsProvider("Me Towing", Truck(TruckType.FLATBED, 3000))
+        backend.applyAsProvider(
+            "Me Towing", Truck(TruckType.FLATBED, 3000),
+            com.towalong.app.model.DocumentKind.entries.associateWith { com.towalong.app.model.DocumentFile("a.pdf", byteArrayOf(1)) },
+        )
         backend.setAvailability(RoadNetwork.town("Moncton"), 50)
     }
 
