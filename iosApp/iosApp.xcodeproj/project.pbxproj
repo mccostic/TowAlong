@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A1F1B0000000000000000001 /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = A1F1B0000000000000000002 /* KotlinMultiplatformLinkedPackage */; };
+		A1F1B0000000000000000007 /* MapboxMaps in Frameworks */ = {isa = PBXBuildFile; productRef = A1F1B0000000000000000006 /* MapboxMaps */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,6 +47,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1F1B0000000000000000001 /* KotlinMultiplatformLinkedPackage in Frameworks */,
+				A1F1B0000000000000000007 /* MapboxMaps in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -92,6 +94,7 @@
 			name = iosApp;
 			packageProductDependencies = (
 				A1F1B0000000000000000002 /* KotlinMultiplatformLinkedPackage */,
+				A1F1B0000000000000000006 /* MapboxMaps */,
 			);
 			productName = iosApp;
 			productReference = DF1E17581672F90C8C171218 /* TowAlong.app */;
@@ -122,6 +125,7 @@
 			mainGroup = B5CD4DECE6C54D691FFE5491;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				A1F1B0000000000000000005 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */,
 				A1F1B0000000000000000003 /* XCLocalSwiftPackageReference "KotlinMultiplatformLinkedPackage" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -204,7 +208,23 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A1F1B0000000000000000005 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/mapbox/mapbox-maps-ios.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.26.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
+		A1F1B0000000000000000006 /* MapboxMaps */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F1B0000000000000000005 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */;
+			productName = MapboxMaps;
+		};
 		A1F1B0000000000000000002 /* KotlinMultiplatformLinkedPackage */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KotlinMultiplatformLinkedPackage;

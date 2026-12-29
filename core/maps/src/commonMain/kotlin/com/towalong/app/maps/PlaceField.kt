@@ -2,6 +2,9 @@ package com.towalong.app.maps
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongButton
@@ -43,5 +46,19 @@ fun PlaceField(label: String, selected: Place?, onSelect: (Place?) -> Unit) {
         )
     }
     TowAlongButton("Use my current location", locate, variant = ButtonVariant.Ghost, loading = state.locating)
+    if (isMapAvailable()) {
+        var choosing by remember { mutableStateOf(false) }
+        TowAlongButton("Choose on map", { choosing = true }, variant = ButtonVariant.Ghost)
+        if (choosing) {
+            MapChooser(
+                start = null,
+                onChoose = {
+                    choosing = false
+                    model.onIntent(PlaceIntent.PickedOnMap(it))
+                },
+                onDismiss = { choosing = false },
+            )
+        }
+    }
     AppErrorAlert(state.error)
 }

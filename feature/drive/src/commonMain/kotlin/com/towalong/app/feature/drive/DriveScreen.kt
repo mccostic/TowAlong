@@ -31,6 +31,7 @@ import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.styles.CardVariant
 import com.towalong.app.maps.PlaceField
+import com.towalong.app.maps.RoutePreview
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
@@ -149,6 +150,7 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
         TowAlongText("Set your destination as you're about to leave, and customers will see you.", muted = true)
         PlaceField("Leaving from", form.origin) { edit(form.copy(origin = it)) }
         PlaceField("Heading to", form.destination) { edit(form.copy(destination = it)) }
+        RoutePreview(form.origin, form.destination)
         TowAlongTextField(
             form.price, { edit(form.copy(price = it.filter(Char::isDigit))) }, "Asking price in CAD (optional)",
             keyboardType = KeyboardType.Number,

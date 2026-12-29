@@ -22,9 +22,14 @@ dependencyResolutionManagement {
                 includeGroupAndSubgroups("androidx")
                 includeGroupAndSubgroups("com.android")
                 includeGroupAndSubgroups("com.google")
+                // Used by the Mapbox SDK and published only here.
+                includeGroupAndSubgroups("org.chromium.net")
             }
         }
         mavenCentral()
+        maven("https://api.mapbox.com/downloads/v2/releases/maven") {
+            mavenContent { includeGroupByRegex("com\\.mapbox.*") }
+        }
     }
 }
 
