@@ -31,7 +31,8 @@ kotlin {
         )
         swiftPackage(
             url = url("https://github.com/google/GoogleSignIn-iOS.git"),
-            version = from("9.0.0"),
+            // 10.1 is the first release that can be resolved alongside Firebase 13.
+            version = from("10.1.0"),
             products = listOf(product("GoogleSignIn")),
             importedClangModules = listOf("GoogleSignIn"),
         )
