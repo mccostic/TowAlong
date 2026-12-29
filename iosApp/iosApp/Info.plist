@@ -4,6 +4,10 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TowAlong uses your location to set where you need a tow, or where your truck is.</string>
+	<key>MBXAccessToken</key>
+	<string>$(MAPBOX_ACCESS_TOKEN)</string>
 	<!-- The values are in Configuration/Config.xcconfig. -->
 	<key>CFBundleURLTypes</key>
 	<array>
