@@ -181,6 +181,9 @@ test('only the company can hand in its documents, and not after approval', async
   await assertFails(uploadBytes(file('z'), bytes, jpeg))
   await assertFails(uploadBytes(file('b', 'companies/b/OTHER'), bytes, jpeg))
   await assertFails(uploadBytes(file('b'), bytes, { contentType: 'text/html' }))
+  const limit = 5 * 1024 * 1024
+  await assertSucceeds(uploadBytes(file('b'), new Uint8Array(limit), jpeg))
+  await assertFails(uploadBytes(file('b'), new Uint8Array(limit + 1), jpeg))
   await seed('companies/b', { ...company, status: 'APPROVED' })
   await assertFails(uploadBytes(file('b'), bytes, jpeg))
 })

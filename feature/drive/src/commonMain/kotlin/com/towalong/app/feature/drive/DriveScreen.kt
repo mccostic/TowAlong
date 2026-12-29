@@ -123,7 +123,7 @@ private fun ApplicationForm(state: DriveState, onIntent: (DriveIntent) -> Unit) 
     TowAlongText("Heaviest vehicle you can carry", role = TextRole.Subtitle)
     TowAlongChoiceGroup(listOf(2000, 3500, 5000, 8000), form.maxWeightKg, { "$it kg" }, { edit(form.copy(maxWeightKg = it)) })
     TowAlongText("Documents", role = TextRole.Subtitle)
-    TowAlongText("All three are needed. A clear photo or a PDF, up to 10 MB each.", muted = true)
+    TowAlongText("All three are needed. A clear photo or a PDF, up to 5 MB each.", muted = true)
     DocumentKind.entries.forEach { kind ->
         DocumentRow(kind, form.documents[kind]) { onIntent(DriveIntent.Attach(kind, it)) }
     }

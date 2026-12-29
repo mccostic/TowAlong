@@ -130,6 +130,8 @@ class FirebaseRepositoriesTest {
         assertEquals(Outcome.Failure(AppError.Invalid("Add all your documents first")), apply(papers - DocumentKind.INSURANCE))
         val wrong = papers + (DocumentKind.INSURANCE to DocumentFile("notes.txt", byteArrayOf(1)))
         assertEquals(Outcome.Failure(AppError.Invalid("Choose a photo or a PDF")), apply(wrong))
+        val large = papers + (DocumentKind.INSURANCE to DocumentFile("scan.pdf", ByteArray(DocumentFile.MAX_BYTES + 1)))
+        assertEquals(Outcome.Failure(AppError.Invalid("That file is over 5 MB")), apply(large))
         files.failsOn = "INSURANCE"
         assertEquals(Outcome.Failure(AppError.Network), apply())
         assertNull(documents.stored.value["companies/uid-1"])

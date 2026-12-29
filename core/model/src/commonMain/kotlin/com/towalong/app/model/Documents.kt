@@ -18,11 +18,11 @@ class DocumentFile(val name: String, val bytes: ByteArray) {
         get() = when {
             contentType == null -> "Choose a photo or a PDF"
             bytes.isEmpty() -> "That file is empty"
-            bytes.size > MAX_BYTES -> "That file is over 10 MB"
+            bytes.size > MAX_BYTES -> "That file is over 5 MB"
             else -> null
         }
 
     companion object {
-        const val MAX_BYTES = 10 * 1024 * 1024
+        const val MAX_BYTES = 5 * 1024 * 1024
     }
 }
