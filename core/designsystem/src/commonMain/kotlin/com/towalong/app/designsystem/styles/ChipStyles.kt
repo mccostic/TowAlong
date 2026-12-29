@@ -13,6 +13,7 @@ import androidx.compose.foundation.style.selected
 internal val ChipStyle = Style {
     shape(RoundedCornerShape(tokens.shapes.full))
     minHeight(tokens.sizes.controlSm)
+    minWidth(tokens.sizes.chipMinWidth)
     contentPaddingHorizontal(tokens.spacing.md)
     borderWidth(tokens.sizes.focusBorder)
     borderColor(tokens.colors.borderStrong)
