@@ -23,6 +23,8 @@ class RequestViewModel(
     init {
         launch {
             trips.observeHeadingOut().collect {
+                // A failed list is shown as empty, with the error, rather than loading for ever.
+                if (it is Outcome.Failure) mutate(RequestMutation.HeadingOutLoaded(emptyList()))
                 mutate(it.fold(RequestMutation::HeadingOutLoaded, RequestMutation::Failed))
             }
         }
@@ -66,7 +68,7 @@ class RequestViewModel(
     private fun search() {
         val request = validRequest() ?: return
         launchLatest("search") {
-            mutate(RequestMutation.Working)
+            mutate(RequestMutation.Searching)
             val form = state.value.form
             val outcome = trips.findMatches(request)
             // The form may have been edited while we waited; stale results would be booked against it.
@@ -117,9 +119,10 @@ class RequestViewModel(
         is RequestMutation.Makes -> state.copy(makes = mutation.choices)
         is RequestMutation.Models -> state.copy(models = mutation.choices)
         RequestMutation.Working -> state.copy(busy = true, error = null)
-        is RequestMutation.Found -> state.copy(busy = false, matches = mutation.matches)
+        RequestMutation.Searching -> state.copy(busy = true, searching = true, error = null)
+        is RequestMutation.Found -> state.copy(busy = false, searching = false, matches = mutation.matches)
         RequestMutation.Sent -> RequestState(headingOut = state.headingOut)
-        is RequestMutation.Failed -> state.copy(busy = false, error = mutation.error)
+        is RequestMutation.Failed -> state.copy(busy = false, searching = false, error = mutation.error)
     }
 
     /** A make belongs to a kind of vehicle and a model to a make, so changing one clears what hangs off it. */

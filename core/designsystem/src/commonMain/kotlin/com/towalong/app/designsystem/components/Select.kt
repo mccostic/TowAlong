@@ -23,7 +23,8 @@ import androidx.compose.ui.semantics.Role
 
 /**
  * Pick one of many. Opens a sheet, with a filter box once the list is long. With [custom], what is typed
- * in that box can itself be chosen, for when the list lacks it or failed to load.
+ * in that box can itself be chosen, for when the list lacks it or failed to load. With [fullScreen] the
+ * list takes the whole screen, for long or slowly loading lists.
  */
 @Composable
 fun <T> TowAlongSelect(
@@ -39,6 +40,8 @@ fun <T> TowAlongSelect(
     message: String? = null,
     custom: ((String) -> T)? = null,
     onOpen: () -> Unit = {},
+    fullScreen: Boolean = false,
+    title: String = "Choose ${label.lowercase()}",
 ) {
     var open by remember { mutableStateOf(false) }
     val interactions = remember { MutableInteractionSource() }
@@ -58,12 +61,22 @@ fun <T> TowAlongSelect(
         }
     }
 
-    if (open) {
+    if (open && fullScreen) {
+        FullScreenPicker(
+            title, options, selected, optionLabel,
+            onSelect = {
+                open = false
+                onSelect(it)
+            },
+            onDismiss = { open = false },
+            loading = loading, message = message, custom = custom,
+        )
+    } else if (open) {
         var filter by remember { mutableStateOf("") }
-        TowAlongBottomSheet(label, onDismiss = { open = false }) {
+        TowAlongBottomSheet(title, onDismiss = { open = false }) {
             val typed = filter.trim()
             if (custom != null || options.size > 8) TowAlongTextField(filter, { filter = it }, "Search")
-            if (loading) TowAlongSpinner(Modifier.align(Alignment.CenterHorizontally), color = TowAlong.colors.primary)
+            if (loading) TowAlongLoading { repeat(4) { TowAlongSkeletonListItem(it) } }
             if (message != null) TowAlongText(message, role = TextRole.BodySmall, muted = true)
             LazyColumn {
                 if (custom != null && typed.isNotEmpty() && options.none { optionLabel(it).equals(typed, ignoreCase = true) }) {

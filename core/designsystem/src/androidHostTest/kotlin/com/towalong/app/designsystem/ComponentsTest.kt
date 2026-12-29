@@ -172,6 +172,27 @@ class ComponentsTest {
     }
 
     @Test
+    fun aFullScreenSelectHidesSearchUntilAskedForAndCanTakeWhatWasTyped() {
+        var make by mutableStateOf<String?>(null)
+        show { TowAlongSelect("Make", listOf("Honda", "Mazda"), make, { it }, { make = it }, custom = { it }, fullScreen = true) }
+        compose.onNodeWithText("Make").performClick()
+        compose.onNodeWithText("Choose make").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Saab")
+        compose.onNodeWithText("Honda").assertDoesNotExist()
+        compose.onNodeWithText("Use \"Saab\"").performClick()
+        assertEquals("Saab", make)
+    }
+
+    @Test
+    fun aListStillLoadingSaysSo() {
+        show { TowAlongSelect("Make", emptyList<String>(), null, { it }, {}, loading = true, fullScreen = true) }
+        compose.onNodeWithText("Make").performClick()
+        compose.onNodeWithContentDescription("Loading").assertIsDisplayed()
+    }
+
+    @Test
     fun aStarCanBePickedByName() {
         var rating = 0
         show { TowAlongRating(0, onRate = { rating = it }) }

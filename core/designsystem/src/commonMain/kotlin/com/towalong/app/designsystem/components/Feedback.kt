@@ -3,11 +3,6 @@ package com.towalong.app.designsystem.components
 import com.towalong.app.designsystem.theme.LocalContentColor
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.tokens.TowAlongColors
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,10 +16,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -77,19 +70,6 @@ fun TowAlongAlert(message: String, modifier: Modifier = Modifier, tone: Tone = T
             }
         }
     }
-}
-
-/** A grey placeholder shaped like content that is still loading. */
-@Composable
-fun TowAlongSkeleton(modifier: Modifier = Modifier, height: Dp = 16.dp) {
-    val alpha by rememberInfiniteTransition().animateFloat(
-        0.45f, 1f, infiniteRepeatable(tween(TowAlong.motion.slow), RepeatMode.Reverse),
-    )
-    Box(
-        modifier.fillMaxWidth().height(height).alpha(alpha)
-            .background(TowAlong.colors.surfaceMuted, RoundedCornerShape(TowAlong.shapes.sm))
-            .progressSemantics(),
-    )
 }
 
 /** [progress] from 0 to 1. */
