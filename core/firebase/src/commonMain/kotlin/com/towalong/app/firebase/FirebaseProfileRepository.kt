@@ -61,6 +61,8 @@ internal class FirebaseProfileRepository(
         documents.values.firstNotNullOfOrNull { it.problem }?.let { return Outcome.Failure(AppError.Invalid(it)) }
         return telemetry.attempt(UPLOADING) {
             val uid = userId()
+            // A company keeps the name it first registered with.
+            val name = this.documents.get(company(uid))?.get("businessName") as? String ?: businessName.trim()
             // The files first: an application must never be up for review without them.
             val paths = documents.entries.associate { (kind, file) ->
                 val path = "${company(uid)}/${kind.name}"
@@ -70,7 +72,7 @@ internal class FirebaseProfileRepository(
             this.documents.set(
                 company(uid),
                 mapOf(
-                    "businessName" to businessName.trim(),
+                    "businessName" to name,
                     "truckType" to truck.type.name,
                     "maxWeightKg" to truck.maxWeightKg,
                     "status" to ProviderStatus.PENDING.name,

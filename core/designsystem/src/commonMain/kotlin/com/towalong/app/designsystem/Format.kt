@@ -1,5 +1,6 @@
 package com.towalong.app.designsystem
 
+import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.TruckType
@@ -16,6 +17,13 @@ fun Instant.label(zone: TimeZone = TimeZoneContext.System.currentTimeZone()): St
 }
 
 val TruckType.label: String get() = if (this == TruckType.FLATBED) "Flatbed" else "Wheel-lift"
+
+val DocumentKind.label: String
+    get() = when (this) {
+        DocumentKind.DRIVER_LICENCE -> "Driver's licence"
+        DocumentKind.VEHICLE_REGISTRATION -> "Vehicle registration"
+        DocumentKind.INSURANCE -> "Insurance"
+    }
 
 val VehicleClass.label: String
     get() = when (this) {

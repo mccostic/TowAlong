@@ -5,19 +5,23 @@ import com.towalong.app.data.ProfileRepository
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
-import kotlinx.coroutines.flow.first
 
 class AccountViewModel(private val auth: AuthRepository, private val profiles: ProfileRepository) :
     MviViewModel<AccountIntent, AccountMutation, AccountState, Nothing>(AccountState()) {
 
     init {
+        // Kept up to date: a company's approval arrives while this screen is open.
         launch {
-            val profile = (profiles.observeProfile().first() as? Outcome.Success)?.value
-            if (profile == null) {
-                mutate(AccountMutation.NothingToLoad)
-                return@launch
+            profiles.observeProfile().collect { outcome ->
+                val profile = (outcome as? Outcome.Success)?.value
+                mutate(
+                    if (profile == null) {
+                        AccountMutation.NothingToLoad
+                    } else {
+                        AccountMutation.Loaded(profile.name, profile.phone, profile.role, profile.provider)
+                    },
+                )
             }
-            mutate(AccountMutation.Loaded(profile.name, profile.phone, profile.role))
         }
     }
 
@@ -51,6 +55,7 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
             name = state.name.ifEmpty { mutation.name },
             phone = state.phone.ifEmpty { mutation.phone },
             role = mutation.role ?: state.role,
+            company = mutation.company,
         )
         is AccountMutation.Name -> state.copy(name = mutation.value, saved = false, error = null)
         is AccountMutation.Phone -> state.copy(phone = mutation.value, saved = false, error = null)

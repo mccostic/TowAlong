@@ -166,6 +166,7 @@ test('an application needs every document, and can be sent again until approved'
   await assertFails(setDoc(doc(as('b'), 'companies/b'), { ...company, documents: papers('z') }))
   await assertSucceeds(setDoc(doc(as('b'), 'companies/b'), company))
   await seed('companies/b', { ...company, status: 'REJECTED' })
+  await assertFails(setDoc(doc(as('b'), 'companies/b'), { ...company, businessName: 'New Name' }))
   await assertSucceeds(setDoc(doc(as('b'), 'companies/b'), company))
   await seed('companies/b', { ...company, status: 'APPROVED' })
   await assertFails(setDoc(doc(as('b'), 'companies/b'), company))

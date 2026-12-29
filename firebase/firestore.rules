@@ -52,7 +52,9 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(uid)).data.role == 'TOWING_COMPANY'
         && application(request.resource.data);
       allow update: if isMe(uid) && (
-        (resource.data.status != 'APPROVED' && application(request.resource.data))
+        (resource.data.status != 'APPROVED' && application(request.resource.data)
+          // The name is chosen once.
+          && request.resource.data.businessName == resource.data.businessName)
         // Only an approved company may change where it is taking jobs.
         || (resource.data.status == 'APPROVED'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
