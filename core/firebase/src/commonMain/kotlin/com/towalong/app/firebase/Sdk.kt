@@ -1,0 +1,45 @@
+package com.towalong.app.firebase
+
+import com.towalong.app.model.AppError
+import kotlinx.coroutines.flow.Flow
+
+/*
+ * The seam between shared code and the native SDKs. Each platform implements these; everything that
+ * decides anything sits above them, in common code, where it is tested.
+ */
+
+/** What a platform throws, having already translated its SDK's error. */
+internal class FirebaseFailure(val error: AppError) : Exception(error.toString())
+
+internal interface AuthSdk {
+    /** The signed-in user's id, or null; emits on every change. */
+    val userId: Flow<String?>
+    val currentUserId: String?
+    suspend fun signUp(email: String, password: String)
+    suspend fun signIn(email: String, password: String)
+    suspend fun sendPasswordReset(email: String)
+    fun signOut()
+}
+
+/** Firestore documents as plain maps. Paths look like `users/{uid}`. */
+internal interface DocumentSdk {
+    /** The document, or null while it does not exist. Silent until that is known for certain. */
+    fun observe(path: String): Flow<Map<String, Any?>?>
+    suspend fun get(path: String): Map<String, Any?>?
+    suspend fun set(path: String, data: Map<String, Any?>)
+    suspend fun update(path: String, data: Map<String, Any?>)
+    suspend fun delete(path: String)
+}
+
+internal interface MessagingSdk {
+    /** This installation's push token, again whenever it changes. */
+    val tokens: Flow<String>
+    val platform: String
+}
+
+internal expect fun authSdk(): AuthSdk
+internal expect fun documentSdk(): DocumentSdk
+internal expect fun messagingSdk(): MessagingSdk
+
+/** Crashlytics and Analytics. */
+internal expect fun telemetrySdk(): com.towalong.app.data.Telemetry

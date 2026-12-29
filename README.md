@@ -26,7 +26,7 @@ feature/                 auth, request, jobs, drive, account
 core/model               Domain types and route matching (pure Kotlin)
 core/mvi                 MviViewModel and effect collection
 core/data                Repository interfaces and the demo backend
-core/firebase            Firebase accounts and profiles
+core/firebase            Native Firebase SDKs: accounts, profiles, push, analytics, crashes
 core/designsystem        Tokens, theme and components (no Material); see docs/design-system.md
 build-logic/             Gradle convention plugins
 firebase/                Firestore security rules and their tests
@@ -62,7 +62,7 @@ cd firebase && npm ci && npm test    # security rules on the local emulator; nee
 - Uploading company documents.
 - Maps, dropped pins and device location: places are picked from a list of towns, and routes follow a
   built-in highway list. "Added minutes" is an estimate, not real driving time.
-- Live truck tracking and push notifications.
+- Live truck tracking, and sending push notifications (phones register for them).
 - Card payments (Stripe Connect). Trips only show the provider's asking price.
 - French. All text is English and lives in the code.
 - A review screen for applications; approval is a field edited in the Firebase console.

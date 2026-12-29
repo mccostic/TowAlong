@@ -8,41 +8,32 @@ import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
 import com.towalong.app.model.Truck
 import com.towalong.app.model.TruckType
-import kotlinx.serialization.Serializable
 
-/** `users/{uid}`. firestore.rules checks these field names; change them together. */
-@Serializable
-internal data class UserDocument(val name: String, val phone: String, val role: Role)
+/*
+ * `users/{uid}` and `companies/{uid}`. firestore.rules checks these field names; change them together.
+ * Anything unrecognised is read as absent or as the least trusted value, never as a crash.
+ */
 
-/** `companies/{uid}`. [status] is changed only by an administrator. */
-@Serializable
-internal data class CompanyDocument(
-    val businessName: String,
-    val truckType: TruckType,
-    val maxWeightKg: Int,
-    val status: ProviderStatus,
-    val availableName: String? = null,
-    val availableLat: Double? = null,
-    val availableLng: Double? = null,
-    val availableRadiusKm: Int = 50,
-) {
-    fun toModel() = ProviderDetails(
-        businessName = businessName,
-        truck = Truck(truckType, maxWeightKg),
-        status = status,
-        availableAt = if (availableName != null && availableLat != null && availableLng != null) {
-            Place(availableName, LatLng(availableLat, availableLng))
-        } else {
-            null
-        },
-        availableRadiusKm = availableRadiusKm,
+internal fun profileOf(userId: String, user: Map<String, Any?>?, company: Map<String, Any?>?) = Profile(
+    userId = userId,
+    name = user?.get("name") as? String ?: "",
+    phone = user?.get("phone") as? String ?: "",
+    role = Role.entries.find { it.name == user?.get("role") },
+    provider = company?.let(::providerOf),
+)
+
+private fun providerOf(data: Map<String, Any?>): ProviderDetails {
+    val name = data["availableName"] as? String
+    val lat = (data["availableLat"] as? Number)?.toDouble()
+    val lng = (data["availableLng"] as? Number)?.toDouble()
+    return ProviderDetails(
+        businessName = data["businessName"] as? String ?: "",
+        truck = Truck(
+            TruckType.entries.find { it.name == data["truckType"] } ?: TruckType.FLATBED,
+            (data["maxWeightKg"] as? Number)?.toInt() ?: 0,
+        ),
+        status = ProviderStatus.entries.find { it.name == data["status"] } ?: ProviderStatus.PENDING,
+        availableAt = if (name != null && lat != null && lng != null) Place(name, LatLng(lat, lng)) else null,
+        availableRadiusKm = (data["availableRadiusKm"] as? Number)?.toInt() ?: 50,
     )
 }
-
-internal fun profileOf(userId: String, user: UserDocument?, company: CompanyDocument?) = Profile(
-    userId = userId,
-    name = user?.name.orEmpty(),
-    phone = user?.phone.orEmpty(),
-    role = user?.role,
-    provider = company?.toModel(),
-)

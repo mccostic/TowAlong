@@ -26,6 +26,17 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Regenerate the Swift package linkage
+        run: XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
+      - name: Show what changed, to be committed if anything did
+        run: |
+          git add -A iosApp .swiftpm-locks 2>/dev/null || git add -A iosApp
+          git diff --cached --stat
+          git diff --cached -- iosApp
+      - name: Build the iOS app for the simulator
+        run: |
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
 
   rules:
     runs-on: ubuntu-latest

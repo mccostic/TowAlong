@@ -34,12 +34,37 @@ Until this is done the app can sign in but shows "Your account can't do that yet
 2. Download `GoogleService-Info.plist` into `iosApp/iosApp/`. Xcode picks it up from the folder.
 3. Open `iosApp` in Xcode and wait for the Swift packages to resolve (the first time takes a few minutes).
 
-`iosApp/KotlinMultiplatformLinkedPackage` links the Firebase Apple SDK. If Xcode says the Swift package
-linkage is missing or out of date, regenerate it on the Mac and build again:
+`iosApp/KotlinMultiplatformLinkedPackage` links the Firebase Apple SDK. It is generated; if Xcode says the
+Swift package linkage is out of date, regenerate it on the Mac and build again:
 
 ```bash
 XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
+
+## 5. Analytics and Crashlytics
+
+Enable **Google Analytics** on the project (offered when you create it) and open **Crashlytics** once in the
+console. Both then work with no more setup.
+
+- Events: `sign_up`, `login`, `account_set_up` (with the role) and `company_applied`. The only identifier
+  sent is the Firebase user id: no names, emails, phone numbers or places.
+- Android uploads its symbol mappings in the build; iOS uploads dSYMs from the "Upload Crashlytics
+  symbols" build phase. A Kotlin crash on iOS may show a less helpful stack than a Swift one.
+- Crashlytics shows a new app only after a first crash arrives from a run without the debugger attached.
+
+## 6. Push notifications
+
+The app asks permission after sign-in and saves the phone's token under `users/{uid}/devices`. **Nothing
+sends notifications yet**: that needs jobs in Firestore and a server function. To try delivery, use
+**Messaging → New campaign → Send test message** with a token copied from Firestore.
+
+- Android needs nothing more. Test on a device or an emulator with Google Play.
+- iOS needs a paid Apple Developer account and a real iPhone:
+  1. In Xcode, **Signing & Capabilities → + Capability → Push Notifications**.
+  2. In the Apple developer site, create an **APNs key** (`.p8`).
+  3. Upload it in **Firebase → Project settings → Cloud Messaging**.
+
+  The capability is not committed because it stops the app being signed with a free Apple account.
 
 ## Approving a towing company
 
@@ -54,3 +79,4 @@ the app from changing `status`.
 | Authentication | email, password (hashed by Firebase) |
 | `users/{uid}` | `name`, `phone`, `role` (`CUSTOMER` or `TOWING_COMPANY`, chosen once) |
 | `companies/{uid}` | business name, truck, `status`, where it is taking jobs |
+| `users/{uid}/devices/{token}` | `ANDROID` or `IOS`; removed on sign-out |
