@@ -30,15 +30,25 @@ reset role;
 update public.providers set status = 'APPROVED';
 set role authenticated;
 
--- Moncton -> Salisbury -> Jemseg -> Oromocto -> Fredericton, leaving in two hours
+-- Moncton -> Salisbury -> Jemseg -> Oromocto -> Fredericton, listed as about to leave
 select pg_temp.act_as('b');
 select public.post_trip('Moncton', 'Fredericton',
   '[[46.0878,-64.7782],[46.0360,-65.0470],[45.8270,-66.1180],[45.8487,-66.4790],[45.9636,-66.6431]]',
-  now() + interval '2 hours', 15, 180);
+  180);
+-- listing again replaces the first one
+select public.post_trip('Moncton', 'Fredericton',
+  '[[46.0878,-64.7782],[46.0360,-65.0470],[45.8270,-66.1180],[45.8487,-66.4790],[45.9636,-66.6431]]',
+  180);
+do $$ begin
+  assert (select count(*) from public.my_trips()) = 1, 'one listing per truck';
+  assert (select count(*) from public.open_trips()) = 0, 'a truck does not see itself';
+end $$;
 
 select pg_temp.act_as('a');
 do $$ begin
   assert pg_temp.matches(46.0360, -65.0470, 45.8487, -66.4790) = 1, 'request along the route matches';
+  assert pg_temp.matches(46.0878, -64.7782, 45.8487, -66.4790) = 1, 'a truck just listed still picks up where it is';
+  assert (select count(*) from public.open_trips()) = 1, 'customers see who is heading out';
   assert pg_temp.matches(45.8487, -66.4790, 46.0360, -65.0470) = 0, 'opposite direction is rejected';
   assert pg_temp.matches(46.0360, -65.0470, 45.2733, -66.0633) = 0, 'Saint John is outside the detour';
   assert pg_temp.matches(46.0360, -65.0470, 45.8487, -66.4790, false) = 1, 'flatbed takes a car that does not roll';

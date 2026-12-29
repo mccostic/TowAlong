@@ -1,7 +1,7 @@
 # TowAlong
 
-A towing marketplace for Android and iOS, starting in New Brunswick. A truck driving home empty posts
-its return trip; drivers along the way book it. Anyone can also send a request to trucks nearby.
+A towing marketplace for Android and iOS, starting in New Brunswick. A truck about to drive home empty sets
+where it is heading and is listed; drivers along the way book it. Anyone can also send a request to trucks nearby.
 
 One app: every account is a customer, and the **Drive** tab unlocks provider mode after approval.
 

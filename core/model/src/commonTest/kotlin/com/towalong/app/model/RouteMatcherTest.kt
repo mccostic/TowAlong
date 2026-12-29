@@ -48,10 +48,14 @@ class RouteMatcherTest {
 
     @Test
     fun rejectsAPickupTheTruckHasPassed() {
-        val leftAnHourAgo = trip(departure = now - 1.hours)
+        val leftAnHourAgo = trip(departure = now - 90.minutes)
         assertNull(RouteMatcher.match(leftAnHourAgo, request(), now))
         assertNotNull(RouteMatcher.match(leftAnHourAgo, request(from = oromocto, to = fredericton), now))
     }
+
+    @Test
+    fun aTruckThatHasJustListedCanStillPickUpWhereItIs() =
+        assertNotNull(RouteMatcher.match(trip(departure = now - 10.minutes), request(from = moncton), now)).let {}
 
     @Test
     fun rejectsATripThatHasArrived() =

@@ -13,6 +13,7 @@ import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCard
 import com.towalong.app.designsystem.components.TowAlongChoiceGroup
+import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
@@ -48,6 +49,17 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
 
     TowAlongScaffold(topBar = { TowAlongTopBar("Request a tow") }) {
         TowAlongScreen {
+            if (state.headingOut.isNotEmpty() && state.matches == null) {
+                TowAlongText("Trucks heading out now", role = TextRole.Subtitle)
+                state.headingOut.forEach { trip ->
+                    TowAlongListItem(
+                        trip.providerName,
+                        supporting = "${trip.origin.name} → ${trip.destination.name} · ${trip.truck.type.label}",
+                        leading = { TowAlongAvatar(trip.providerName) },
+                    )
+                }
+                TowAlongDivider()
+            }
             TownSelect("Pick-up", form.pickup) { edit(form.copy(pickup = it)) }
             TownSelect("Drop-off", form.dropoff) { edit(form.copy(dropoff = it)) }
             TowAlongText("Vehicle", role = TextRole.Subtitle)
@@ -70,7 +82,7 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
             )
             AppErrorAlert(state.error)
             state.matches?.let { matches ->
-                if (matches.isEmpty()) TowAlongAlert("No posted trip fits. Send your request to trucks near the pick-up.")
+                if (matches.isEmpty()) TowAlongAlert("No truck heading that way right now. Send your request to trucks near the pick-up.")
                 matches.forEach { MatchCard(it, state.busy, onIntent) }
                 TowAlongButton(
                     "Send to any truck nearby", { onIntent(RequestIntent.SendToNearby) }, Modifier.fillMaxWidth(),
@@ -91,7 +103,7 @@ private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent)
             leading = { TowAlongAvatar(trip.providerName) },
             trailing = { trip.priceCad?.let { TowAlongBadge("Asking $$it", tone = Tone.Success) } },
         )
-        TowAlongText("${trip.origin.name} → ${trip.destination.name}, leaving ${trip.departure.label()}")
+        TowAlongText("${trip.origin.name} → ${trip.destination.name}, heading out now")
         TowAlongButton("Book this truck", { onIntent(RequestIntent.Book(match)) }, Modifier.fillMaxWidth(), enabled = !busy)
     }
 }
