@@ -31,12 +31,28 @@ class VpicCatalogTest {
             },
         ).let { VpicCatalog(it, Quiet) }
 
+    private val makes =
+        """{"Count":4,"Results":[{"MakeName":"ALFA ROMEO"},{"MakeName":"BMW"},{"MakeName":"ZIMMER"},{"MakeName":"HONDA"}]}"""
+
+    private fun menu(vararg values: String) =
+        values.joinToString(",", """{"menuItem":[""", "]}") { """{"text":"$it","value":"$it"}""" }
+
     @Test
-    fun commonMakesComeFirstAndReadNormally() = runTest {
-        val catalog = catalog {
-            """{"Count":4,"Results":[{"MakeName":"ALFA ROMEO"},{"MakeName":"BMW"},{"MakeName":"KIA"},{"MakeName":"HONDA"}]}"""
+    fun makesOnSaleComeFirstAndTheRestReadNormally() = runTest {
+        val catalog = catalog { path ->
+            when {
+                path.endsWith("menu/year") -> menu("2028", "2027")
+                path.endsWith("menu/make") -> menu("BMW", "Honda", "Lucid")
+                else -> makes
+            }
         }
-        assertEquals(Outcome.Success(listOf("Honda", "Kia", "BMW", "Alfa Romeo")), catalog.makes(VehicleClass.CAR))
+        assertEquals(Outcome.Success(listOf("BMW", "Honda", "Alfa Romeo", "Zimmer")), catalog.makes(VehicleClass.CAR))
+    }
+
+    @Test
+    fun withoutTheSecondServiceTheMakesAreAlphabetical() = runTest {
+        val catalog = catalog { path -> if ("menu" in path) "not json" else makes }
+        assertEquals(Outcome.Success(listOf("Alfa Romeo", "BMW", "Honda", "Zimmer")), catalog.makes(VehicleClass.CAR))
     }
 
     @Test
