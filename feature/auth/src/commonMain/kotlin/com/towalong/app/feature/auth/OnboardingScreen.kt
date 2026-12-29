@@ -1,6 +1,5 @@
 package com.towalong.app.feature.auth
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -84,8 +83,7 @@ fun OnboardingScreen(onJoin: () -> Unit, onSignIn: () -> Unit) {
 
     LightSystemBarIcons()
     TowAlongTheme(darkTheme = true) {
-        Box(Modifier.fillMaxSize().background(MapColors.land)) {
-            Crossfade(page) { MapBackdrop(slides[it].scene, Modifier.fillMaxSize()) }
+        Box(Modifier.fillMaxSize().background(TowAlong.colors.background)) {
             Box(
                 Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTapGestures(
