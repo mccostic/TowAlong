@@ -58,9 +58,9 @@ class AppFlowTest {
         compose.mainClock.autoAdvance = false
         compose.setContent { App() }
         compose.mainClock.advanceTimeBy(500)
-        compose.onNodeWithText("A tow, when you need one").assertExists()
+        compose.onNodeWithText("A tow truck, without the phone calls").assertExists()
         compose.mainClock.advanceTimeBy(5_500)
-        compose.onNodeWithText("Book a truck already heading your way").assertExists()
+        compose.onNodeWithText("Book a truck already going your way").assertExists()
         compose.onNodeWithText("Join TowAlong").performClick()
         compose.mainClock.autoAdvance = true
 

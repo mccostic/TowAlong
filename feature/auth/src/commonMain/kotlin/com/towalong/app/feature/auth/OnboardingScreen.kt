@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,13 +27,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.components.LightSystemBarIcons
 import com.towalong.app.designsystem.components.TextRole
@@ -40,25 +38,20 @@ import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongIcon
 import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.theme.TowAlongTheme
 
 private const val SLIDE_MILLIS = 5_000f
 
-internal class Slide(
-    val headline: String,
-    val scene: Scene,
-    val icon: ImageVector,
-    val cardTitle: String,
-    val cardValue: String,
-)
+internal class Slide(val headline: String, val supporting: String, val scene: Scene)
 
 private val slides = listOf(
-    Slide("A tow, when you need one", Scene.Loaded, TowAlongIcons.Truck, "Your car", "Safely on board"),
-    Slide("Book a truck already heading your way", Scene.Route, TowAlongIcons.Navigation, "Heading to", "Fredericton"),
-    Slide("Stuck? Ask for a truck close by", Scene.Nearby, TowAlongIcons.Pin, "Trucks around you", "Request one"),
-    Slide("Drive a tow truck? Don't go home empty", Scene.Empty, TowAlongIcons.Check, "Your trip back", "Listed for customers"),
+    Slide("A tow truck, without the phone calls", "Send one request and see who takes it.", Scene.Accepted),
+    Slide("Book a truck already going your way", "Trucks heading home list where they're driving.", Scene.Heading),
+    Slide("Stuck? Reach trucks around you", "Companies working your area see your request.", Scene.Nearby),
+    Slide("Drive a tow truck? Don't go home empty", "Set your destination and pick up work on the way.", Scene.Company),
 )
 
 /**
@@ -91,8 +84,8 @@ fun OnboardingScreen(onJoin: () -> Unit, onSignIn: () -> Unit) {
 
     LightSystemBarIcons()
     TowAlongTheme(darkTheme = true) {
-        Box(Modifier.fillMaxSize().background(TowAlong.colors.background)) {
-            Crossfade(page) { SlideArtwork(slides[it].scene, Modifier.fillMaxSize()) }
+        Box(Modifier.fillMaxSize().background(MapColors.land)) {
+            Crossfade(page) { MapBackdrop(slides[it].scene, Modifier.fillMaxSize()) }
             Box(
                 Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTapGestures(
@@ -107,25 +100,39 @@ fun OnboardingScreen(onJoin: () -> Unit, onSignIn: () -> Unit) {
                 },
             )
             Column(
-                Modifier.fillMaxSize().safeDrawingPadding().padding(TowAlong.spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.fillMaxSize().safeDrawingPadding()
+                    .padding(horizontal = TowAlong.spacing.xl, vertical = TowAlong.spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.md),
             ) {
                 Progress(page, progress)
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TowAlongIcon(TowAlongIcons.Truck, null, tint = TowAlong.colors.primary)
-                    TowAlongText("TowAlong", role = TextRole.Title)
-                }
-                TowAlongText(slides[page].headline, role = TextRole.Headline, align = TextAlign.Center)
-                Box(Modifier.weight(1f).fillMaxWidth(), BiasAlignment(-1f, -0.45f)) { FloatingCard(slides[page]) }
-                TowAlongButton("Join TowAlong", onJoin, Modifier.fillMaxWidth())
-                TowAlongButton("I already have an account", onSignIn, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost)
+                Brand()
+                val slide = slides[page]
+                TowAlongText(slide.headline, role = TextRole.Display)
+                TowAlongText(slide.supporting, muted = true)
+                // Keyed, so each slide's cards make their entrance again.
+                key(page) { SlideHero(slide.scene, Modifier.weight(1f).fillMaxWidth()) }
+                TowAlongButton("Join TowAlong", onJoin, Modifier.fillMaxWidth(), size = ButtonSize.Large)
+                TowAlongButton(
+                    "I already have an account", onSignIn, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun Brand() {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(RoundedCornerShape(TowAlong.shapes.md)).background(TowAlong.colors.primary),
+            Alignment.Center,
+        ) {
+            TowAlongIcon(TowAlongIcons.Truck, null, size = 20.dp, tint = TowAlong.colors.onPrimary)
+        }
+        TowAlongText("TowAlong", role = TextRole.Subtitle)
     }
 }
 
@@ -142,25 +149,6 @@ private fun Progress(page: Int, progress: Float) {
             Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f))) {
                 Box(Modifier.fillMaxWidth(filled).height(3.dp).background(Color.White))
             }
-        }
-    }
-}
-
-@Composable
-private fun FloatingCard(slide: Slide) {
-    Row(
-        Modifier.clip(RoundedCornerShape(TowAlong.shapes.lg))
-            .background(Color.White.copy(alpha = 0.85f))
-            .padding(TowAlong.spacing.md),
-        horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White), Alignment.Center) {
-            TowAlongIcon(slide.icon, null, tint = Color(0xFF9A4600))
-        }
-        Column {
-            TowAlongText(slide.cardTitle, role = TextRole.BodySmall, color = Color(0xFF3F3F46))
-            TowAlongText(slide.cardValue, role = TextRole.Subtitle, color = Color(0xFF18181B))
         }
     }
 }
