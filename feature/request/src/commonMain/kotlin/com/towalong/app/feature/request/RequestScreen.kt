@@ -1,22 +1,30 @@
 package com.towalong.app.feature.request
 
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.towalong.app.designsystem.Choices
-import com.towalong.app.designsystem.ErrorText
-import com.towalong.app.designsystem.Field
-import com.towalong.app.designsystem.Heading
-import com.towalong.app.designsystem.Hint
-import com.towalong.app.designsystem.PrimaryButton
-import com.towalong.app.designsystem.Screen
-import com.towalong.app.designsystem.SecondaryButton
-import com.towalong.app.designsystem.SectionCard
-import com.towalong.app.designsystem.Title
-import com.towalong.app.designsystem.Toggle
-import com.towalong.app.designsystem.TownPicker
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongAlert
+import com.towalong.app.designsystem.components.TowAlongAvatar
+import com.towalong.app.designsystem.components.TowAlongBadge
+import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongCard
+import com.towalong.app.designsystem.components.TowAlongChoiceGroup
+import com.towalong.app.designsystem.components.TowAlongListItem
+import com.towalong.app.designsystem.components.TowAlongScaffold
+import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSwitch
+import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.components.TowAlongTextField
+import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
+import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.patterns.TownSelect
+import com.towalong.app.designsystem.styles.ButtonSize
+import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.mvi.CollectEffects
@@ -38,30 +46,37 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
     val form = state.form
     fun edit(changed: RequestForm) = onIntent(RequestIntent.Edit(changed))
 
-    Screen {
-        Title("Request a tow")
-        TownPicker("Pick-up", form.pickup) { edit(form.copy(pickup = it)) }
-        TownPicker("Drop-off", form.dropoff) { edit(form.copy(dropoff = it)) }
-        Heading("Vehicle")
-        Choices(VehicleClass.entries, form.vehicleClass, { it.label }) { edit(form.copy(vehicleClass = it)) }
-        Field(form.description, { edit(form.copy(description = it)) }, "Make, model and what's wrong")
-        Toggle("It rolls and goes into neutral", form.rolls) { edit(form.copy(rolls = it)) }
-        Heading("When")
-        Choices(listOf(null, 0, 1, 2, 3), form.time.daysAhead, ::dayLabel) {
-            edit(form.copy(time = form.time.copy(daysAhead = it)))
-        }
-        if (form.time.daysAhead != null) {
-            Choices(listOf(8, 11, 14, 17, 20), form.time.hour, { "$it:00" }) {
-                edit(form.copy(time = form.time.copy(hour = it)))
+    TowAlongScaffold(topBar = { TowAlongTopBar("Request a tow") }) {
+        TowAlongScreen {
+            TownSelect("Pick-up", form.pickup) { edit(form.copy(pickup = it)) }
+            TownSelect("Drop-off", form.dropoff) { edit(form.copy(dropoff = it)) }
+            TowAlongText("Vehicle", role = TextRole.Subtitle)
+            TowAlongChoiceGroup(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })
+            TowAlongTextField(form.description, { edit(form.copy(description = it)) }, "Make, model and what's wrong")
+            TowAlongSwitch("It rolls and goes into neutral", form.rolls, { edit(form.copy(rolls = it)) })
+            TowAlongText("When", role = TextRole.Subtitle)
+            TowAlongChoiceGroup(listOf(null, 0, 1, 2, 3), form.time.daysAhead, ::dayLabel, {
+                edit(form.copy(time = form.time.copy(daysAhead = it)))
+            })
+            if (form.time.daysAhead != null) {
+                TowAlongChoiceGroup(listOf(8, 11, 14, 17, 20), form.time.hour, { "$it:00" }, {
+                    edit(form.copy(time = form.time.copy(hour = it)))
+                })
             }
-        }
-        Field(form.note, { edit(form.copy(note = it)) }, "Note for the driver (optional)")
-        PrimaryButton("Find trucks heading that way", { onIntent(RequestIntent.Search) }, busy = state.busy, enabled = form.isComplete)
-        ErrorText(state.error)
-        state.matches?.let { matches ->
-            if (matches.isEmpty()) Hint("No posted trip fits. Send your request to trucks near the pick-up.")
-            matches.forEach { MatchCard(it, state.busy, onIntent) }
-            SecondaryButton("Send to any truck nearby", { onIntent(RequestIntent.SendToNearby) }, enabled = !state.busy)
+            TowAlongTextField(form.note, { edit(form.copy(note = it)) }, "Note for the driver (optional)", singleLine = false, minLines = 2)
+            TowAlongButton(
+                "Find trucks heading that way", { onIntent(RequestIntent.Search) }, Modifier.fillMaxWidth(),
+                size = ButtonSize.Large, loading = state.busy, enabled = form.isComplete,
+            )
+            AppErrorAlert(state.error)
+            state.matches?.let { matches ->
+                if (matches.isEmpty()) TowAlongAlert("No posted trip fits. Send your request to trucks near the pick-up.")
+                matches.forEach { MatchCard(it, state.busy, onIntent) }
+                TowAlongButton(
+                    "Send to any truck nearby", { onIntent(RequestIntent.SendToNearby) }, Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Outline, enabled = !state.busy,
+                )
+            }
         }
     }
 }
@@ -69,14 +84,15 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
 @Composable
 private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent) -> Unit) {
     val trip = match.trip
-    SectionCard {
-        Heading(trip.providerName)
-        Text("${trip.origin.name} → ${trip.destination.name}, leaving ${trip.departure.label()}")
-        Hint(
-            "${trip.truck.type.label} · about ${match.addedMinutes} min added" +
-                (trip.priceCad?.let { " · asking $$it" } ?: ""),
+    TowAlongCard {
+        TowAlongListItem(
+            trip.providerName,
+            supporting = "${trip.truck.type.label} · about ${match.addedMinutes} min added",
+            leading = { TowAlongAvatar(trip.providerName) },
+            trailing = { trip.priceCad?.let { TowAlongBadge("Asking $$it", tone = Tone.Success) } },
         )
-        PrimaryButton("Book this truck", { onIntent(RequestIntent.Book(match)) }, enabled = !busy)
+        TowAlongText("${trip.origin.name} → ${trip.destination.name}, leaving ${trip.departure.label()}")
+        TowAlongButton("Book this truck", { onIntent(RequestIntent.Book(match)) }, Modifier.fillMaxWidth(), enabled = !busy)
     }
 }
 

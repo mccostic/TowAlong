@@ -10,3 +10,17 @@ kotlin {
         }
     }
 }
+
+kotlin {
+    // The Styles API is experimental. Only this module touches it: no public component exposes it, so a
+    // Compose upgrade that changes it is fixed here and nowhere else.
+    sourceSets.configureEach { languageSettings.optIn("androidx.compose.foundation.style.ExperimentalFoundationStyleApi") }
+}
+
+kotlin {
+    sourceSets.getByName("androidHostTest").dependencies {
+        implementation(libs.compose.uiTest)
+        implementation(libs.junit)
+        implementation(libs.robolectric)
+    }
+}
