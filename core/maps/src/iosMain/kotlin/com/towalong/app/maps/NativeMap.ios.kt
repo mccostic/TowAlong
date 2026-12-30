@@ -18,7 +18,8 @@ import platform.UIKit.UIView
 
 interface MapViewHandle {
     val view: UIView
-    fun show(center: LatLng, zoom: Double, markers: List<LatLng>, line: List<LatLng>)
+    fun moveCamera(center: LatLng, zoom: Double)
+    fun draw(pickup: LatLng?, dropoff: LatLng?, line: List<LatLng>)
 }
 
 interface MapViewProvider {
@@ -33,19 +34,24 @@ object NativeMaps {
 internal actual fun isMapAvailable(): Boolean = NativeMaps.provider != null && rememberMapboxToken() != null
 
 @Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier) {
+internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing) {
     val provider = NativeMaps.provider ?: return
     val report = rememberUpdatedState(onCenter)
     val map = remember { provider.makeMap { latitude, longitude -> report.value(LatLng(latitude, longitude)) } }
     // Only a new scene moves the camera; redrawing must not undo what the person has panned to.
     val shown = remember { arrayOfNulls<MapScene>(1) }
+    val drawn = remember { arrayOfNulls<RouteDrawing>(1) }
     UIKitView(
         factory = { map.view },
         modifier = modifier,
         update = {
             if (shown[0] != scene) {
                 shown[0] = scene
-                map.show(scene.center, scene.zoom, scene.markers, scene.line)
+                map.moveCamera(scene.center, scene.zoom)
+            }
+            if (drawn[0] != route) {
+                drawn[0] = route
+                map.draw(route.pickup, route.dropoff, route.line)
             }
         },
     )

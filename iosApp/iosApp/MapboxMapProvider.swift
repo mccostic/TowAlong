@@ -15,40 +15,79 @@ final class MapboxMapProvider: MapViewProvider {
 private final class MapboxMapHandle: MapViewHandle {
     private let map = MapView(frame: .zero)
     private let lines: PolylineAnnotationManager
-    private let markers: CircleAnnotationManager
+    private let pins: PointAnnotationManager
     private var cameraObserver: AnyCancelable?
+    private var drawnEnds: [CLLocationCoordinate2D?] = [nil, nil]
 
     var view: UIView { map }
 
     init(onCenter: @escaping (CLLocationCoordinate2D) -> Void) {
-        // Lines first, so markers are drawn above them.
+        // Lines first, so pins are drawn above them.
         lines = map.annotations.makePolylineAnnotationManager()
-        markers = map.annotations.makeCircleAnnotationManager()
+        lines.lineCap = .round
+        pins = map.annotations.makePointAnnotationManager()
+        pins.iconAllowOverlap = true
         cameraObserver = map.mapboxMap.onCameraChanged.observe { [weak map] _ in
             if let center = map?.mapboxMap.cameraState.center { onCenter(center) }
         }
     }
 
-    func show(center: LatLng, zoom: Double, markers points: [LatLng], line: [LatLng]) {
+    func moveCamera(center: LatLng, zoom: Double) {
         map.mapboxMap.setCamera(to: CameraOptions(center: center.coordinate, zoom: zoom))
-        let accent = StyleColor(.systemBlue)
+    }
+
+    func draw(pickup: LatLng?, dropoff: LatLng?, line: [LatLng]) {
         if line.count > 1 {
-            var road = PolylineAnnotation(lineCoordinates: line.map(\.coordinate))
-            road.lineColor = accent
-            road.lineWidth = 4
+            var road = PolylineAnnotation(id: "road", lineCoordinates: line.map(\.coordinate))
+            road.lineColor = StyleColor(.brand)
+            road.lineWidth = 5
+            road.lineBorderColor = StyleColor(.white)
+            road.lineBorderWidth = 2
+            road.lineJoin = .round
             lines.annotations = [road]
         } else {
             lines.annotations = []
         }
-        markers.annotations = points.map { point in
-            var marker = CircleAnnotation(centerCoordinate: point.coordinate)
-            marker.circleColor = accent
-            marker.circleRadius = 8
-            marker.circleStrokeColor = StyleColor(.white)
-            marker.circleStrokeWidth = 2
-            return marker
+        // The line changes on every frame while it is traced; the pins only when an end does.
+        let ends = [pickup?.coordinate, dropoff?.coordinate]
+        if zip(ends, drawnEnds).allSatisfy({ $0?.latitude == $1?.latitude && $0?.longitude == $1?.longitude }) { return }
+        drawnEnds = ends
+        pins.annotations = [
+            pickup.map { pin(at: $0, letter: "A", fill: .brand) },
+            dropoff.map { pin(at: $0, letter: "B", fill: .black) },
+        ].compactMap { $0 }
+    }
+
+    private func pin(at point: LatLng, letter: String, fill: UIColor) -> PointAnnotation {
+        var annotation = PointAnnotation(id: letter, coordinate: point.coordinate)
+        annotation.image = .init(image: pinImage(letter: letter, fill: fill), name: "pin-\(letter)")
+        annotation.iconAnchor = .bottom
+        return annotation
+    }
+
+    /// A lettered circle on a short stem, as on Android.
+    private func pinImage(letter: String, fill: UIColor) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 32, height: 42)).image { _ in
+            fill.setFill()
+            UIBezierPath(rect: CGRect(x: 14.5, y: 30, width: 3, height: 12)).fill()
+            let circle = UIBezierPath(ovalIn: CGRect(x: 1, y: 1, width: 30, height: 30))
+            circle.fill()
+            UIColor.white.setStroke()
+            circle.lineWidth = 2
+            circle.stroke()
+            let text = NSAttributedString(
+                string: letter,
+                attributes: [.font: UIFont.boldSystemFont(ofSize: 15), .foregroundColor: UIColor.white]
+            )
+            let size = text.size()
+            text.draw(at: CGPoint(x: 16 - size.width / 2, y: 16 - size.height / 2))
         }
     }
+}
+
+private extension UIColor {
+    /// The design system's primary colour.
+    static let brand = UIColor(red: 0x9A / 255, green: 0x46 / 255, blue: 0, alpha: 1)
 }
 
 private extension LatLng {

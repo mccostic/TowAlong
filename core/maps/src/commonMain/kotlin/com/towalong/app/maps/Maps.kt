@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongFullScreen
 import com.towalong.app.designsystem.components.TowAlongIcon
@@ -42,16 +46,36 @@ import org.koin.compose.koinInject
 fun RoutePreview(from: Place?, to: Place?) {
     if (!isMapAvailable() || (from == null && to == null)) return
     val router: Router = koinInject()
-    val road by produceState(emptyList<LatLng>(), from, to) {
-        value = emptyList()
-        if (from != null && to != null) {
-            val found = router.route(from, to)
-            if (found is Outcome.Success) value = found.value
+    // Keyed by both ends, so the old road is never drawn to a new place.
+    val road by key(from, to) {
+        produceState(emptyList<LatLng>()) {
+            if (from != null && to != null) {
+                val found = router.path(from, to)
+                if (found is Outcome.Success) value = found.value.thinned(DRAWN_POINTS)
+            }
         }
     }
-    val markers = listOfNotNull(from?.location, to?.location)
-    NativeMap(sceneFor(markers, road), {}, Modifier.fillMaxWidth().height(220.dp))
+    // Traced from the pick-up to the drop-off once it is known.
+    val traced = remember(road) { Animatable(0f) }
+    LaunchedEffect(road) {
+        if (road.isNotEmpty()) traced.animateTo(1f, tween(TRACE_MS, easing = FastOutSlowInEasing))
+    }
+    // Framed for the whole road from the start, so the camera holds still while it is traced.
+    val scene = remember(from, to, road) {
+        val framed = sceneFor(listOfNotNull(from?.location, to?.location), road)
+        // Zoomed out a little so the pins, which stand above their places, are not cut off.
+        if (from != null && to != null) framed.copy(zoom = framed.zoom - 0.3) else framed
+    }
+    NativeMap(
+        scene, {}, Modifier.fillMaxWidth().height(240.dp),
+        RouteDrawing(from?.location, to?.location, road.upTo(traced.value)),
+    )
 }
+
+private const val TRACE_MS = 1400
+
+/** Plenty for a preview this size, and few enough to redraw on every frame. */
+private const val DRAWN_POINTS = 500
 
 /** Full screen: move the map under the pin, check the address, then confirm. */
 @Composable
