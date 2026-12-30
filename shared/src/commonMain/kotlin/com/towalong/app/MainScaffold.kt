@@ -1,5 +1,10 @@
 package com.towalong.app
 
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.StringResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -30,17 +35,13 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object GalleryRoute
 @Serializable internal data class JobRoute(val jobId: String)
 
-private class Tab(val route: Any, val item: BottomBarItem)
+private class Tab(val route: Any, val label: StringResource, val icon: ImageVector)
 
-private val jobs = Tab(JobsRoute, BottomBarItem("Jobs", TowAlongIcons.List))
-private val account = Tab(AccountRoute, BottomBarItem("Account", TowAlongIcons.Person))
-private val customerTabs = listOf(Tab(RequestRoute, BottomBarItem("Request", TowAlongIcons.Pin)), jobs, account)
-private val companyTabs = listOf(
-    Tab(DriveRoute, BottomBarItem("Drive", TowAlongIcons.Truck)),
-    jobs,
-    Tab(SettingsRoute, BottomBarItem("Settings", TowAlongIcons.Settings)),
-    account,
-)
+private val jobs = Tab(JobsRoute, Res.string.tab_jobs, TowAlongIcons.List)
+private val settings = Tab(SettingsRoute, Res.string.tab_settings, TowAlongIcons.Settings)
+private val account = Tab(AccountRoute, Res.string.tab_account, TowAlongIcons.Person)
+private val customerTabs = listOf(Tab(RequestRoute, Res.string.tab_request, TowAlongIcons.Pin), jobs, settings, account)
+private val companyTabs = listOf(Tab(DriveRoute, Res.string.tab_drive, TowAlongIcons.Truck), jobs, settings, account)
 
 @Composable
 internal fun MainScaffold(isCompany: Boolean) {
@@ -52,7 +53,7 @@ internal fun MainScaffold(isCompany: Boolean) {
     TowAlongScaffold(
         bottomBar = {
             TowAlongBottomBar(
-                items = tabs.map { it.item },
+                items = tabs.map { BottomBarItem(stringResource(it.label), it.icon) },
                 selectedIndex = tabs.indexOfFirst { current?.destination?.hasRoute(it.route::class) == true },
                 onSelect = { index ->
                     navigation.navigate(tabs[index].route) {
@@ -68,7 +69,7 @@ internal fun MainScaffold(isCompany: Boolean) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob) }
             composable<DriveRoute> { DriveScreen() }
-            composable<SettingsRoute> { SettingsScreen() }
+            composable<SettingsRoute> { SettingsScreen(isCompany) }
             composable<AccountRoute> {
                 // The component gallery is a development aid, so only demo builds link to it.
                 AccountScreen(

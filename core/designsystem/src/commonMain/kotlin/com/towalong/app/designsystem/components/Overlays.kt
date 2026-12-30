@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,7 +55,7 @@ fun TowAlongDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    dismissLabel: String = "Cancel",
+    dismissLabel: String = stringResource(Res.string.cancel),
     destructive: Boolean = false,
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -78,11 +81,12 @@ fun TowAlongDialog(
 /** A panel from the bottom edge. Tapping outside, or back, dismisses it. */
 @Composable
 fun TowAlongBottomSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val closeLabel = stringResource(Res.string.close)
     Dialog(onDismissRequest = onDismiss, properties = edgeToEdgeDialog()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Box(
                 Modifier.fillMaxSize().clickable(
-                    remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close", onClick = onDismiss,
+                    remember { MutableInteractionSource() }, indication = null, onClickLabel = closeLabel, onClick = onDismiss,
                 ),
             )
             val top = TowAlong.shapes.lg

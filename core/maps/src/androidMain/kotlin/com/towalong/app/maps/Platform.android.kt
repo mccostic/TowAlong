@@ -1,5 +1,6 @@
 package com.towalong.app.maps
 
+import com.towalong.app.model.Problem
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -39,13 +40,13 @@ private fun Context.mayLocate() = permissions.any { checkSelfPermission(it) == P
 internal actual fun deviceLocation(): DeviceLocation = object : DeviceLocation {
     @SuppressLint("MissingPermission")
     override suspend fun current(): Outcome<LatLng> {
-        if (!appContext.mayLocate()) return Outcome.Failure(AppError.Invalid("Allow location access to use this"))
+        if (!appContext.mayLocate()) return Outcome.Failure(AppError.Invalid(Problem.LOCATION_DENIED))
         return try {
             val fix = LocationServices.getFusedLocationProviderClient(appContext)
                 .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
                 .await()
             if (fix == null) {
-                Outcome.Failure(AppError.Invalid("Couldn't find you. Check that location is switched on."))
+                Outcome.Failure(AppError.Invalid(Problem.LOCATION_UNAVAILABLE))
             } else {
                 Outcome.Success(LatLng(fix.latitude, fix.longitude))
             }

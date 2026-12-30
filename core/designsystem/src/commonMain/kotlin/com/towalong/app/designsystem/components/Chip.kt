@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -59,7 +62,7 @@ fun TowAlongChip(label: String, selected: Boolean, onClick: () -> Unit, modifier
 
 /** Pick one of a few options, wrapping onto as many lines as needed. */
 @Composable
-fun <T> TowAlongChoiceGroup(options: List<T>, selected: T?, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> TowAlongChoiceGroup(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     FlowRow(
         modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
@@ -77,7 +80,7 @@ fun <T> TowAlongChoiceGroup(options: List<T>, selected: T?, label: (T) -> String
 fun <T> TowAlongScrollingChoices(
     options: List<T>,
     selected: T?,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -116,12 +119,12 @@ fun <T> TowAlongScrollingChoices(
             }
         }
         if (scroll.canScrollBackward) {
-            MoreThisWay(TowAlongIcons.ChevronLeft, "Show earlier options", start = true, Modifier.align(Alignment.CenterStart)) {
+            MoreThisWay(TowAlongIcons.ChevronLeft, stringResource(Res.string.earlier_options), start = true, Modifier.align(Alignment.CenterStart)) {
                 move(-1)
             }
         }
         if (scroll.canScrollForward) {
-            MoreThisWay(TowAlongIcons.ChevronRight, "Show more options", start = false, Modifier.align(Alignment.CenterEnd)) {
+            MoreThisWay(TowAlongIcons.ChevronRight, stringResource(Res.string.more_options), start = false, Modifier.align(Alignment.CenterEnd)) {
                 move(1)
             }
         }

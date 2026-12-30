@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,11 +69,11 @@ internal fun <T> FullScreenPicker(
                     horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TowAlongIconButton(TowAlongIcons.Back, "Back", onDismiss)
+                    TowAlongIconButton(TowAlongIcons.Back, stringResource(Res.string.back), onDismiss)
                     TowAlongText(title, Modifier.weight(1f), role = TextRole.Title, maxLines = 1)
                     TowAlongIconButton(
                         if (searching) TowAlongIcons.Close else TowAlongIcons.Search,
-                        if (searching) "Close search" else "Search",
+                        if (searching) stringResource(Res.string.close_search) else stringResource(Res.string.search),
                         {
                             searching = !searching
                             filter = ""
@@ -84,9 +87,9 @@ internal fun <T> FullScreenPicker(
                         // Someone who asked to search wants to type; someone shown a failure should read it first.
                         LaunchedEffect(Unit) { if (message == null) focus.requestFocus() }
                         TowAlongTextField(
-                            filter, { filter = it }, "Search",
+                            filter, { filter = it }, stringResource(Res.string.search),
                             Modifier.padding(top = TowAlong.spacing.md).focusRequester(focus),
-                            placeholder = "Type to search", leadingIcon = TowAlongIcons.Search, showLabel = false,
+                            placeholder = stringResource(Res.string.type_to_search), leadingIcon = TowAlongIcons.Search, showLabel = false,
                         )
                     }
                     if (message != null) {
@@ -100,13 +103,13 @@ internal fun <T> FullScreenPicker(
                             }
                         }
                     } else if (shown.isEmpty() && !offerTyped && message == null) {
-                        TowAlongEmptyState(TowAlongIcons.Search, "Nothing found", "Try another spelling.")
+                        TowAlongEmptyState(TowAlongIcons.Search, stringResource(Res.string.nothing_found), stringResource(Res.string.try_spelling))
                     } else {
                         LazyColumn(Modifier.fillMaxWidth()) {
                             if (offerTyped) {
                                 item {
                                     TowAlongListItem(
-                                        "Use \"$typed\"",
+                                        stringResource(Res.string.use_typed, typed),
                                         Modifier.padding(vertical = TowAlong.spacing.xs),
                                         onClick = { onSelect(custom(typed)) },
                                     )
@@ -118,7 +121,7 @@ internal fun <T> FullScreenPicker(
                                     optionLabel(option),
                                     Modifier.padding(vertical = TowAlong.spacing.xs),
                                     onClick = { onSelect(option) },
-                                    trailing = { if (option == selected) TowAlongIcon(TowAlongIcons.Check, "Selected") },
+                                    trailing = { if (option == selected) TowAlongIcon(TowAlongIcons.Check, stringResource(Res.string.selected)) },
                                 )
                                 if (index < shown.lastIndex) TowAlongDivider()
                             }

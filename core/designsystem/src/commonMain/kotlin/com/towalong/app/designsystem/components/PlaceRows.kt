@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +26,7 @@ import com.towalong.app.designsystem.theme.TowAlong
 @Composable
 fun TowAlongSheetHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(horizontal = TowAlong.spacing.sm), contentAlignment = Alignment.Center) {
-        TowAlongIconButton(TowAlongIcons.Close, "Close", onClose, Modifier.align(Alignment.CenterStart))
+        TowAlongIconButton(TowAlongIcons.Close, stringResource(Res.string.close), onClose, Modifier.align(Alignment.CenterStart))
         TowAlongText(title, role = TextRole.Title, maxLines = 1)
     }
 }

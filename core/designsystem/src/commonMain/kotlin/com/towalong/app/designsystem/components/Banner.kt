@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -49,6 +52,7 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun TowAlongBanner(message: String?, onDismiss: () -> Unit, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral) {
+    val dismissLabel = stringResource(Res.string.dismiss)
     // Saved, so that coming back to a screen does not say the same thing again.
     var dismissed by rememberSaveable(message) { mutableStateOf(false) }
     val visible = remember { MutableTransitionState(false) }
@@ -85,7 +89,7 @@ fun TowAlongBanner(message: String?, onDismiss: () -> Unit, modifier: Modifier =
                     .widthIn(max = TowAlong.sizes.contentMaxWidth)
                     .fillMaxWidth()
                     .background(fill, RoundedCornerShape(TowAlong.shapes.md))
-                    .clickable(onClickLabel = "Dismiss") { dismiss() }
+                    .clickable(onClickLabel = dismissLabel) { dismiss() }
                     .padding(TowAlong.spacing.lg)
                     .semantics(mergeDescendants = true) {
                         liveRegion = if (shown == Tone.Danger) LiveRegionMode.Assertive else LiveRegionMode.Polite

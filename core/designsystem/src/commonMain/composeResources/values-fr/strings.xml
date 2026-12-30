@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">Des remorquages par des camions qui vont déjà dans votre direction.</string>
+    <string name="demo_title">Mode démo</string>
+    <string name="demo_body">N'importe quel numéro et 6 chiffres vous connectent. Rien n'est enregistré.</string>
+    <string name="phone_number">Numéro de téléphone</string>
+    <string name="phone_helper">Aucun indicatif nécessaire au Canada et aux États-Unis. Nous vous enverrons un code par texto.</string>
+    <string name="text_me_code">Recevoir un code par texto</string>
+    <string name="continue_google">Continuer avec Google</string>
+    <string name="enter_code">Entrez le code</string>
+    <string name="code_sent_to">Nous l'avons envoyé au %1$s.</string>
+    <string name="code">Code</string>
+    <string name="sign_in">Se connecter</string>
+    <string name="send_again_in">Renvoyer dans %1$s s</string>
+    <string name="send_again">Renvoyer</string>
+    <string name="other_number">Utiliser un autre numéro</string>
+    <string name="slide_accepted_title">Une remorqueuse, sans les appels</string>
+    <string name="slide_accepted_body">Envoyez une seule demande et voyez qui l'accepte.</string>
+    <string name="slide_heading_title">Réservez un camion qui va déjà de votre côté</string>
+    <string name="slide_heading_body">Les camions qui rentrent affichent leur trajet.</string>
+    <string name="slide_nearby_title">En panne? Joignez les camions autour de vous</string>
+    <string name="slide_nearby_body">Les entreprises de votre secteur voient votre demande.</string>
+    <string name="slide_company_title">Vous conduisez une remorqueuse? Ne rentrez pas à vide</string>
+    <string name="slide_company_body">Indiquez votre destination et trouvez du travail en route.</string>
+    <string name="join">Rejoindre TowAlong</string>
+    <string name="have_account">J'ai déjà un compte</string>
+    <string name="tab_jobs">Travaux</string>
+    <string name="tab_account">Compte</string>
+    <string name="tab_request">Demander</string>
+    <string name="tab_drive">Conduire</string>
+    <string name="tab_settings">Réglages</string>
+    <string name="sign_out">Se déconnecter</string>
+    <string name="suspended_title">Compte suspendu</string>
+    <string name="suspended_body">Votre entreprise a été suspendue; vous ne pouvez donc pas utiliser TowAlong. Contactez-nous si vous croyez à une erreur.</string>
+    <string name="error_network">Aucune connexion. Vérifiez votre accès Internet et réessayez.</string>
+    <string name="error_signed_out">Vous avez été déconnecté. Reconnectez-vous.</string>
+    <string name="error_not_allowed">Votre compte ne permet pas encore cette action.</string>
+    <string name="error_conflict">La situation a changé entre-temps. Vérifiez le dernier statut.</string>
+    <string name="error_unexpected">Une erreur s'est produite. Réessayez.</string>
+    <string name="error_bad_phone">Ce numéro de téléphone semble incorrect</string>
+    <string name="error_wrong_code">Ce code est incorrect</string>
+    <string name="error_code_expired">Ce code a expiré. Demandez-en un nouveau.</string>
+    <string name="error_too_many_requests">Trop de tentatives. Patientez un peu et réessayez.</string>
+    <string name="error_region_blocked">Les textos vers ce pays ne sont pas encore activés pour cette application</string>
+    <string name="error_texts_not_enabled">Les textos ne sont pas encore activés pour cette application</string>
+    <string name="error_sign_in_not_set_up">Ce mode de connexion n'est pas encore configuré</string>
+    <string name="error_no_google_account">Ajoutez d'abord un compte Google à ce téléphone</string>
+    <string name="error_ask_for_code">Demandez d'abord un code</string>
+    <string name="error_code_length">Entrez le code à %1$s chiffres</string>
+    <string name="error_missing_documents">Ajoutez d'abord tous vos documents</string>
+    <string name="error_same_places">Choisissez deux endroits différents</string>
+    <string name="error_same_pickup">Le point de départ et la destination sont identiques</string>
+    <string name="error_too_many_photos">Ajoutez au plus %1$s photos par véhicule</string>
+    <string name="error_rating">Notez de 1 à 5</string>
+    <string name="error_busy">Terminez ou annulez votre travail en cours avant de vous afficher.</string>
+    <string name="error_not_photo">Choisissez une photo</string>
+    <string name="error_not_photo_or_pdf">Choisissez une photo ou un PDF</string>
+    <string name="error_empty_file">Ce fichier est vide</string>
+    <string name="error_file_too_big">Ce fichier dépasse 5 Mo</string>
+    <string name="error_time_passed">Cette heure est passée. Choisissez-en une plus tard.</string>
+    <string name="error_no_route">Aucun itinéraire routier entre ces endroits</string>
+    <string name="error_location_denied">Autorisez l'accès à la position pour utiliser cette fonction</string>
+    <string name="error_location_denied_settings">Autorisez l'accès à la position dans les Réglages pour utiliser cette fonction</string>
+    <string name="error_location_unavailable">Impossible de vous situer. Vérifiez que la localisation est activée.</string>
+    <string name="truck_flatbed">Plateau</string>
+    <string name="truck_wheel_lift">À fourche</string>
+    <string name="doc_licence">Permis de conduire</string>
+    <string name="doc_registration">Immatriculation du véhicule</string>
+    <string name="doc_insurance">Assurance</string>
+    <string name="status_runs">Démarre et roule</string>
+    <string name="status_rolls">Ne démarre pas, mais roule</string>
+    <string name="status_immobile">Ne roule pas : doit être soulevé</string>
+    <string name="vehicle_size">%1$s × %2$s × %3$s cm (longueur × largeur × hauteur)</string>
+    <string name="class_motorcycle">Moto</string>
+    <string name="class_car">Auto</string>
+    <string name="class_suv">VUS</string>
+    <string name="class_pickup">Camionnette</string>
+    <string name="class_van">Fourgonnette</string>
+    <string name="job_open">Recherche d'un camion</string>
+    <string name="job_accepted">Camion confirmé</string>
+    <string name="job_en_route">Camion en route</string>
+    <string name="job_loaded">Véhicule chargé</string>
+    <string name="job_delivered">Livré</string>
+    <string name="job_cancelled">Annulé</string>
+    <string name="availability_available">Disponible</string>
+    <string name="availability_on_job">En cours de travail</string>
+    <string name="availability_not_available">Non disponible</string>
+    <string name="date_time">%2$s %1$s, %3$s</string>
+    <string name="asap">Dès que possible</string>
+    <string name="name_and_more">%1$s et %2$s de plus</string>
+    <string name="kg">%1$s kg</string>
+    <string name="km">%1$s km</string>
+    <string name="km_decimal">%1$s,%2$s km</string>
+    <string name="custom">Autre</string>
+    <string name="custom_km">Autre : %1$s km</string>
+    <string name="heaviest_kg">Poids maximal en kg</string>
+    <string name="from_to_kg">De %1$s à %2$s kg</string>
+    <string name="pick_datetime">Choisir la date et l'heure</string>
+    <string name="datetime_title">Date et heure</string>
+    <string name="set_time">Choisir %1$s</string>
+    <string name="choose_time">Choisissez une heure</string>
+    <string name="previous_month">Mois précédent</string>
+    <string name="next_month">Mois suivant</string>
+    <string name="month_year">%1$s %2$s</string>
+    <string name="month_day">%2$s %1$s</string>
+    <string name="back">Retour</string>
+    <string name="close">Fermer</string>
+    <string name="close_search">Fermer la recherche</string>
+    <string name="search">Rechercher</string>
+    <string name="type_to_search">Tapez pour rechercher</string>
+    <string name="nothing_found">Aucun résultat</string>
+    <string name="try_spelling">Essayez une autre orthographe.</string>
+    <string name="use_typed">Utiliser « %1$s »</string>
+    <string name="selected">Sélectionné</string>
+    <string name="choose">Choisir</string>
+    <string name="choose_field">Choisir : %1$s</string>
+    <string name="take_photo">Prendre une photo</string>
+    <string name="from_library">Choisir dans la photothèque</string>
+    <string name="step_of">Étape %1$s de %2$s</string>
+    <string name="step_of_titled">Étape %1$s de %2$s : %3$s</string>
+    <string name="clear">Effacer</string>
+    <string name="choose_on_map">Choisir sur la carte</string>
+    <string name="cancel">Annuler</string>
+    <string name="rating_stars">%1$s étoiles sur 5</string>
+    <string name="rate_star">Noter %1$s sur 5</string>
+    <string name="earlier_options">Voir les options précédentes</string>
+    <string name="more_options">Voir plus d'options</string>
+    <string name="loading_named">Chargement : %1$s</string>
+    <string name="loading">Chargement</string>
+    <string name="dismiss">Ignorer</string>
+    <string name="show_password">Afficher le mot de passe</string>
+    <string name="hide_password">Masquer le mot de passe</string>
+    <string name="choose_town">Choisissez une ville</string>
+    <string name="location">Emplacement</string>
+    <string name="route">Trajet</string>
+    <string name="finding_you">Localisation en cours…</string>
+    <string name="current_location">Choisir ma position actuelle</string>
+    <string name="no_mapbox">Cette version n'a pas de jeton Mapbox; seules les villes du Nouveau-Brunswick peuvent être recherchées.</string>
+    <string name="go_to_my_location">Aller à ma position</string>
+    <string name="move_map">Déplacez la carte sur l'endroit</string>
+    <string name="confirm_location">Confirmer l'emplacement</string>
+    <string name="dropped_pin">Repère placé</string>
+    <string name="km_by_road">Environ %1$s km par la route</string>
+    <string name="request_title">Demander un remorquage</string>
+    <string name="step_route">Départ et destination</string>
+    <string name="step_vehicle">Détails du véhicule</string>
+    <string name="step_condition">Moment et état</string>
+    <string name="step_note">Note au chauffeur</string>
+    <string name="step_summary">Résumé</string>
+    <string name="no_truck_heading">Aucun camion ne va dans cette direction pour le moment. Envoyez votre demande aux camions près du point de départ.</string>
+    <string name="add_vehicle">Ajouter un véhicule</string>
+    <string name="continue_action">Continuer</string>
+    <string name="find_trucks">Trouver des camions allant dans cette direction</string>
+    <string name="send_nearby">Envoyer aux camions à proximité</string>
+    <string name="pickup">Départ</string>
+    <string name="choose_pickup">Choisir le départ</string>
+    <string name="dropoff">Destination</string>
+    <string name="choose_destination">Choisir la destination</string>
+    <string name="vehicle_number">Véhicule %1$s</string>
+    <string name="vehicle">Véhicule</string>
+    <string name="already_added">Déjà ajoutés : %1$s</string>
+    <string name="dont_add">Ne pas en ajouter</string>
+    <string name="make">Marque</string>
+    <string name="model">Modèle</string>
+    <string name="make_first">Choisissez d'abord la marque</string>
+    <string name="year">Année</string>
+    <string name="when_label">Quand</string>
+    <string name="condition">État</string>
+    <string name="whats_wrong">Quel est le problème? (facultatif)</string>
+    <string name="whats_wrong_hint">Batterie à plat, ne démarre pas…</string>
+    <string name="about_kg">Environ %1$s kg</string>
+    <string name="typical_weight">Valeur typique pour ce genre de véhicule. Aucun poids publié trouvé.</string>
+    <string name="net_weight">Poids net : %1$s kg</string>
+    <string name="trims_from">Les versions débutent à %1$s kg; nous prévoyons la plus lourde.</string>
+    <string name="vehicle_photos">Photos de ce véhicule</string>
+    <string name="vehicle_photos_optional">Photos de ce véhicule (facultatif)</string>
+    <string name="photos_help">Jusqu'à %1$s. Elles aident le chauffeur à apporter le bon équipement.</string>
+    <string name="photo_number">Photo %1$s</string>
+    <string name="remove">Retirer</string>
+    <string name="add_photos">Ajouter des photos</string>
+    <string name="note_optional">Note au chauffeur (facultatif)</string>
+    <string name="note_helper">%1$s/%2$s. Inutile d'inscrire un numéro : il est partagé dès qu'un camion accepte.</string>
+    <string name="trucks_that_way">Camions allant dans cette direction</string>
+    <string name="from_place">De : %1$s</string>
+    <string name="to_place">À : %1$s</string>
+    <string name="none_added">Aucune</string>
+    <string name="altogether">%1$s kg au total. Seul un camion à plateau pouvant tout porter peut s'en charger.</string>
+    <string name="edit">Modifier</string>
+    <string name="match_summary">%1$s · environ %2$s min de plus</string>
+    <string name="asking">Demande %1$s $</string>
+    <string name="heading_now">%1$s → %2$s, départ maintenant</string>
+    <string name="book_truck">Réserver ce camion</string>
+    <string name="list_failed">Impossible de charger la liste. Tapez la valeur dans la recherche.</string>
+    <string name="jobs_title">Travaux</string>
+    <string name="your_jobs">Vos travaux</string>
+    <string name="no_jobs">Aucun travail pour le moment</string>
+    <string name="no_jobs_company">Les travaux acceptés et les réservations de votre camion s'affichent ici.</string>
+    <string name="no_jobs_customer">Vos demandes de remorquage s'affichent ici.</string>
+    <string name="finished">Terminés</string>
+    <string name="open_nearby">Disponibles à proximité</string>
+    <string name="nearby_off">Vous êtes non disponible. Changez-le dans l'onglet Réglages pour recevoir des offres.</string>
+    <string name="nearby_busy">Les nouvelles offres sont suspendues pendant un travail.</string>
+    <string name="nearby_set_place">Indiquez votre position dans l'onglet Réglages pour recevoir des travaux autour.</string>
+    <string name="nearby_none">Aucun travail disponible près de %1$s pour le moment.</string>
+    <string name="job_title">Travail</string>
+    <string name="not_available_title">Non disponible</string>
+    <string name="job_gone">Ce travail n'est plus disponible.</string>
+    <string name="booking_for_you">Demande de réservation pour vous</string>
+    <string name="class_and_name">%1$s : %2$s</string>
+    <string name="vehicle_photo_named">%1$s, photo %2$s</string>
+    <string name="vehicles_total">%1$s véhicules, %2$s kg au total</string>
+    <string name="delivery_photo">Photo de livraison</string>
+    <string name="contact">Contact</string>
+    <string name="arrived">Arrivé à destination</string>
+    <string name="confirm_delivery">Confirmer la livraison</string>
+    <string name="mark_as">Marquer : %1$s</string>
+    <string name="accept_job">Accepter le travail</string>
+    <string name="decline">Refuser</string>
+    <string name="proof_title">Où vous avez laissé le véhicule</string>
+    <string name="delivery">Livraison</string>
+    <string name="delivery_help_one">Pour terminer, ajoutez une photo du véhicule à l'endroit où vous l'avez laissé, puis confirmez la livraison.</string>
+    <string name="delivery_help_many">Pour terminer, ajoutez une photo des véhicules à l'endroit où vous les avez laissés, puis confirmez la livraison.</string>
+    <string name="add_delivery_photo">Ajouter la photo de livraison</string>
+    <string name="choose_another">En choisir une autre</string>
+    <string name="cancel_request">Annuler la demande</string>
+    <string name="cancel_title">Annuler cette demande?</string>
+    <string name="cancel_body">Le camion qui l'a acceptée verra qu'elle est annulée.</string>
+    <string name="cancel_confirm">Oui, annuler</string>
+    <string name="keep_it">La garder</string>
+    <string name="rate_tow">Évaluez votre remorquage</string>
+    <string name="your_rating">Votre évaluation</string>
+    <string name="register_title">Inscrire votre entreprise</string>
+    <string name="your_truck">Votre camion</string>
+    <string name="not_approved_alert">Votre demande n'a pas été approuvée. Vérifiez vos documents et renvoyez-la.</string>
+    <string name="in_review_alert">Nous examinons votre demande et vos documents. Vous pourrez accepter des travaux après l'approbation.</string>
+    <string name="submit_approval">Soumettre pour approbation</string>
+    <string name="list_me">M'afficher</string>
+    <string name="register_intro">Rentabilisez vos retours à vide et prenez des travaux près de vous. Chaque entreprise est vérifiée avant d'être affichée.</string>
+    <string name="business_name">Nom de l'entreprise</string>
+    <string name="business_name_helper">Vérifiez l'orthographe. Il ne pourra plus être modifié.</string>
+    <string name="business_name_fixed">Nom de l'entreprise. Il ne peut pas être modifié.</string>
+    <string name="truck">Camion</string>
+    <string name="heaviest_vehicle">Véhicule le plus lourd que vous pouvez transporter</string>
+    <string name="documents">Documents</string>
+    <string name="documents_help">Les trois sont requis. Une photo nette ou un PDF, 5 Mo maximum chacun.</string>
+    <string name="required">Requis</string>
+    <string name="choose_photo">Choisir une photo</string>
+    <string name="choose_file">Choisir un PDF ou un fichier</string>
+    <string name="off_duty">Hors service</string>
+    <string name="off_duty_body">Vous êtes non disponible : les clients ne peuvent ni vous voir ni vous réserver. Changez-le dans l'onglet Réglages.</string>
+    <string name="on_job_alert">Vous avez un travail en cours : votre affichage est arrêté et aucune offre n'est envoyée avant la fin.</string>
+    <string name="heading_somewhere">Vous allez quelque part?</string>
+    <string name="youre_listed">Vous êtes affiché : %1$s → %2$s</string>
+    <string name="listed_help">Les clients sur votre route peuvent vous réserver. Les réservations apparaissent sous Travaux.</string>
+    <string name="stop_listing">Retirer l'affichage</string>
+    <string name="heading_intro">Indiquez votre destination avant de partir et les clients vous verront.</string>
+    <string name="leaving_from">Départ de</string>
+    <string name="choose_start">Choisir le point de départ</string>
+    <string name="heading_to">En direction de</string>
+    <string name="asking_price">Prix demandé en $ CA (facultatif)</string>
+    <string name="truck_saved">Votre camion est enregistré.</string>
+    <string name="save_truck">Enregistrer le camion</string>
+    <string name="available_for_jobs">Disponible pour des travaux</string>
+    <string name="off_help">Les clients ne peuvent ni vous voir ni vous réserver, et aucun travail à proximité ne vous est offert.</string>
+    <string name="register_on_drive">Inscrivez votre entreprise dans l'onglet Conduire.</string>
+    <string name="radius_km">Rayon en km</string>
+    <string name="radius_range">De 1 à %1$s km</string>
+    <string name="use_radius">Utiliser ce rayon</string>
+    <string name="nearby_now">À proximité</string>
+    <string name="nearby_help">Indiquez où vous êtes pour recevoir des travaux autour. Ils s'affichent sous Travaux.</string>
+    <string name="take_jobs_near">Accepter des travaux près de</string>
+    <string name="choose_where">Indiquez où vous êtes</string>
+    <string name="language">Langue</string>
+    <string name="language_system">Langue du système</string>
+    <string name="setup_title">Configurer votre compte</string>
+    <string name="your_company">Votre entreprise</string>
+    <string name="your_details">Vos renseignements</string>
+    <string name="details_saved">Vos renseignements sont enregistrés.</string>
+    <string name="save">Enregistrer</string>
+    <string name="how_use">Comment utiliserez-vous TowAlong? Ce choix est définitif.</string>
+    <string name="role_company">Entreprise de remorquage</string>
+    <string name="role_customer">J'ai besoin de remorquage</string>
+    <string name="customer">Client</string>
+    <string name="phone_shared_company">Votre numéro n'est partagé avec un client que lorsque vous acceptez son travail.</string>
+    <string name="phone_shared_customer">Votre numéro n'est partagé que lorsqu'un camion accepte, et seulement avec lui.</string>
+    <string name="name">Nom</string>
+    <string name="company_phone">Téléphone de l'entreprise</string>
+    <string name="phone">Téléphone</string>
+    <string name="design_system">Système de design</string>
+    <string name="design_system_help">Tous les composants, pour le développement</string>
+    <string name="register_company_alert">Inscrivez votre entreprise dans l'onglet Conduire.</string>
+    <string name="up_to_kg">%1$s, jusqu'à %2$s kg</string>
+    <string name="approved">Approuvée</string>
+    <string name="not_approved">Non approuvée</string>
+    <string name="suspended">Suspendue</string>
+    <string name="in_review">En examen</string>
+    <string name="on_file">Au dossier</string>
+    <string name="not_provided">Non fourni</string>
+    <string-array name="months_short">
+        <item>janv.</item>
+        <item>févr.</item>
+        <item>mars</item>
+        <item>avr.</item>
+        <item>mai</item>
+        <item>juin</item>
+        <item>juill.</item>
+        <item>août</item>
+        <item>sept.</item>
+        <item>oct.</item>
+        <item>nov.</item>
+        <item>déc.</item>
+    </string-array>
+    <string-array name="months">
+        <item>janvier</item>
+        <item>février</item>
+        <item>mars</item>
+        <item>avril</item>
+        <item>mai</item>
+        <item>juin</item>
+        <item>juillet</item>
+        <item>août</item>
+        <item>septembre</item>
+        <item>octobre</item>
+        <item>novembre</item>
+        <item>décembre</item>
+    </string-array>
+    <string-array name="weekday_initials">
+        <item>D</item>
+        <item>L</item>
+        <item>M</item>
+        <item>M</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+    </string-array>
+</resources>

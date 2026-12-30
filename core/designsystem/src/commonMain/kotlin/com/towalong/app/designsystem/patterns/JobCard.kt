@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.patterns
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import androidx.compose.runtime.Composable
 import com.towalong.app.designsystem.components.TextRole
@@ -40,11 +43,11 @@ fun JobCard(job: Job, onClick: () -> Unit) {
         val others = job.request.moreVehicles.size
         TowAlongText(
             when {
-                others > 0 -> "${vehicle.name} and $others more"
+                others > 0 -> stringResource(Res.string.name_and_more, vehicle.name, others)
                 vehicle.problem.isBlank() -> vehicle.name
                 else -> "${vehicle.name} · ${vehicle.problem}"
             },
         )
-        TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible", role = TextRole.BodySmall, muted = true)
+        TowAlongText(job.request.scheduledFor?.label() ?: stringResource(Res.string.asap), role = TextRole.BodySmall, muted = true)
     }
 }

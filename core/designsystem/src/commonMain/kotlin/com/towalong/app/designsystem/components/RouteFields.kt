@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -144,7 +147,7 @@ private fun StopRow(stop: RouteStop) {
                 }
             },
         )
-        stop.onClear?.let { TowAlongFieldAction(TowAlongIcons.Close, "Clear", it) }
-        stop.onMap?.let { TowAlongFieldAction(TowAlongIcons.Pin, "Choose on map", it) }
+        stop.onClear?.let { TowAlongFieldAction(TowAlongIcons.Close, stringResource(Res.string.clear), it) }
+        stop.onMap?.let { TowAlongFieldAction(TowAlongIcons.Pin, stringResource(Res.string.choose_on_map), it) }
     }
 }

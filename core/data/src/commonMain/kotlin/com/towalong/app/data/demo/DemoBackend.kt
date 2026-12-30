@@ -1,6 +1,6 @@
 package com.towalong.app.data.demo
 
-import com.towalong.app.data.BUSY
+import com.towalong.app.model.Problem
 import com.towalong.app.model.Availability
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
@@ -97,8 +97,8 @@ class DemoBackend(
     }
 
     override suspend fun confirmCode(code: String): Outcome<Unit> {
-        val phone = codeSentTo ?: return invalid("Ask for a code first")
-        if (code.length != CODE_LENGTH) return invalid("Enter the $CODE_LENGTH-digit code")
+        val phone = codeSentTo ?: return invalid(Problem.ASK_FOR_CODE)
+        if (code.length != CODE_LENGTH) return invalid(Problem.CODE_LENGTH)
         db.update { it.copy(userId = ME, profile = it.profile.copy(phone = it.profile.phone.ifEmpty { phone })) }
         return ok()
     }
@@ -121,7 +121,7 @@ class DemoBackend(
 
     override suspend fun applyAsProvider(businessName: String, truck: Truck, documents: Map<DocumentKind, DocumentFile>) =
         if (!documents.keys.containsAll(DocumentKind.entries)) {
-            invalid("Add all your documents first")
+            invalid(Problem.MISSING_DOCUMENTS)
         } else {
             change { db ->
                 db.copy(
@@ -166,8 +166,8 @@ class DemoBackend(
 
     override suspend fun post(draft: TripDraft): Outcome<Unit> {
         val provider = approvedProvider()?.takeIf { it.takingWork } ?: return fail(AppError.NotAllowed)
-        if (draft.origin == draft.destination) return invalid("Pick two different places")
-        if (db.value.jobs.any { it.keepsBusy(me) }) return invalid(BUSY)
+        if (draft.origin == draft.destination) return invalid(Problem.SAME_PLACES)
+        if (db.value.jobs.any { it.keepsBusy(me) }) return invalid(Problem.BUSY)
         // A straight line would match the wrong people, so no road means no listing.
         val route = when (val found = router.route(draft.origin, draft.destination)) {
             is Outcome.Success -> found.value
@@ -213,8 +213,8 @@ class DemoBackend(
     private val pictures = mutableMapOf<String, ByteArray>()
 
     override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>>): Outcome<Job> {
-        if (request.pickup == request.dropoff) return invalid("Pick-up and drop-off are the same")
-        if (photos.any { it.size > TowRequest.MAX_PHOTOS }) return invalid("Add up to ${TowRequest.MAX_PHOTOS} photos")
+        if (request.pickup == request.dropoff) return invalid(Problem.SAME_PICKUP)
+        if (photos.any { it.size > TowRequest.MAX_PHOTOS }) return invalid(Problem.TOO_MANY_PHOTOS)
         photos.flatten().firstNotNullOfOrNull { it.photoProblem }?.let { return invalid(it) }
         var created: Job? = null
         db.update { db ->
@@ -265,7 +265,7 @@ class DemoBackend(
         onJob(jobId, { it.customerId == me && it.status.customerCanCancel }) { it.copy(status = JobStatus.CANCELLED) }
 
     override suspend fun rate(jobId: String, stars: Int): Outcome<Unit> {
-        if (stars !in 1..5) return invalid("Rate from 1 to 5")
+        if (stars !in 1..5) return invalid(Problem.RATING_OUT_OF_RANGE)
         return onJob(jobId, { it.customerId == me && it.status == JobStatus.DELIVERED && it.rating == null }) {
             it.copy(rating = stars)
         }
@@ -308,7 +308,7 @@ class DemoBackend(
 
     private fun ok(): Outcome<Unit> = Outcome.Success(Unit)
     private fun fail(error: AppError): Outcome<Nothing> = Outcome.Failure(error)
-    private fun invalid(reason: String) = fail(AppError.Invalid(reason))
+    private fun invalid(problem: Problem) = fail(AppError.Invalid(problem))
 
     companion object {
         const val CODE_LENGTH = 6

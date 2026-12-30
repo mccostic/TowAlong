@@ -1,5 +1,8 @@
 package com.towalong.app.maps
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,10 +126,10 @@ internal fun MapChooser(
         here = false
     }
 
-    TowAlongFullScreen("Choose on map", onDismiss) {
+    TowAlongFullScreen(stringResource(Res.string.choose_on_map), onDismiss) {
         Row(Modifier.padding(horizontal = TowAlong.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            TowAlongIconButton(TowAlongIcons.Back, "Back", onDismiss)
-            TowAlongText("Choose on map", role = TextRole.Title)
+            TowAlongIconButton(TowAlongIcons.Back, stringResource(Res.string.back), onDismiss)
+            TowAlongText(stringResource(Res.string.choose_on_map), role = TextRole.Title)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             NativeMap(
@@ -142,7 +145,7 @@ internal fun MapChooser(
                 TowAlongIcons.Pin, null, Modifier.offset(y = -PIN / 2).size(PIN), tint = TowAlong.colors.danger,
             )
             TowAlongIconButton(
-                TowAlongIcons.MyLocation, "Go to my location", findMe,
+                TowAlongIcons.MyLocation, stringResource(Res.string.go_to_my_location), findMe,
                 Modifier.align(Alignment.BottomEnd).padding(TowAlong.spacing.md),
                 variant = ButtonVariant.Outline,
             )
@@ -151,10 +154,10 @@ internal fun MapChooser(
             if (searching) {
                 TowAlongLoading { TowAlongSkeletonText(0.8f, TextRole.Subtitle) }
             } else {
-                TowAlongText(pin?.name ?: "Move the map to the spot", role = TextRole.Subtitle, maxLines = 2)
+                TowAlongText(pin?.name ?: stringResource(Res.string.move_map), role = TextRole.Subtitle, maxLines = 2)
             }
             TowAlongButton(
-                "Confirm location", { center?.let(onChoose) }, Modifier.fillMaxWidth(),
+                stringResource(Res.string.confirm_location), { center?.let(onChoose) }, Modifier.fillMaxWidth(),
                 enabled = center != null && !searching,
             )
         }

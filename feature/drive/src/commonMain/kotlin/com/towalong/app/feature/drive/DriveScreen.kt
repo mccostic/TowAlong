@@ -1,5 +1,8 @@
 package com.towalong.app.feature.drive
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.ui.text.style.TextAlign
 import com.towalong.app.model.Availability
 import com.towalong.app.designsystem.patterns.TruckWeightChoice
@@ -63,7 +66,7 @@ fun DriveScreen(onBack: (() -> Unit)? = null, viewModel: DriveViewModel = koinVi
 internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (DriveIntent) -> Unit) {
     val provider = state.provider
     val applying = provider == null || provider.mustApply
-    TowAlongScaffold(topBar = { TowAlongTopBar(if (applying) "Register your company" else "Your truck", onBack = onBack) }) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(if (applying) stringResource(Res.string.register_title) else stringResource(Res.string.your_truck), onBack = onBack) }) {
         // Which form is showing, if any, decides the button at the bottom.
         val actions: (@Composable ColumnScope.() -> Unit)? = when {
             state.loading -> null
@@ -83,7 +86,7 @@ internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (D
             }
             if (provider == null || provider.mustApply) {
                 if (provider?.status == ProviderStatus.REJECTED) {
-                    TowAlongAlert("Your application was not approved. Check your documents and send it again.", tone = Tone.Danger)
+                    TowAlongAlert(stringResource(Res.string.not_approved_alert), tone = Tone.Danger)
                 }
                 ApplicationForm(state, onIntent)
                 return@TowAlongScreen
@@ -92,7 +95,7 @@ internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (D
                 Dashboard(state, onIntent)
             } else {
                 TowAlongAlert(
-                    "We're reviewing your application and documents. You'll be able to take jobs once it's approved.",
+                    stringResource(Res.string.in_review_alert),
                     tone = Tone.Warning,
                 )
             }
@@ -104,7 +107,7 @@ internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (D
 private fun SubmitApplication(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     AppErrorBanner(state.error)
     TowAlongButton(
-        "Submit for approval", { onIntent(DriveIntent.Apply) }, Modifier.fillMaxWidth(),
+        stringResource(Res.string.submit_approval), { onIntent(DriveIntent.Apply) }, Modifier.fillMaxWidth(),
         size = ButtonSize.Large, loading = state.busy, enabled = state.application.isComplete,
     )
 }
@@ -113,7 +116,7 @@ private fun SubmitApplication(state: DriveState, onIntent: (DriveIntent) -> Unit
 private fun ListTrip(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     AppErrorBanner(state.error)
     TowAlongButton(
-        "List me", { onIntent(DriveIntent.PostTrip) }, Modifier.fillMaxWidth(),
+        stringResource(Res.string.list_me), { onIntent(DriveIntent.PostTrip) }, Modifier.fillMaxWidth(),
         size = ButtonSize.Large, loading = state.busy, enabled = state.tripForm.isComplete,
     )
 }
@@ -136,22 +139,22 @@ private fun ApplicationForm(state: DriveState, onIntent: (DriveIntent) -> Unit) 
     val form = state.application
     fun edit(changed: Application) = onIntent(DriveIntent.EditApplication(changed))
 
-    TowAlongText("Fill your empty drive back and take jobs near you. We check every provider before they go live.", muted = true)
+    TowAlongText(stringResource(Res.string.register_intro), muted = true)
     val registered = state.provider?.businessName
     if (registered == null) {
         TowAlongTextField(
-            form.businessName, { edit(form.copy(businessName = it)) }, "Business name",
-            helper = "Check the spelling. It can't be changed later.",
+            form.businessName, { edit(form.copy(businessName = it)) }, stringResource(Res.string.business_name),
+            helper = stringResource(Res.string.business_name_helper),
         )
     } else {
-        TowAlongListItem(registered, supporting = "Business name. It can't be changed.")
+        TowAlongListItem(registered, supporting = stringResource(Res.string.business_name_fixed))
     }
-    TowAlongText("Truck", role = TextRole.Subtitle)
+    TowAlongText(stringResource(Res.string.truck), role = TextRole.Subtitle)
     TowAlongChoiceGroup(TruckType.entries, form.truckType, { it.label }, { edit(form.copy(truckType = it)) })
-    TowAlongText("Heaviest vehicle you can carry", role = TextRole.Subtitle)
+    TowAlongText(stringResource(Res.string.heaviest_vehicle), role = TextRole.Subtitle)
     TruckWeightChoice(form.maxWeightKg) { edit(form.copy(maxWeightKg = it)) }
-    TowAlongText("Documents", role = TextRole.Subtitle)
-    TowAlongText("All three are needed. A clear photo or a PDF, up to 5 MB each.", muted = true)
+    TowAlongText(stringResource(Res.string.documents), role = TextRole.Subtitle)
+    TowAlongText(stringResource(Res.string.documents_help), muted = true)
     DocumentKind.entries.forEach { kind ->
         DocumentRow(kind, form.documents[kind]) { onIntent(DriveIntent.Attach(kind, it)) }
     }
@@ -171,18 +174,18 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
     TowAlongCard {
         TowAlongListItem(
             kind.label,
-            supporting = chosen?.name ?: "Required",
+            supporting = chosen?.name ?: stringResource(Res.string.required),
             trailing = { TowAlongIcon(if (chosen != null) TowAlongIcons.Check else TowAlongIcons.Upload, null) },
             onClick = { asking = true },
         )
     }
     if (asking) {
         TowAlongBottomSheet(kind.label, { asking = false }) {
-            TowAlongActionRow(TowAlongIcons.Upload, "Choose a photo", {
+            TowAlongActionRow(TowAlongIcons.Upload, stringResource(Res.string.choose_photo), {
                 asking = false
                 photos.launch()
             })
-            TowAlongActionRow(TowAlongIcons.List, "Choose a PDF or file", {
+            TowAlongActionRow(TowAlongIcons.List, stringResource(Res.string.choose_file), {
                 asking = false
                 files.launch()
             })
@@ -196,23 +199,23 @@ private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     when (availability) {
         Availability.NOT_AVAILABLE -> {
             OffDutyArtwork()
-            TowAlongText("Off duty", Modifier.fillMaxWidth(), role = TextRole.Subtitle, align = TextAlign.Center)
+            TowAlongText(stringResource(Res.string.off_duty), Modifier.fillMaxWidth(), role = TextRole.Subtitle, align = TextAlign.Center)
             TowAlongText(
-                "You're set to not available, so customers can't see or book you. Change that on the Settings tab.",
+                stringResource(Res.string.off_duty_body),
                 Modifier.fillMaxWidth(), muted = true, align = TextAlign.Center,
             )
             return
         }
         Availability.ON_JOB -> {
             TowAlongAlert(
-                "You're on a job, so your listing has stopped and no new jobs are offered until it's done.",
+                stringResource(Res.string.on_job_alert),
                 tone = Tone.Info,
             )
             return
         }
         Availability.AVAILABLE -> Unit
     }
-    TowAlongText("Heading somewhere?", role = TextRole.Subtitle)
+    TowAlongText(stringResource(Res.string.heading_somewhere), role = TextRole.Subtitle)
     val trips = state.trips
     val listed = trips?.firstOrNull()
     if (trips == null) {
@@ -223,10 +226,10 @@ private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
         }
     } else if (listed != null) {
         TowAlongCard(variant = CardVariant.Highlighted) {
-            TowAlongText("You're listed: ${listed.origin.name} → ${listed.destination.name}", role = TextRole.Subtitle)
-            TowAlongText("Customers along the way can book you. Bookings appear under Jobs.", role = TextRole.BodySmall)
+            TowAlongText(stringResource(Res.string.youre_listed, listed.origin.name, listed.destination.name), role = TextRole.Subtitle)
+            TowAlongText(stringResource(Res.string.listed_help), role = TextRole.BodySmall)
             TowAlongButton(
-                "Stop listing", { onIntent(DriveIntent.WithdrawTrip(listed.id)) },
+                stringResource(Res.string.stop_listing), { onIntent(DriveIntent.WithdrawTrip(listed.id)) },
                 variant = ButtonVariant.Outline, size = ButtonSize.Small, enabled = !state.busy,
             )
         }
@@ -234,13 +237,13 @@ private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
         val form = state.tripForm
         fun edit(changed: TripForm) = onIntent(DriveIntent.EditTrip(changed))
 
-        TowAlongText("Set your destination as you're about to leave, and customers will see you.", muted = true)
+        TowAlongText(stringResource(Res.string.heading_intro), muted = true)
         PlaceRouteFields(
-            "Leaving from", "Choose starting point", form.origin, "Heading to", "Choose destination", form.destination,
+            stringResource(Res.string.leaving_from), stringResource(Res.string.choose_start), form.origin, stringResource(Res.string.heading_to), stringResource(Res.string.choose_destination), form.destination,
         ) { origin, destination -> edit(form.copy(origin = origin, destination = destination)) }
         RoutePreview(form.origin, form.destination)
         TowAlongTextField(
-            form.price, { edit(form.copy(price = it)) }, "Asking price in CAD (optional)",
+            form.price, { edit(form.copy(price = it)) }, stringResource(Res.string.asking_price),
             keyboardType = KeyboardType.Number, digitsOnly = true,
         )
     }

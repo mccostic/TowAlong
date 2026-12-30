@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.LocalContentColor
@@ -34,6 +37,7 @@ fun TowAlongButton(
     loading: Boolean = false,
 ) {
     val active = enabled && !loading
+    val busy = stringResource(Res.string.loading)
     val interactions = remember { MutableInteractionSource() }
     val state = rememberUpdatedStyleState(interactions) { it.isEnabled = enabled }
     val content = variant.content(TowAlong.colors)
@@ -43,7 +47,7 @@ fun TowAlongButton(
             // Small buttons still get a full-size touch area.
             .defaultMinSize(minHeight = TowAlong.sizes.touchTarget)
             .clickable(interactions, indication = null, enabled = active, role = Role.Button, onClick = onClick)
-            .semantics { if (loading) stateDescription = "Loading" }
+            .semantics { if (loading) stateDescription = busy }
             .styleable(state, variant.style, size.style),
         horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

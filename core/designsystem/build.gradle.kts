@@ -2,13 +2,20 @@ plugins {
     alias(libs.plugins.towalong.kmp.compose)
 }
 
+compose.resources {
+    // Every module's text is here, so each language is one file.
+    publicResClass = true
+}
+
 kotlin {
+    android { androidResources.enable = true }
+
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model"))
             // In public signatures (time zones), so users of this module see it too.
             api(libs.kotlinx.datetime)
-            implementation(libs.compose.components.resources)
+            api(libs.compose.components.resources)
             implementation(libs.filekit.dialogs.compose)
         }
         androidMain.dependencies {

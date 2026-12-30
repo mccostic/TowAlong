@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">Tows from trucks already heading your way.</string>
+    <string name="demo_title">Demo mode</string>
+    <string name="demo_body">Any phone number and any 6 digits will sign you in. Nothing is saved.</string>
+    <string name="phone_number">Phone number</string>
+    <string name="phone_helper">Canada and US numbers need no country code. We'll text you a code.</string>
+    <string name="text_me_code">Text me a code</string>
+    <string name="continue_google">Continue with Google</string>
+    <string name="enter_code">Enter the code</string>
+    <string name="code_sent_to">We texted it to %1$s.</string>
+    <string name="code">Code</string>
+    <string name="sign_in">Sign in</string>
+    <string name="send_again_in">Send again in %1$ss</string>
+    <string name="send_again">Send again</string>
+    <string name="other_number">Use a different number</string>
+    <string name="slide_accepted_title">A tow truck, without the phone calls</string>
+    <string name="slide_accepted_body">Send one request and see who takes it.</string>
+    <string name="slide_heading_title">Book a truck already going your way</string>
+    <string name="slide_heading_body">Trucks heading home list where they're driving.</string>
+    <string name="slide_nearby_title">Stuck? Reach trucks around you</string>
+    <string name="slide_nearby_body">Companies working your area see your request.</string>
+    <string name="slide_company_title">Drive a tow truck? Don't go home empty</string>
+    <string name="slide_company_body">Set your destination and pick up work on the way.</string>
+    <string name="join">Join TowAlong</string>
+    <string name="have_account">I already have an account</string>
+    <string name="tab_jobs">Jobs</string>
+    <string name="tab_account">Account</string>
+    <string name="tab_request">Request</string>
+    <string name="tab_drive">Drive</string>
+    <string name="tab_settings">Settings</string>
+    <string name="sign_out">Sign out</string>
+    <string name="suspended_title">Account suspended</string>
+    <string name="suspended_body">Your company has been suspended, so you can't use TowAlong. Contact us if you think this is a mistake.</string>
+    <string name="error_network">No connection. Check your internet and try again.</string>
+    <string name="error_signed_out">You've been signed out. Sign in again.</string>
+    <string name="error_not_allowed">Your account can't do that yet.</string>
+    <string name="error_conflict">That changed while you were looking. Check the latest status.</string>
+    <string name="error_unexpected">Something went wrong. Try again.</string>
+    <string name="error_bad_phone">That phone number doesn't look right</string>
+    <string name="error_wrong_code">That code isn't right</string>
+    <string name="error_code_expired">That code has expired. Ask for a new one.</string>
+    <string name="error_too_many_requests">Too many attempts. Wait a while and try again.</string>
+    <string name="error_region_blocked">Text messages to this country aren't switched on for this app yet</string>
+    <string name="error_texts_not_enabled">Text messages aren't switched on for this app yet</string>
+    <string name="error_sign_in_not_set_up">This way of signing in isn't set up yet</string>
+    <string name="error_no_google_account">Add a Google account to this phone first</string>
+    <string name="error_ask_for_code">Ask for a code first</string>
+    <string name="error_code_length">Enter the %1$s-digit code</string>
+    <string name="error_missing_documents">Add all your documents first</string>
+    <string name="error_same_places">Pick two different places</string>
+    <string name="error_same_pickup">Pick-up and drop-off are the same</string>
+    <string name="error_too_many_photos">Add up to %1$s photos for each vehicle</string>
+    <string name="error_rating">Rate from 1 to 5</string>
+    <string name="error_busy">Finish or cancel your current job before listing.</string>
+    <string name="error_not_photo">Choose a photo</string>
+    <string name="error_not_photo_or_pdf">Choose a photo or a PDF</string>
+    <string name="error_empty_file">That file is empty</string>
+    <string name="error_file_too_big">That file is over 5 MB</string>
+    <string name="error_time_passed">That time has passed. Pick a later one.</string>
+    <string name="error_no_route">No driving route between those places</string>
+    <string name="error_location_denied">Allow location access to use this</string>
+    <string name="error_location_denied_settings">Allow location access in Settings to use this</string>
+    <string name="error_location_unavailable">Couldn't find you. Check that location is switched on.</string>
+    <string name="truck_flatbed">Flatbed</string>
+    <string name="truck_wheel_lift">Wheel-lift</string>
+    <string name="doc_licence">Driver's licence</string>
+    <string name="doc_registration">Vehicle registration</string>
+    <string name="doc_insurance">Insurance</string>
+    <string name="status_runs">Starts and drives</string>
+    <string name="status_rolls">Doesn't start, but rolls</string>
+    <string name="status_immobile">Can't roll: has to be lifted on</string>
+    <string name="vehicle_size">%1$s × %2$s × %3$s cm (length × width × height)</string>
+    <string name="class_motorcycle">Motorcycle</string>
+    <string name="class_car">Car</string>
+    <string name="class_suv">SUV</string>
+    <string name="class_pickup">Pickup</string>
+    <string name="class_van">Van</string>
+    <string name="job_open">Looking for a truck</string>
+    <string name="job_accepted">Truck confirmed</string>
+    <string name="job_en_route">Truck on the way</string>
+    <string name="job_loaded">Vehicle loaded</string>
+    <string name="job_delivered">Delivered</string>
+    <string name="job_cancelled">Cancelled</string>
+    <string name="availability_available">Available</string>
+    <string name="availability_on_job">On a job</string>
+    <string name="availability_not_available">Not available</string>
+    <string name="date_time">%1$s %2$s, %3$s</string>
+    <string name="asap">As soon as possible</string>
+    <string name="name_and_more">%1$s and %2$s more</string>
+    <string name="kg">%1$s kg</string>
+    <string name="km">%1$s km</string>
+    <string name="km_decimal">%1$s.%2$s km</string>
+    <string name="custom">Custom</string>
+    <string name="custom_km">Custom: %1$s km</string>
+    <string name="heaviest_kg">Heaviest in kg</string>
+    <string name="from_to_kg">From %1$s to %2$s kg</string>
+    <string name="pick_datetime">Choose date and time</string>
+    <string name="datetime_title">Date and time</string>
+    <string name="set_time">Set %1$s</string>
+    <string name="choose_time">Choose a time</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="month_year">%1$s %2$s</string>
+    <string name="month_day">%1$s %2$s</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="close_search">Close search</string>
+    <string name="search">Search</string>
+    <string name="type_to_search">Type to search</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="try_spelling">Try another spelling.</string>
+    <string name="use_typed">Use "%1$s"</string>
+    <string name="selected">Selected</string>
+    <string name="choose">Choose</string>
+    <string name="choose_field">Choose %1$s</string>
+    <string name="take_photo">Take a photo</string>
+    <string name="from_library">Choose from library</string>
+    <string name="step_of">Step %1$s of %2$s</string>
+    <string name="step_of_titled">Step %1$s of %2$s: %3$s</string>
+    <string name="clear">Clear</string>
+    <string name="choose_on_map">Choose on map</string>
+    <string name="cancel">Cancel</string>
+    <string name="rating_stars">%1$s out of 5 stars</string>
+    <string name="rate_star">Rate %1$s out of 5</string>
+    <string name="earlier_options">Show earlier options</string>
+    <string name="more_options">Show more options</string>
+    <string name="loading_named">Loading %1$s</string>
+    <string name="loading">Loading</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="choose_town">Choose a town</string>
+    <string name="location">Location</string>
+    <string name="route">Route</string>
+    <string name="finding_you">Finding you…</string>
+    <string name="current_location">Choose current location</string>
+    <string name="no_mapbox">This build has no Mapbox token, so only New Brunswick towns can be searched.</string>
+    <string name="go_to_my_location">Go to my location</string>
+    <string name="move_map">Move the map to the spot</string>
+    <string name="confirm_location">Confirm location</string>
+    <string name="dropped_pin">Dropped pin</string>
+    <string name="km_by_road">About %1$s km by road</string>
+    <string name="request_title">Request a tow</string>
+    <string name="step_route">Pick-up and drop-off</string>
+    <string name="step_vehicle">Vehicle details</string>
+    <string name="step_condition">When and condition</string>
+    <string name="step_note">Note for the driver</string>
+    <string name="step_summary">Summary</string>
+    <string name="no_truck_heading">No truck heading that way right now. Send your request to trucks near the pick-up.</string>
+    <string name="add_vehicle">Add another vehicle</string>
+    <string name="continue_action">Continue</string>
+    <string name="find_trucks">Find trucks heading that way</string>
+    <string name="send_nearby">Send to any truck nearby</string>
+    <string name="pickup">Pick-up</string>
+    <string name="choose_pickup">Choose pick-up</string>
+    <string name="dropoff">Drop-off</string>
+    <string name="choose_destination">Choose destination</string>
+    <string name="vehicle_number">Vehicle %1$s</string>
+    <string name="vehicle">Vehicle</string>
+    <string name="already_added">Already added: %1$s</string>
+    <string name="dont_add">Don't add another</string>
+    <string name="make">Make</string>
+    <string name="model">Model</string>
+    <string name="make_first">Choose the make first</string>
+    <string name="year">Year</string>
+    <string name="when_label">When</string>
+    <string name="condition">Condition</string>
+    <string name="whats_wrong">What's wrong (optional)</string>
+    <string name="whats_wrong_hint">Flat battery, won't start…</string>
+    <string name="about_kg">About %1$s kg</string>
+    <string name="typical_weight">Typical for this kind of vehicle. No published weight was found.</string>
+    <string name="net_weight">Net weight %1$s kg</string>
+    <string name="trims_from">Trims run from %1$s kg; we plan for the heaviest.</string>
+    <string name="vehicle_photos">Photos of this vehicle</string>
+    <string name="vehicle_photos_optional">Photos of this vehicle (optional)</string>
+    <string name="photos_help">Up to %1$s. They help the driver bring the right gear.</string>
+    <string name="photo_number">Photo %1$s</string>
+    <string name="remove">Remove</string>
+    <string name="add_photos">Add photos</string>
+    <string name="note_optional">Note for the driver (optional)</string>
+    <string name="note_helper">%1$s/%2$s. No phone numbers needed: they're shared once a truck accepts.</string>
+    <string name="trucks_that_way">Trucks heading that way</string>
+    <string name="from_place">From: %1$s</string>
+    <string name="to_place">To: %1$s</string>
+    <string name="none_added">None added</string>
+    <string name="altogether">%1$s kg altogether. Only a flatbed that can carry all of it can take this.</string>
+    <string name="edit">Edit</string>
+    <string name="match_summary">%1$s · about %2$s min added</string>
+    <string name="asking">Asking $%1$s</string>
+    <string name="heading_now">%1$s → %2$s, heading out now</string>
+    <string name="book_truck">Book this truck</string>
+    <string name="list_failed">Couldn't load the list. Type it in the search box instead.</string>
+    <string name="jobs_title">Jobs</string>
+    <string name="your_jobs">Your jobs</string>
+    <string name="no_jobs">No jobs yet</string>
+    <string name="no_jobs_company">Jobs you accept and bookings for your truck show here.</string>
+    <string name="no_jobs_customer">Tows you request show here.</string>
+    <string name="finished">Finished</string>
+    <string name="open_nearby">Open nearby</string>
+    <string name="nearby_off">You're set to not available. Change that on the Settings tab to be offered jobs.</string>
+    <string name="nearby_busy">New jobs are paused while you're on one.</string>
+    <string name="nearby_set_place">Set where you are on the Settings tab to be offered jobs around there.</string>
+    <string name="nearby_none">No open jobs near %1$s yet.</string>
+    <string name="job_title">Job</string>
+    <string name="not_available_title">Not available</string>
+    <string name="job_gone">This job is no longer available.</string>
+    <string name="booking_for_you">Booking request for you</string>
+    <string name="class_and_name">%1$s: %2$s</string>
+    <string name="vehicle_photo_named">%1$s, photo %2$s</string>
+    <string name="vehicles_total">%1$s vehicles, %2$s kg altogether</string>
+    <string name="delivery_photo">Delivery photo</string>
+    <string name="contact">Contact</string>
+    <string name="arrived">Arrived at drop-off</string>
+    <string name="confirm_delivery">Confirm delivery</string>
+    <string name="mark_as">Mark: %1$s</string>
+    <string name="accept_job">Accept job</string>
+    <string name="decline">Decline</string>
+    <string name="proof_title">Where you left the vehicle</string>
+    <string name="delivery">Delivery</string>
+    <string name="delivery_help_one">To finish the job, add a photo of the vehicle where you left it, then confirm the delivery.</string>
+    <string name="delivery_help_many">To finish the job, add a photo of the vehicles where you left them, then confirm the delivery.</string>
+    <string name="add_delivery_photo">Add delivery photo</string>
+    <string name="choose_another">Choose another</string>
+    <string name="cancel_request">Cancel request</string>
+    <string name="cancel_title">Cancel this request?</string>
+    <string name="cancel_body">Any truck that accepted it will see it as cancelled.</string>
+    <string name="cancel_confirm">Yes, cancel it</string>
+    <string name="keep_it">Keep it</string>
+    <string name="rate_tow">Rate your tow</string>
+    <string name="your_rating">Your rating</string>
+    <string name="register_title">Register your company</string>
+    <string name="your_truck">Your truck</string>
+    <string name="not_approved_alert">Your application was not approved. Check your documents and send it again.</string>
+    <string name="in_review_alert">We're reviewing your application and documents. You'll be able to take jobs once it's approved.</string>
+    <string name="submit_approval">Submit for approval</string>
+    <string name="list_me">List me</string>
+    <string name="register_intro">Fill your empty drive back and take jobs near you. We check every provider before they go live.</string>
+    <string name="business_name">Business name</string>
+    <string name="business_name_helper">Check the spelling. It can't be changed later.</string>
+    <string name="business_name_fixed">Business name. It can't be changed.</string>
+    <string name="truck">Truck</string>
+    <string name="heaviest_vehicle">Heaviest vehicle you can carry</string>
+    <string name="documents">Documents</string>
+    <string name="documents_help">All three are needed. A clear photo or a PDF, up to 5 MB each.</string>
+    <string name="required">Required</string>
+    <string name="choose_photo">Choose a photo</string>
+    <string name="choose_file">Choose a PDF or file</string>
+    <string name="off_duty">Off duty</string>
+    <string name="off_duty_body">You're set to not available, so customers can't see or book you. Change that on the Settings tab.</string>
+    <string name="on_job_alert">You're on a job, so your listing has stopped and no new jobs are offered until it's done.</string>
+    <string name="heading_somewhere">Heading somewhere?</string>
+    <string name="youre_listed">You're listed: %1$s → %2$s</string>
+    <string name="listed_help">Customers along the way can book you. Bookings appear under Jobs.</string>
+    <string name="stop_listing">Stop listing</string>
+    <string name="heading_intro">Set your destination as you're about to leave, and customers will see you.</string>
+    <string name="leaving_from">Leaving from</string>
+    <string name="choose_start">Choose starting point</string>
+    <string name="heading_to">Heading to</string>
+    <string name="asking_price">Asking price in CAD (optional)</string>
+    <string name="truck_saved">Your truck is saved.</string>
+    <string name="save_truck">Save truck</string>
+    <string name="available_for_jobs">Available for jobs</string>
+    <string name="off_help">Customers can't see or book you, and nearby jobs aren't offered to you.</string>
+    <string name="register_on_drive">Register your company on the Drive tab.</string>
+    <string name="radius_km">Radius in km</string>
+    <string name="radius_range">From 1 to %1$s km</string>
+    <string name="use_radius">Use this radius</string>
+    <string name="nearby_now">Nearby now</string>
+    <string name="nearby_help">Say where you are to be offered jobs around there. They show under Jobs.</string>
+    <string name="take_jobs_near">Take jobs near</string>
+    <string name="choose_where">Choose where you are</string>
+    <string name="language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="setup_title">Set up your account</string>
+    <string name="your_company">Your company</string>
+    <string name="your_details">Your details</string>
+    <string name="details_saved">Your details are saved.</string>
+    <string name="save">Save</string>
+    <string name="how_use">How will you use TowAlong? This can't be changed later.</string>
+    <string name="role_company">Towing company</string>
+    <string name="role_customer">I need tows</string>
+    <string name="customer">Customer</string>
+    <string name="phone_shared_company">Your phone number is shared with a customer only once you accept their job.</string>
+    <string name="phone_shared_customer">Your phone number is shared only once a truck accepts a job, and only with that truck.</string>
+    <string name="name">Name</string>
+    <string name="company_phone">Company phone</string>
+    <string name="phone">Phone</string>
+    <string name="design_system">Design system</string>
+    <string name="design_system_help">Every component, for development</string>
+    <string name="register_company_alert">Register your company on the Drive tab.</string>
+    <string name="up_to_kg">%1$s, up to %2$s kg</string>
+    <string name="approved">Approved</string>
+    <string name="not_approved">Not approved</string>
+    <string name="suspended">Suspended</string>
+    <string name="in_review">In review</string>
+    <string name="on_file">On file</string>
+    <string name="not_provided">Not provided</string>
+    <string-array name="months_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <string-array name="months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="weekday_initials">
+        <item>S</item>
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+    </string-array>
+</resources>

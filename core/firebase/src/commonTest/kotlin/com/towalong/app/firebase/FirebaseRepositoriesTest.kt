@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.model.Problem
 import com.towalong.app.data.Telemetry
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
@@ -140,11 +141,11 @@ class FirebaseRepositoriesTest {
     @Test
     fun nothingIsSentForReviewUnlessEveryDocumentGetsThere() = runTest {
         accounts.confirmCode("123456")
-        assertEquals(Outcome.Failure(AppError.Invalid("Add all your documents first")), apply(papers - DocumentKind.INSURANCE))
+        assertEquals(Outcome.Failure(AppError.Invalid(Problem.MISSING_DOCUMENTS)), apply(papers - DocumentKind.INSURANCE))
         val wrong = papers + (DocumentKind.INSURANCE to DocumentFile("notes.txt", byteArrayOf(1)))
-        assertEquals(Outcome.Failure(AppError.Invalid("Choose a photo or a PDF")), apply(wrong))
+        assertEquals(Outcome.Failure(AppError.Invalid(Problem.NOT_A_PHOTO_OR_PDF)), apply(wrong))
         val large = papers + (DocumentKind.INSURANCE to DocumentFile("scan.pdf", ByteArray(DocumentFile.MAX_BYTES + 1)))
-        assertEquals(Outcome.Failure(AppError.Invalid("That file is over 5 MB")), apply(large))
+        assertEquals(Outcome.Failure(AppError.Invalid(Problem.FILE_TOO_BIG)), apply(large))
         files.failsOn = "INSURANCE"
         assertEquals(Outcome.Failure(AppError.Network), apply())
         assertNull(documents.stored.value["companies/uid-1"])
@@ -172,7 +173,7 @@ class FirebaseRepositoriesTest {
     @Test
     fun sdkErrorsReachTheScreenAsValues() = runTest {
         auth.failure = AuthProblem.WRONG_CODE
-        assertEquals(Outcome.Failure(AppError.Invalid("That code isn't right")), accounts.confirmCode("000000"))
+        assertEquals(Outcome.Failure(AppError.Invalid(Problem.WRONG_CODE)), accounts.confirmCode("000000"))
     }
 
     @Test

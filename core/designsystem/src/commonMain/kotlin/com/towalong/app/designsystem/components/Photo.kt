@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,9 +25,10 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 fun TowAlongPhoto(bytes: ByteArray?, description: String, modifier: Modifier = Modifier, unavailable: Boolean = false) {
     val image = remember(bytes) { bytes?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
     if (image == null && !unavailable && bytes == null) {
+        val loading = stringResource(Res.string.loading_named, description)
         Box(
             modifier.size(96.dp).shimmer(RoundedCornerShape(TowAlong.shapes.md))
-                .semantics { contentDescription = "Loading $description" },
+                .semantics { contentDescription = loading },
         )
         return
     }

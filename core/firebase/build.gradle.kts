@@ -10,6 +10,9 @@ plugins {
 group = "com.towalong"
 
 kotlin {
+    // For the name of the notification channel.
+    android { androidResources.enable = true }
+
     swiftPMDependencies {
         discoverClangModulesImplicitly = false
         swiftPackage(

@@ -1,5 +1,10 @@
 package com.towalong.app.designsystem
 
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
+import androidx.compose.runtime.Composable
 import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
@@ -13,38 +18,54 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
+/** Such as "Jan 12, 14:05", in the order the language puts it. */
+@Composable
 fun Instant.label(zone: TimeZone = TimeZoneContext.System.currentTimeZone()): String {
     val time = toLocalDateTime(zone)
-    val month = time.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
-    return "$month ${time.day}, ${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
+    val month = stringArrayResource(Res.array.months_short)[time.month.ordinal]
+    val clock = "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
+    return stringResource(Res.string.date_time, month, time.day, clock)
 }
 
-val TruckType.label: String get() = if (this == TruckType.FLATBED) "Flatbed" else "Wheel-lift"
+val TruckType.label: String
+    @Composable get() = stringResource(
+    when (this) {
+        TruckType.FLATBED -> Res.string.truck_flatbed
+        TruckType.WHEEL_LIFT -> Res.string.truck_wheel_lift
+    },
+)
 
 val DocumentKind.label: String
-    get() = when (this) {
-        DocumentKind.DRIVER_LICENCE -> "Driver's licence"
-        DocumentKind.VEHICLE_REGISTRATION -> "Vehicle registration"
-        DocumentKind.INSURANCE -> "Insurance"
-    }
+    @Composable get() = stringResource(
+    when (this) {
+        DocumentKind.DRIVER_LICENCE -> Res.string.doc_licence
+        DocumentKind.VEHICLE_REGISTRATION -> Res.string.doc_registration
+        DocumentKind.INSURANCE -> Res.string.doc_insurance
+    },
+)
 
 val VehicleStatus.label: String
-    get() = when (this) {
-        VehicleStatus.RUNS -> "Starts and drives"
-        VehicleStatus.ROLLS -> "Doesn't start, but rolls"
-        VehicleStatus.IMMOBILE -> "Can't roll: has to be lifted on"
-    }
+    @Composable get() = stringResource(
+    when (this) {
+        VehicleStatus.RUNS -> Res.string.status_runs
+        VehicleStatus.ROLLS -> Res.string.status_rolls
+        VehicleStatus.IMMOBILE -> Res.string.status_immobile
+    },
+)
 
-val VehicleSize.label: String get() = "$lengthCm × $widthCm × $heightCm cm (length × width × height)"
+val VehicleSize.label: String
+    @Composable get() = stringResource(Res.string.vehicle_size, lengthCm, widthCm, heightCm)
 
 val VehicleClass.label: String
-    get() = when (this) {
-        VehicleClass.MOTORCYCLE -> "Motorcycle"
-        VehicleClass.CAR -> "Car"
-        VehicleClass.SUV -> "SUV"
-        VehicleClass.PICKUP -> "Pickup"
-        VehicleClass.VAN -> "Van"
-    }
+    @Composable get() = stringResource(
+    when (this) {
+        VehicleClass.MOTORCYCLE -> Res.string.class_motorcycle
+        VehicleClass.CAR -> Res.string.class_car
+        VehicleClass.SUV -> Res.string.class_suv
+        VehicleClass.PICKUP -> Res.string.class_pickup
+        VehicleClass.VAN -> Res.string.class_van
+    },
+)
 
 /** Typical weights, so a customer doesn't have to know theirs. */
 val VehicleClass.typicalWeightKg: Int
@@ -57,20 +78,24 @@ val VehicleClass.typicalWeightKg: Int
     }
 
 val JobStatus.label: String
-    get() = when (this) {
-        JobStatus.OPEN -> "Looking for a truck"
-        JobStatus.ACCEPTED -> "Truck confirmed"
-        JobStatus.EN_ROUTE -> "Truck on the way"
-        JobStatus.LOADED -> "Vehicle loaded"
-        JobStatus.DELIVERED -> "Delivered"
-        JobStatus.CANCELLED -> "Cancelled"
-    }
+    @Composable get() = stringResource(
+    when (this) {
+        JobStatus.OPEN -> Res.string.job_open
+        JobStatus.ACCEPTED -> Res.string.job_accepted
+        JobStatus.EN_ROUTE -> Res.string.job_en_route
+        JobStatus.LOADED -> Res.string.job_loaded
+        JobStatus.DELIVERED -> Res.string.job_delivered
+        JobStatus.CANCELLED -> Res.string.job_cancelled
+    },
+)
 
 val Job.routeLabel: String get() = "${request.pickup.name} → ${request.dropoff.name}"
 
 val Availability.label: String
-    get() = when (this) {
-        Availability.AVAILABLE -> "Available"
-        Availability.ON_JOB -> "On a job"
-        Availability.NOT_AVAILABLE -> "Not available"
-    }
+    @Composable get() = stringResource(
+    when (this) {
+        Availability.AVAILABLE -> Res.string.availability_available
+        Availability.ON_JOB -> Res.string.availability_on_job
+        Availability.NOT_AVAILABLE -> Res.string.availability_not_available
+    },
+)

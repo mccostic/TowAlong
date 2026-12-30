@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,11 +45,11 @@ fun rememberPhotoPicker(title: String, max: Int = 1, onPhotos: (List<DocumentFil
 
     if (asking) {
         TowAlongBottomSheet(title, { asking = false }) {
-            TowAlongActionRow(TowAlongIcons.Upload, "Take a photo", {
+            TowAlongActionRow(TowAlongIcons.Upload, stringResource(Res.string.take_photo), {
                 asking = false
                 camera.launch()
             })
-            TowAlongActionRow(TowAlongIcons.List, "Choose from library", {
+            TowAlongActionRow(TowAlongIcons.List, stringResource(Res.string.from_library), {
                 asking = false
                 if (max > 1) several.launch() else one.launch()
             })

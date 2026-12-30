@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.model.Problem
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Telemetry
 import com.towalong.app.model.AppError
@@ -56,7 +57,7 @@ internal class FirebaseProfileRepository(
         documents: Map<DocumentKind, DocumentFile>,
     ): Outcome<Unit> {
         if (!documents.keys.containsAll(DocumentKind.entries)) {
-            return Outcome.Failure(AppError.Invalid("Add all your documents first"))
+            return Outcome.Failure(AppError.Invalid(Problem.MISSING_DOCUMENTS))
         }
         documents.values.firstNotNullOfOrNull { it.problem }?.let { return Outcome.Failure(AppError.Invalid(it)) }
         return telemetry.attempt(UPLOADING) {
