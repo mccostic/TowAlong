@@ -32,11 +32,10 @@ internal class FirebaseTripRepository(
 
     private fun userId(): String = auth.currentUserId ?: throw FirebaseFailure(AppError.NotAllowed)
     private fun path(uid: String) = "trips/$uid"
-    private fun Trip.isUnderWay() = RouteMatcher.progress(this, clock.now()) < 1.0
 
     override fun observeMyTrips(): Flow<Outcome<List<Trip>>> = signedIn { uid ->
         documents.observe(path(uid)).map { data ->
-            listOfNotNull(data?.let { tripOf(uid, it) }).filter { it.isUnderWay() }
+            listOfNotNull(data?.let { tripOf(uid, it) })
         }
     }
 
@@ -69,8 +68,8 @@ internal class FirebaseTripRepository(
 
     override suspend fun withdraw(tripId: String): Outcome<Unit> = telemetry.attempt { documents.delete(path(tripId)) }
 
-    override suspend fun findMatches(request: TowRequest): Outcome<List<TripMatch>> = telemetry.attempt {
-        RouteMatcher.rank(others(userId(), documents.observeWhere("trips").first()), request, clock.now())
+    override fun observeMatches(request: TowRequest): Flow<Outcome<List<TripMatch>>> = signedIn { uid ->
+        documents.observeWhere("trips").map { RouteMatcher.rank(others(uid, it), request) }.distinctUntilChanged()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -363,4 +363,6 @@
     <string name="eta_detail">Arrivée vers %1$s · encore %2$s</string>
     <string name="distance_km">%1$s km</string>
     <string name="distance_m">%1$s m</string>
+    <string name="tap_a_truck">Touchez un camion sur la carte pour le voir et le réserver.</string>
+    <string name="list_view">Liste</string>
 </resources>

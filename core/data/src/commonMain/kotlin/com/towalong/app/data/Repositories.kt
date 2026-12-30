@@ -64,8 +64,8 @@ interface TripRepository {
     /** Lists the truck, replacing any listing it already has. */
     suspend fun post(draft: TripDraft): Outcome<Unit>
     suspend fun withdraw(tripId: String): Outcome<Unit>
-    /** Trips that can take [request], best first. */
-    suspend fun findMatches(request: TowRequest): Outcome<List<TripMatch>>
+    /** Trips that can take [request], best first, sent again as trucks list themselves and stop. */
+    fun observeMatches(request: TowRequest): Flow<Outcome<List<TripMatch>>>
 }
 
 interface JobRepository {

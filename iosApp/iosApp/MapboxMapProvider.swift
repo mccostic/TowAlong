@@ -127,7 +127,7 @@ private final class MapboxMapHandle: MapViewHandle {
             var annotation = PointAnnotation(id: "label-\(item.id)", coordinate: item.at.coordinate)
             annotation.image = .init(
                 image: carImage(item),
-                name: "car-\(item.heading)-\(item.selected)"
+                name: "\(item.tow ? "tow" : "car")-\(item.heading)-\(item.selected)"
             )
             annotation.iconAnchor = .center
             annotation.symbolSortKey = item.selected ? 1 : 0
@@ -151,7 +151,11 @@ private final class MapboxMapHandle: MapViewHandle {
             }
             context.translateBy(x: box.width / 2, y: box.height / 2)
             context.rotate(by: CGFloat(item.heading) * .pi / 180)
-            UIImage(named: "map_car")?.draw(in: CGRect(x: -16, y: -29.5, width: 32, height: 59))
+            if item.tow {
+                UIImage(named: "map_tow_truck")?.draw(in: CGRect(x: -12, y: -22, width: 24, height: 44))
+            } else {
+                UIImage(named: "map_car")?.draw(in: CGRect(x: -16, y: -29.5, width: 32, height: 59))
+            }
         }
     }
 

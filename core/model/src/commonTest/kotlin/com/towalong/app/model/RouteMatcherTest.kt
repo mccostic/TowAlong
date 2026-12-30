@@ -34,55 +34,41 @@ class RouteMatcherTest {
 
     @Test
     fun matchesARequestAlongTheRoute() {
-        val match = assertNotNull(RouteMatcher.match(trip(), request(), now))
+        val match = assertNotNull(RouteMatcher.match(trip(), request()))
         assertEquals(0, match.addedMinutes)
     }
 
     @Test
     fun rejectsTheOppositeDirection() =
-        assertNull(RouteMatcher.match(trip(), request(from = oromocto, to = salisbury), now))
+        assertNull(RouteMatcher.match(trip(), request(from = oromocto, to = salisbury)))
 
     @Test
     fun rejectsStopsOutsideTheDetourLimit() =
-        assertNull(RouteMatcher.match(trip(), request(to = RoadNetwork.town("Saint John")), now))
+        assertNull(RouteMatcher.match(trip(), request(to = RoadNetwork.town("Saint John"))))
 
     @Test
-    fun rejectsAPickupTheTruckHasPassed() {
-        val leftAnHourAgo = trip(departure = now - 90.minutes)
-        assertNull(RouteMatcher.match(leftAnHourAgo, request(), now))
-        assertNotNull(RouteMatcher.match(leftAnHourAgo, request(from = oromocto, to = fredericton), now))
+    fun aListingCountsHoweverLongAgoItWasMade() {
+        val old = trip(departure = now - 10.hours)
+        assertNotNull(RouteMatcher.match(old, request(from = moncton)))
+        assertNotNull(RouteMatcher.match(old, request().copy(scheduledFor = now + 24.hours)))
     }
-
-    @Test
-    fun aTruckThatHasJustListedCanStillPickUpWhereItIs() =
-        assertNotNull(RouteMatcher.match(trip(departure = now - 10.minutes), request(from = moncton), now)).let {}
-
-    @Test
-    fun rejectsATripThatHasArrived() =
-        assertNull(RouteMatcher.match(trip(departure = now - 10.hours), request(), now))
 
     @Test
     fun aCarThatDoesNotRollNeedsAFlatbed() {
         val stuck = request(vehicle = sedan.copy(status = VehicleStatus.IMMOBILE))
-        assertNull(RouteMatcher.match(trip(type = TruckType.WHEEL_LIFT), stuck, now))
-        assertNotNull(RouteMatcher.match(trip(), stuck, now))
+        assertNull(RouteMatcher.match(trip(type = TruckType.WHEEL_LIFT), stuck))
+        assertNotNull(RouteMatcher.match(trip(), stuck))
     }
 
     @Test
     fun rejectsAVehicleTooHeavyForTheTruck() =
-        assertNull(RouteMatcher.match(trip(), request(vehicle = sedan.copy(weightKg = 3500)), now))
-
-    @Test
-    fun aBookingForLaterOnlyMatchesTripsAroundThatTime() {
-        assertNotNull(RouteMatcher.match(trip(), request().copy(scheduledFor = now + 5.hours), now))
-        assertNull(RouteMatcher.match(trip(), request().copy(scheduledFor = now + 24.hours), now))
-    }
+        assertNull(RouteMatcher.match(trip(), request(vehicle = sedan.copy(weightKg = 3500))))
 
     @Test
     fun ranksByAddedDrivingThenDeparture() {
         val later = trip("later", departure = now + 3.hours)
         val sooner = trip("sooner", departure = now + 30.minutes)
-        assertEquals(listOf("sooner", "later"), RouteMatcher.rank(listOf(later, sooner), request(), now).map { it.trip.id })
+        assertEquals(listOf("sooner", "later"), RouteMatcher.rank(listOf(later, sooner), request()).map { it.trip.id })
     }
 
     @Test

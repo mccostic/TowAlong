@@ -87,7 +87,7 @@ class DemoBackendTest {
 
     @Test
     fun bookingATruckOffersItTheJobWithoutSharingAPhone() = runTest {
-        val match = assertIs<Outcome.Success<List<com.towalong.app.model.TripMatch>>>(backend.findMatches(request)).value.single()
+        val match = assertIs<Outcome.Success<List<com.towalong.app.model.TripMatch>>>(backend.observeMatches(request).first()).value.single()
         backend.request(request, match)
         val job = backend.observeMyJobs().value().single()
         assertEquals(match.trip.providerId, job.offeredTo)

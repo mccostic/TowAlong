@@ -462,3 +462,11 @@ test("the truck's position is shared by its driver with the job's two sides, onl
   await assertFails(getDoc(truck('c')))
   await assertFails(setDoc(truck('b'), { ...at, note: 'x' }))
 })
+
+test('a truck can be booked only while it is listed', async () => {
+  await companies()
+  const booking = (id) => setDoc(doc(as('a'), `jobs/${id}`), { ...job, offeredTo: 'b', tripId: 'b' })
+  await assertFails(booking('gone'))
+  await seed('trips/b', { providerName: 'Bo Towing' })
+  await assertSucceeds(booking('listed'))
+})
