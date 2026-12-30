@@ -164,7 +164,8 @@ internal fun JobDetailContent(
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
             if (job.status.isTracked) {
                 val collecting = job.status == JobStatus.EN_ROUTE
-                LiveTruckMap(job.request.pickup, job.request.dropoff, collecting, state.truck)
+                val moving = collecting || job.status == JobStatus.IN_TRANSIT
+                LiveTruckMap(job.request.pickup, job.request.dropoff, collecting, moving, state.truck)
                 if (state.truck == null && state.isCustomer) TowAlongText(stringResource(Res.string.waiting_for_truck), muted = true)
             }
             Details(job, state.pictures, state.missing)

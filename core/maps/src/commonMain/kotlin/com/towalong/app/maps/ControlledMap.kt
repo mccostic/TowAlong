@@ -45,6 +45,8 @@ internal fun ControlledMap(
     onPin: (String) -> Unit = {},
     fullScreenTitle: String? = null,
     canReframe: Boolean = true,
+    /** Sits over the top of the map, full screen too. */
+    banner: @Composable () -> Unit = {},
     more: @Composable ColumnScope.() -> Unit = {},
 ) {
     var zoomSteps by remember { mutableStateOf(0) }
@@ -58,6 +60,7 @@ internal fun ControlledMap(
             // Dragging the map away is asking to look elsewhere.
             onDrag = { following = false },
         )
+        Box(Modifier.align(Alignment.TopCenter).padding(TowAlong.spacing.sm)) { banner() }
         Column(
             Modifier.align(Alignment.BottomEnd).padding(TowAlong.spacing.sm),
             Arrangement.spacedBy(TowAlong.spacing.xs),
@@ -85,7 +88,7 @@ internal fun ControlledMap(
                 TowAlongIconButton(TowAlongIcons.Back, stringResource(Res.string.back), { expanded = false })
                 TowAlongText(fullScreenTitle, role = TextRole.Title)
             }
-            ControlledMap(scene, Modifier.weight(1f).fillMaxWidth(), route, onPin = onPin)
+            ControlledMap(scene, Modifier.weight(1f).fillMaxWidth(), route, onPin = onPin, banner = banner)
         }
     }
 }

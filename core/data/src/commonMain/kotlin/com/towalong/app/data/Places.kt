@@ -1,5 +1,7 @@
 package com.towalong.app.data
 
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
@@ -23,7 +25,20 @@ interface Router {
 
     /** The road with every bend, for drawing. */
     suspend fun path(from: Place, to: Place): Outcome<List<LatLng>> = route(from, to)
+
+    /** The road to draw and how long it takes to drive. Without traffic to go by, at an ordinary pace. */
+    suspend fun trip(from: Place, to: Place): Outcome<Trip> = when (val road = path(from, to)) {
+        is Outcome.Success -> Outcome.Success(Trip(road.value, (road.value.lengthKm() / TOWING_KMH).hours))
+        is Outcome.Failure -> road
+    }
 }
+
+/** A way by road: [path] with every bend, and how long it takes. */
+data class Trip(val path: List<LatLng>, val duration: Duration)
+
+fun List<LatLng>.lengthKm(): Double = zipWithNext { a, b -> a.distanceKmTo(b) }.sum()
+
+private const val TOWING_KMH = 60.0
 
 interface DeviceLocation {
     /** Where the phone is now. Ask for permission first. */

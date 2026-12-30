@@ -356,4 +356,10 @@
     <string name="zoom_out">Zoom arrière</string>
     <string name="show_whole_map">Voir toute la carte</string>
     <string name="follow_truck">Suivre le camion</string>
+    <string name="arriving_now">Arrivée imminente</string>
+    <string name="pickup_in">Prise en charge dans %1$s min</string>
+    <string name="dropoff_in">Livraison dans %1$s min</string>
+    <string name="eta_detail">Arrivée vers %1$s · encore %2$s</string>
+    <string name="distance_km">%1$s km</string>
+    <string name="distance_m">%1$s m</string>
 </resources>
