@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds the Android app and hands it to testers through Firebase App Distribution.
+# Builds the Android release and hands it to testers through Firebase App Distribution.
 # Needs the Firebase CLI, signed in: npm install -g firebase-tools && firebase login
+# and your release key, named in keystore.properties: see docs/firebase-setup.md.
 #
 #   scripts/distribute-android.sh                     to the "testers" group, noting the latest commits
 #   scripts/distribute-android.sh "What to try"       with your own note
@@ -16,13 +17,14 @@ config=androidApp/google-services.json
 command -v firebase >/dev/null || { echo "Install the Firebase CLI first: npm install -g firebase-tools" >&2; exit 1; }
 [ -f "$config" ] || { echo "$config is missing, so the app would only run in demo mode." >&2; exit 1; }
 [ -f androidApp/src/main/res/values/mapbox.xml ] || { echo "androidApp/src/main/res/values/mapbox.xml is missing, so there would be no map." >&2; exit 1; }
+[ -f keystore.properties ] || { echo "keystore.properties is missing: see 'Sending test builds' in docs/firebase-setup.md." >&2; exit 1; }
 
 # The app's Firebase ID, read from its own settings.
 app_id=$(sed -n 's/.*"mobilesdk_app_id": *"\([^"]*\)".*/\1/p' "$config" | head -1)
 project=$(sed -n 's/.*"project_id": *"\([^"]*\)".*/\1/p' "$config" | head -1)
 
 # Each commit counts one up, so a newer build always has a higher number.
-./gradlew :androidApp:assembleDebug -PversionCode="$(git rev-list --count HEAD)"
+./gradlew :androidApp:assembleRelease -PversionCode="$(git rev-list --count HEAD)"
 
-firebase appdistribution:distribute androidApp/build/outputs/apk/debug/androidApp-debug.apk \
+firebase appdistribution:distribute androidApp/build/outputs/apk/release/androidApp-release.apk \
   --project "$project" --app "$app_id" --groups "$group" --release-notes "$notes"

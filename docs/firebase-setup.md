@@ -177,8 +177,24 @@ including its addresses.
 1. In the Firebase console, open **App Distribution** and click **Get started** for the Android app.
 2. Under **Testers & Groups**, add a group whose name (alias) is `testers` and put their email addresses in it.
 3. Once per computer: `npm install -g firebase-tools`, then `firebase login`.
-4. Each time: `scripts/distribute-android.sh "What to try"`.
+4. Once, make the release key, in the project folder. It asks for a password:
 
-The build is a debug build, signed with the debug key of the computer that makes it. Phone and Google sign-in work only if
-that key's SHA-1 and SHA-256 are on the Android app in **Project settings** (`./gradlew :androidApp:signingReport`
-prints them). A build made on another computer has another key, and testers must uninstall before installing it.
+   ```bash
+   keytool -genkeypair -v -keystore towalong-release.jks -alias towalong -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+5. Put a file named `keystore.properties` beside it:
+
+   ```properties
+   storeFile=towalong-release.jks
+   storePassword=your password
+   keyAlias=towalong
+   keyPassword=your password
+   ```
+
+6. Add the key's SHA-1 and SHA-256 to the Android app in **Project settings**, or phone and Google sign-in will fail.
+   `./gradlew :androidApp:signingReport` prints them, under `Variant: release`.
+7. Each time: `scripts/distribute-android.sh "What to try"`.
+
+**Back up the key and its password somewhere safe.** Neither is in the repository, and an app can only be updated by a
+build signed with the same key.
