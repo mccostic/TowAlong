@@ -1,6 +1,6 @@
 package com.towalong.app.feature.settings
 
-import com.towalong.app.designsystem.components.TowAlongRadioGroup
+import androidx.compose.ui.text.intl.Locale
 import com.towalong.app.model.AppLanguage
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
@@ -106,21 +106,13 @@ internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent:
     }
 }
 
+/** English, or French when switched on. Until it is touched it shows what the phone is set to. */
 @Composable
-private fun Language(chosen: AppLanguage, onChoose: (AppLanguage) -> Unit) {
+private fun Language(chosen: AppLanguage?, onChoose: (AppLanguage) -> Unit) {
+    val french = (chosen?.tag ?: Locale.current.language) == AppLanguage.FRENCH.tag
     TowAlongText(stringResource(Res.string.language), role = TextRole.Subtitle)
-    TowAlongRadioGroup(
-        AppLanguage.entries, chosen,
-        {
-            // Each language is named in itself, so it can be found by someone who can't read the current one.
-            when (it) {
-                AppLanguage.SYSTEM -> stringResource(Res.string.language_system)
-                AppLanguage.ENGLISH -> "English"
-                AppLanguage.FRENCH -> "Français"
-            }
-        },
-        onChoose,
-    )
+    // Named in French, so that it can be found by someone who can't read English.
+    TowAlongSwitch("Français", french, { onChoose(if (it) AppLanguage.FRENCH else AppLanguage.ENGLISH) })
 }
 
 private val RADII = listOf(25, 50, 100, 150)

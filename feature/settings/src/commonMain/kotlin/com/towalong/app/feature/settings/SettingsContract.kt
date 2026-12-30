@@ -9,7 +9,8 @@ import com.towalong.app.model.Truck
 data class SettingsState(
     /** The registered company; null if it hasn't applied yet. */
     val company: ProviderDetails? = null,
-    val language: AppLanguage = AppLanguage.SYSTEM,
+    /** Null while none has been chosen. */
+    val language: AppLanguage? = null,
     /** The truck as it stands in the form, until saved. */
     val truck: Truck? = null,
     /** Until the saved details arrive. */
@@ -36,7 +37,7 @@ sealed interface SettingsMutation {
     data class Loaded(val company: ProviderDetails?) : SettingsMutation
     data class TruckPicked(val value: Truck) : SettingsMutation
     data object Working : SettingsMutation
-    data class LanguagePicked(val value: AppLanguage) : SettingsMutation
+    data class LanguagePicked(val value: AppLanguage?) : SettingsMutation
     data object Saved : SettingsMutation
     data class Failed(val error: AppError) : SettingsMutation
 }

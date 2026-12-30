@@ -57,7 +57,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun App() {
     initKoin(rememberFirebaseStarted(), rememberMapboxToken(), rememberIsDebugBuild(), rememberLanguageStore())
     val language by koinInject<LanguageSettings>().language.collectAsStateWithLifecycle()
-    ProvideAppLanguage(language.tag) {
+    ProvideAppLanguage(language?.tag) {
         TowAlongTheme {
             // Not inset here: the onboarding draws behind the system bars.
             Box(Modifier.fillMaxSize().background(TowAlong.colors.background)) {
