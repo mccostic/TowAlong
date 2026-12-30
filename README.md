@@ -10,6 +10,8 @@ mark a tow delivered.
 One app, two views: customers get Request, Jobs and Account; towing companies get Drive, Jobs and Account.
 The account type is chosen at sign-up. A company can be listed and take jobs once it is approved.
 
+The team running the service approves and suspends companies in the web [admin panel](docs/firebase-setup.md#admin-panel).
+
 ## Run it
 
 Open in Android Studio and run `androidApp`, or open `iosApp` in Xcode (needs a Mac).

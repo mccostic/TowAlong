@@ -97,27 +97,53 @@ FCM token, so it sends to `token`. The `platform` field says which.
 
   The capability is not committed because it stops the app being signed with a free Apple account.
 
-## Approving a towing company
+## Admin panel
 
-A company hands in its driver's licence, vehicle registration and insurance with its application, and is
-`PENDING`. To review one:
+A web page for your team, in `admin/`. Each person signs in with Google and gets one role:
 
-1. Open **Storage → companies → (the company's id)** and check all three files.
-2. Open **Firestore → companies → (the same id)** and change `status` to `APPROVED` or `REJECTED`.
+| | Owner | Manager | Reviewer | Support |
+| --- | --- | --- | --- | --- |
+| See towing companies | yes | yes | yes | yes |
+| Open company documents | yes | yes | yes | |
+| Approve or reject applications | yes | yes | yes | |
+| Suspend companies and lift suspensions | yes | yes | | |
+| See jobs and contact details | yes | yes | | yes |
+| Cancel jobs | yes | yes | | yes |
+| Add and remove admins, and set their roles | yes | | | |
 
-The app updates on its own. A rejected company can send its application again. Only you can approve: the
-rules stop the app from setting `status` to anything but `PENDING`, and stop an approved company from
-replacing its documents. To make a company hand them in again, set `status` back to `PENDING` and delete its
-`documents` field.
+The security rules enforce this table, not only the page.
 
-## Suspending a towing company
+### Set it up once
 
-In **Firestore → companies → (its id)**, change `status` to `SUSPENDED`. The app shows the company an
-"Account suspended" screen at once, and the rules stop it listing, taking or working jobs, or applying again.
-Set `status` back to `APPROVED` to lift it.
+1. In **Project settings → Your apps**, add a **Web app** and tick Firebase Hosting. Nothing needs copying.
+2. In **Firestore**, make the collection `admins`, with a document whose **id is your Google address in lower
+   case** and one field, `role` (string) = `OWNER`.
+3. Deploy (this builds the page, so Node must be installed):
 
-Also delete its document under **Firestore → trips**, if there is one: the app only removes the listing itself
-once the company next opens it. A job it had already accepted stays with it, so tell that customer to cancel.
+```bash
+firebase deploy --only hosting,firestore:rules,storage
+```
+
+The panel is then at `https://<project-id>.web.app`. Add everyone else from its **Team** tab. You can't change
+or remove yourself, so there is always an owner.
+
+### Suspending a company
+
+**Companies → Suspend** shuts the company out of the app at once and takes its listing down. Lifting it puts
+the company back as it was, so a company that was never approved goes back to waiting. A job it had already
+accepted stays with it: cancel it from the **Jobs** tab.
+
+### Trying it on your machine
+
+```bash
+npm --prefix admin ci && npm --prefix admin run build
+```
+
+```bash
+firebase emulators:start --only auth,firestore,storage,hosting --project demo-towalong
+```
+
+Open `http://localhost:5050/?emulator`. Make the first owner in the emulator's database as above.
 
 ## What is stored
 

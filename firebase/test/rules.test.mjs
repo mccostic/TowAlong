@@ -1,7 +1,8 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { ref, uploadBytes, getBytes } from 'firebase/storage'
 import { readFileSync } from 'node:fs'
+import { can, ROLES } from '../../admin/src/access.js'
 import { after, before, beforeEach, test } from 'node:test'
 
 let env
@@ -256,3 +257,72 @@ test('a suspended company cannot apply again, work a job or be booked', async ()
   await assertSucceeds(deleteDoc(doc(db, 'trips/b')))
   await assertSucceeds(updateDoc(doc(as('a'), 'jobs/mine'), { status: 'CANCELLED' }))
 })
+
+// The admin panel
+
+const staffAs = (role) => env.authenticatedContext(`${role}-uid`, { email: `${role.toLowerCase()}@x.com`, email_verified: true })
+const staffDb = (role) => staffAs(role).firestore()
+const team = () => Promise.all(Object.keys(ROLES).map((role) => seed(`admins/${role.toLowerCase()}@x.com`, { role })))
+const expect = (allowed, action) => (allowed ? assertSucceeds(action()) : assertFails(action()))
+
+test('each admin role can do exactly what the panel says it can', async () => {
+  for (const role of Object.keys(ROLES)) {
+    await env.clearFirestore()
+    await team()
+    await seed('companies/b', company)
+    await seed('companies/c', approved)
+    await seed('trips/c', trip)
+    await seed('users/b', owner)
+    await seed('jobs/j', job)
+    await seed('jobs/j/contacts/customer', contact)
+    const db = staffDb(role)
+    await expect(can(role, 'viewCompanies'), () => getDocs(collection(db, 'companies')))
+    await expect(can(role, 'viewCompanies'), () => getDoc(doc(db, 'users/b')))
+    await expect(can(role, 'viewJobs'), () => getDocs(collection(db, 'jobs')))
+    await expect(can(role, 'viewJobs'), () => getDoc(doc(db, 'jobs/j/contacts/customer')))
+    await expect(can(role, 'review'), () => updateDoc(doc(db, 'companies/b'), { status: 'APPROVED' }))
+    await expect(can(role, 'suspend'), () => updateDoc(doc(db, 'companies/c'), { status: 'SUSPENDED', suspendedFrom: 'APPROVED' }))
+    await expect(can(role, 'suspend'), () => deleteDoc(doc(db, 'trips/c')))
+    await expect(can(role, 'cancelJobs'), () => updateDoc(doc(db, 'jobs/j'), { status: 'CANCELLED' }))
+    await expect(can(role, 'manageTeam'), () => setDoc(doc(db, 'admins/new@x.com'), { role: 'SUPPORT' }))
+    await expect(can(role, 'manageTeam'), () => getDocs(collection(db, 'admins')))
+  }
+})
+
+test('only documents reviewers can open a company file', async () => {
+  await team()
+  const file = 'companies/b/INSURANCE'
+  await assertSucceeds(uploadBytes(ref(env.authenticatedContext('b').storage(), file), new Uint8Array(8), { contentType: 'image/jpeg' }))
+  for (const role of Object.keys(ROLES)) {
+    await expect(can(role, 'viewDocuments'), () => getBytes(ref(staffAs(role).storage(), file)))
+  }
+})
+
+test('an owner cannot change their own entry, and a role needs a verified address', async () => {
+  await team()
+  const db = staffDb('OWNER')
+  await assertFails(updateDoc(doc(db, 'admins/owner@x.com'), { role: 'SUPPORT' }))
+  await assertFails(deleteDoc(doc(db, 'admins/owner@x.com')))
+  await assertSucceeds(updateDoc(doc(db, 'admins/support@x.com'), { role: 'MANAGER' }))
+  await assertFails(setDoc(doc(db, 'admins/New@x.com'), { role: 'SUPPORT' }))
+  await assertFails(setDoc(doc(db, 'admins/new@x.com'), { role: 'ADMIN' }))
+  const unverified = env.authenticatedContext('u', { email: 'owner@x.com', email_verified: false }).firestore()
+  await assertFails(getDocs(collection(unverified, 'companies')))
+  await assertFails(getDoc(doc(staffDb('REVIEWER'), 'admins/owner@x.com')))
+})
+
+test('admins move a company only along the allowed steps', async () => {
+  await team()
+  const db = staffDb('OWNER')
+  await seed('companies/b', company)
+  await assertFails(updateDoc(doc(db, 'companies/b'), { businessName: 'Other' }))
+  await assertSucceeds(updateDoc(doc(db, 'companies/b'), { status: 'SUSPENDED', suspendedFrom: 'PENDING' }))
+  // Lifting it does not approve someone who was never checked.
+  await assertFails(updateDoc(doc(db, 'companies/b'), { status: 'APPROVED', suspendedFrom: deleteField() }))
+  await assertSucceeds(updateDoc(doc(db, 'companies/b'), { status: 'PENDING', suspendedFrom: deleteField() }))
+  await seed('companies/d', { ...company, documents: {} })
+  await assertFails(updateDoc(doc(db, 'companies/d'), { status: 'APPROVED' }))
+  await seed('jobs/done', { ...job, status: 'DELIVERED' })
+  await assertFails(updateDoc(doc(db, 'jobs/done'), { status: 'CANCELLED' }))
+})
+

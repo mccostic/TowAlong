@@ -6,9 +6,32 @@ service cloud.firestore {
     function isMe(uid) { return request.auth != null && request.auth.uid == uid; }
     function text(value) { return value is string && value.size() > 0 && value.size() <= 100; }
 
+    // The admin panel's team, by Google address. admin/src/access.js shows the same table of who may do what.
+    function staff(roles) {
+      return request.auth != null && 'email' in request.auth.token && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.role in roles;
+    }
+    function anyStaff() { return staff(['OWNER', 'MANAGER', 'REVIEWER', 'SUPPORT']); }
+
+    // Only an owner changes the team, and never their own entry, so there is always an owner left. The first
+    // one is made by hand in the console.
+    match /admins/{email} {
+      function mine() { return request.auth != null && 'email' in request.auth.token && request.auth.token.email.lower() == email; }
+      function member() {
+        return email == email.lower()
+          && request.resource.data.keys().hasOnly(['role', 'addedBy', 'addedAt'])
+          && request.resource.data.role in ['OWNER', 'MANAGER', 'REVIEWER', 'SUPPORT'];
+      }
+      allow get: if (mine() && request.auth.token.email_verified == true) || staff(['OWNER']);
+      allow list: if staff(['OWNER']);
+      allow create, update: if staff(['OWNER']) && !mine() && member();
+      allow delete: if staff(['OWNER']) && !mine();
+    }
+
     // Name, phone and role. The role is chosen once.
     match /users/{uid} {
-      allow get: if isMe(uid);
+      allow get: if isMe(uid) || anyStaff();
       allow create: if isMe(uid)
         && request.resource.data.keys().hasOnly(['name', 'phone', 'role'])
         && request.resource.data.keys().hasAll(['name', 'phone', 'role'])
@@ -35,7 +58,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/companies/$(uid)).data.status == 'SUSPENDED';
     }
 
-    // A towing company. Approval and suspension are set by an administrator in the console, never by the app. Until then it
+    // A towing company. Approval and suspension are set by the admin panel or the console, never by the app. Until then it
     // can only send its application, complete with documents, or send it again.
     match /companies/{uid} {
       function application(data) {
@@ -54,6 +77,23 @@ service cloud.firestore {
       }
 
       allow get: if isMe(uid);
+      allow read: if anyStaff();
+
+      // What the admin panel may change.
+      function changed(fields) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields); }
+      allow update: if staff(['OWNER', 'MANAGER', 'REVIEWER']) && changed(['status'])
+        && resource.data.status in ['PENDING', 'REJECTED']
+        && (request.resource.data.status == 'REJECTED'
+          || (request.resource.data.status == 'APPROVED'
+            && resource.data.documents.keys().hasAll(['DRIVER_LICENCE', 'VEHICLE_REGISTRATION', 'INSURANCE'])));
+      // Suspending remembers what the company was, and lifting puts it back, so it approves nobody new.
+      allow update: if staff(['OWNER', 'MANAGER']) && changed(['status', 'suspendedFrom'])
+        && ((resource.data.status != 'SUSPENDED' && request.resource.data.status == 'SUSPENDED'
+            && request.resource.data.suspendedFrom == resource.data.status)
+          || (resource.data.status == 'SUSPENDED'
+            && request.resource.data.status == resource.data.get('suspendedFrom', 'APPROVED')
+            && !('suspendedFrom' in request.resource.data)));
+
       allow create: if isMe(uid)
         && get(/databases/$(database)/documents/users/$(uid)).data.role == 'TOWING_COMPANY'
         && application(request.resource.data);
@@ -85,7 +125,7 @@ service cloud.firestore {
         && request.resource.data.providerName
           == get(/databases/$(database)/documents/companies/$(uid)).data.businessName
         && request.resource.data.route is list;
-      allow delete: if isMe(uid);
+      allow delete: if isMe(uid) || staff(['OWNER', 'MANAGER']);
     }
 
     // A tow. The customer, the truck that took it and the truck it was booked with can see it; so can any
@@ -96,6 +136,12 @@ service cloud.firestore {
         || resource.data.providerId == request.auth.uid
         || resource.data.offeredTo == request.auth.uid
         || (resource.data.status == 'OPEN' && resource.data.offeredTo == '' && approved()));
+
+      allow read: if staff(['OWNER', 'MANAGER', 'SUPPORT']);
+      allow update: if staff(['OWNER', 'MANAGER', 'SUPPORT'])
+        && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'LOADED']
+        && request.resource.data.status == 'CANCELLED'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
 
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(
@@ -187,6 +233,7 @@ service cloud.firestore {
         function parent() { return get(/databases/$(database)/documents/jobs/$(job)).data; }
         function parentAfter() { return getAfter(/databases/$(database)/documents/jobs/$(job)).data; }
 
+        allow read: if staff(['OWNER', 'MANAGER', 'SUPPORT']);
         allow read: if request.auth != null
           && (parent().customerId == request.auth.uid || parent().providerId == request.auth.uid);
         allow create: if request.auth != null
