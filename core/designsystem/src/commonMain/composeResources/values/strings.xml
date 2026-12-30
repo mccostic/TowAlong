@@ -344,5 +344,6 @@
     <string name="request_again_help">Everything is kept. Just pick a new time.</string>
     <string name="requested_again">You've already requested this again.</string>
     <string name="view_new_request">View the new request</string>
-    <string name="start_new_request">To try again, start a new request from the Request tab.</string>
+    <string name="start_new_request">No truck took it. Start a new request.</string>
+    <string name="new_request">New request</string>
 </resources>

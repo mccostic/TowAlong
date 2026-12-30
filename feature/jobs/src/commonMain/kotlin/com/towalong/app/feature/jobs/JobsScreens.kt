@@ -125,10 +125,11 @@ fun JobDetailScreen(
     onBack: () -> Unit,
     onRequestAgain: (String) -> Unit,
     onOpenJob: (String) -> Unit,
+    onNewRequest: () -> Unit,
     viewModel: JobDetailViewModel = koinViewModel(key = jobId) { parametersOf(jobId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    JobDetailContent(state, onBack, onRequestAgain, onOpenJob, viewModel::onIntent)
+    JobDetailContent(state, onBack, onRequestAgain, onOpenJob, onNewRequest, viewModel::onIntent)
 }
 
 @Composable
@@ -137,6 +138,7 @@ internal fun JobDetailContent(
     onBack: () -> Unit,
     onRequestAgain: (String) -> Unit,
     onOpenJob: (String) -> Unit,
+    onNewRequest: () -> Unit,
     onIntent: (JobDetailIntent) -> Unit,
 ) {
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.job_title), onBack = onBack) }) {
@@ -161,18 +163,24 @@ internal fun JobDetailContent(
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
             Details(job, state.pictures, state.missing)
             if (state.isCustomer && job.status == JobStatus.EXPIRED) {
-                val replacement = state.replacedBy
-                if (replacement == null && job.request.repeatOf != null) {
-                    // It was itself asked again, and that is as far as it goes.
-                    TowAlongText(stringResource(Res.string.start_new_request), muted = true)
-                } else if (replacement == null) {
-                    TowAlongText(stringResource(Res.string.request_again_help), muted = true)
-                    TowAlongButton(stringResource(Res.string.request_again), { onRequestAgain(job.id) }, Modifier.fillMaxWidth())
-                } else {
-                    TowAlongText(stringResource(Res.string.requested_again), muted = true)
-                    TowAlongButton(
-                        stringResource(Res.string.view_new_request), { onOpenJob(replacement) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline,
-                    )
+                val replacement = state.replacement
+                val replacementEnded = replacement?.status.let { it == JobStatus.EXPIRED || it == JobStatus.CANCELLED }
+                when {
+                    replacement != null && !replacementEnded -> {
+                        TowAlongText(stringResource(Res.string.requested_again), muted = true)
+                        TowAlongButton(
+                            stringResource(Res.string.view_new_request), { onOpenJob(replacement.id) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline,
+                        )
+                    }
+                    replacement == null && job.request.repeatOf == null -> {
+                        TowAlongText(stringResource(Res.string.request_again_help), muted = true)
+                        TowAlongButton(stringResource(Res.string.request_again), { onRequestAgain(job.id) }, Modifier.fillMaxWidth())
+                    }
+                    // Asked twice and still no truck: from here it is a new request.
+                    else -> {
+                        TowAlongText(stringResource(Res.string.start_new_request), muted = true)
+                        TowAlongButton(stringResource(Res.string.new_request), onNewRequest, Modifier.fillMaxWidth())
+                    }
                 }
             }
             Actions(state, job, onIntent)
