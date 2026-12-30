@@ -23,12 +23,16 @@ private object Quiet : AppLogger {
 class VpicCatalogTest {
     private val asked = mutableListOf<String>()
 
-    private fun catalog(status: HttpStatusCode = HttpStatusCode.OK, body: (path: String) -> String) =
+    private fun catalog(
+        status: HttpStatusCode = HttpStatusCode.OK,
+        contentType: String = "application/json",
+        body: (path: String) -> String,
+    ) =
         HttpClientFactory(Quiet, logRequests = false).create(
             MockEngine { request ->
                 val path = request.url.encodedPath
                 asked += path
-                respond(body(path), status, headersOf(HttpHeaders.ContentType, "application/json"))
+                respond(body(path), status, headersOf(HttpHeaders.ContentType, contentType))
             },
         ).let { VpicCatalog(it, Quiet) }
 
@@ -82,6 +86,16 @@ class VpicCatalogTest {
         )
         assertEquals(Outcome.Success(null), catalog.specs("Honda", "Pilot", 2018))
         assertEquals(1, asked.size)
+    }
+
+    /** The service labels its specifications this way, unlike its other lists. */
+    @Test
+    fun theWeightIsReadFromTextJson() = runTest {
+        val catalog = catalog(contentType = "text/json; charset=utf-8") {
+            """{"Count":1,"Results":[${spec("BENTAYGA", "2422")}]}"""
+        }
+        val found = catalog.specs("Bentley", "Bentayga", 2019) as Outcome.Success
+        assertEquals(2422, found.value?.weightKg)
     }
 
     @Test
