@@ -8,13 +8,17 @@ import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.Trip
 import com.towalong.app.model.TruckType
 
+/** From a light trailer to a heavy wrecker; outside this it is taken for a typing slip. */
+val TRUCK_WEIGHT_KG = 500..40_000
+
 data class Application(
     val businessName: String = "",
     val truckType: TruckType = TruckType.FLATBED,
     val maxWeightKg: Int = 3500,
     val documents: Map<DocumentKind, DocumentFile> = emptyMap(),
 ) {
-    val isComplete: Boolean get() = businessName.isNotBlank() && documents.keys.containsAll(DocumentKind.entries)
+    val isComplete: Boolean
+        get() = businessName.isNotBlank() && maxWeightKg in TRUCK_WEIGHT_KG && documents.keys.containsAll(DocumentKind.entries)
 }
 
 data class TripForm(
