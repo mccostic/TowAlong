@@ -1,0 +1,27 @@
+package com.towalong.app.feature.drive
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import io.github.alexzhirkevich.compottie.Compottie
+import io.github.alexzhirkevich.compottie.LottieCompositionSpec
+import io.github.alexzhirkevich.compottie.rememberLottieComposition
+import io.github.alexzhirkevich.compottie.rememberLottiePainter
+import towalong.feature.drive.generated.resources.Res
+
+/** The truck asleep for the night, for a company that has switched itself off. */
+@Composable
+internal fun OffDutyArtwork() {
+    val composition by rememberLottieComposition {
+        LottieCompositionSpec.JsonString(Res.readBytes("files/offduty.json").decodeToString())
+    }
+    // Decoration: the words below say what being off means. It keeps its space while the file is read.
+    Image(
+        rememberLottiePainter(composition, iterations = Compottie.IterateForever),
+        contentDescription = null,
+        modifier = Modifier.fillMaxWidth().aspectRatio(360f / 300f),
+    )
+}
