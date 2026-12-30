@@ -1,5 +1,7 @@
 package com.towalong.app.maps
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
 import com.towalong.app.model.Problem
 import android.Manifest
 import android.annotation.SuppressLint
@@ -55,6 +57,15 @@ internal actual fun deviceLocation(): DeviceLocation = object : DeviceLocation {
         } catch (e: Exception) {
             Outcome.Failure(AppError.Unexpected(e.message))
         }
+    }
+}
+
+@Composable
+internal actual fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
     }
 }
 

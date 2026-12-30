@@ -15,6 +15,9 @@ data class RouteDrawing(
     /** Looking around for cars, not at one route. */
     val browsing: Boolean = false,
     val pins: List<MapPin> = emptyList(),
+    /** The tow truck being followed, and which way it faces. */
+    val truck: LatLng? = null,
+    val truckHeading: Float = 0f,
 )
 
 /** A car to be fetched, seen from above on the map. */

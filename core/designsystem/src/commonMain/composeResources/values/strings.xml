@@ -346,4 +346,5 @@
     <string name="view_new_request">View the new request</string>
     <string name="start_new_request">No truck took it. Start a new request.</string>
     <string name="new_request">New request</string>
+    <string name="waiting_for_truck">Waiting for the truck's location…</string>
 </resources>

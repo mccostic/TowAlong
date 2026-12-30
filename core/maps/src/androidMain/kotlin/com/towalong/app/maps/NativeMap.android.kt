@@ -1,5 +1,6 @@
 package com.towalong.app.maps
 
+import towalong.core.designsystem.generated.resources.map_tow_truck
 import towalong.core.designsystem.generated.resources.map_car
 import towalong.core.designsystem.generated.resources.Res
 import org.jetbrains.compose.resources.painterResource
@@ -79,7 +80,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
     // Looking around for cars, the map stays north up, which keeps the vehicles on it pointing right.
     val browsing = route.browsing
     val mapState = rememberMapState {
-        if (browsing) gesturesSettings = GesturesSettings { rotateEnabled = false; pitchEnabled = false }
+        if (browsing || route.truck != null) gesturesSettings = GesturesSettings { rotateEnabled = false; pitchEnabled = false }
     }
     MapboxMap(
         modifier, mapViewportState = viewport, mapState = mapState,
@@ -105,6 +106,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
         }
         route.pickup?.let { Pin(it, "A", accent, Color.White) }
         route.dropoff?.let { Pin(it, "B", ink, paper) }
+        route.truck?.let { TruckPin(it, route.truckHeading) }
     }
 }
 
@@ -158,6 +160,26 @@ private fun CarPin(pin: MapPin, accent: Color, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Image(painterResource(Res.drawable.map_car), null, Modifier.size(width = 32.dp, height = 59.dp).rotate(pin.heading))
+        }
+    }
+}
+
+/** The tow truck being followed, centred on where it is and facing where it is going. */
+@Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
+@Composable
+@MapboxMapComposable
+private fun TruckPin(at: LatLng, heading: Float) {
+    ViewAnnotation(
+        viewAnnotationOptions {
+            geometry(at.point())
+            annotationAnchor { anchor(ViewAnnotationAnchor.CENTER) }
+            allowOverlap(true)
+            // Above the lettered pins.
+            selected(true)
+        },
+    ) {
+        Box(Modifier.size(66.dp).semantics { contentDescription = "Tow truck" }, contentAlignment = Alignment.Center) {
+            Image(painterResource(Res.drawable.map_tow_truck), null, Modifier.size(width = 34.dp, height = 62.dp).rotate(heading))
         }
     }
 }

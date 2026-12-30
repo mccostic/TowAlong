@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="88" viewBox="0 0 48 88">
+  <!-- A flatbed tow truck seen from above, pointing north. The app draws PNGs made from this. -->
+  <defs>
+    <linearGradient id="cab" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C94400"/><stop offset=".2" stop-color="#FF6A14"/><stop offset=".5" stop-color="#FF8536"/>
+      <stop offset=".8" stop-color="#FF6A14"/><stop offset="1" stop-color="#B83E00"/>
+    </linearGradient>
+    <linearGradient id="bed" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8E97A8"/><stop offset=".5" stop-color="#D9DEE7"/><stop offset="1" stop-color="#858D9D"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4A5468"/><stop offset=".5" stop-color="#1C2230"/><stop offset="1" stop-color="#10141D"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-30%" width="200%" height="160%"><feGaussianBlur stdDeviation="2.6"/></filter>
+  </defs>
+  <path d="M13 5H35Q40 5 40 12V80Q40 84 36 84H12Q8 84 8 80V12Q8 5 13 5Z" fill="#000" opacity=".34" filter="url(#soft)" transform="translate(1.5 2)"/>
+  <g fill="#161A26">
+    <rect x="6" y="16" width="5" height="11" rx="2"/><rect x="37" y="16" width="5" height="11" rx="2"/>
+    <rect x="6" y="58" width="5" height="15" rx="2"/><rect x="37" y="58" width="5" height="15" rx="2"/>
+  </g>
+  <path d="M9 17L4 19Q3 22 5 23L9 21ZM39 17L44 19Q45 22 43 23L39 21Z" fill="#2A3040"/>
+  <!-- Cab. -->
+  <path d="M24 4C33 4 38 6.500 38.500 13L39 30Q39 33 36 33H12Q9 33 9 30L9.500 13C10 6.500 15 4 24 4Z" fill="url(#cab)" stroke="#9A3400" stroke-width=".7"/>
+  <path d="M12.500 13C19 10 29 10 35.500 13L34 21C27 19.500 21 19.500 14 21Z" fill="url(#glass)"/>
+  <rect x="17" y="24.500" width="14" height="4" rx="1.500" fill="#2A3040"/>
+  <rect x="18.500" y="25.300" width="4.500" height="2.400" rx="1" fill="#FFD66B"/><rect x="25" y="25.300" width="4.500" height="2.400" rx="1" fill="#FFD66B"/>
+  <path d="M12 8.500Q14 6.500 17.500 6L17 8.200Q14.500 8.600 13 10ZM36 8.500Q34 6.500 30.500 6L31 8.200Q33.500 8.600 35 10Z" fill="#FFF3D6"/>
+  <!-- Flat bed, its rails and ramps. -->
+  <rect x="8.500" y="35" width="31" height="47" rx="2.500" fill="url(#bed)" stroke="#6C7483" stroke-width=".7"/>
+  <rect x="12.500" y="38" width="23" height="41" rx="1" fill="#C3CAD6"/>
+  <g stroke="#A8B0BE" stroke-width=".8"><path d="M12.500 45H35.500M12.500 52H35.500M12.500 59H35.500M12.500 66H35.500M12.500 73H35.500"/></g>
+  <!-- Boom and hook. -->
+  <rect x="22" y="36" width="4" height="24" rx="1.500" fill="#C94400"/>
+  <circle cx="24" cy="38" r="3.200" fill="#2A3040"/>
+  <path d="M24 60V63.500A3.200 3.200 0 1 1 20.800 66.700" fill="none" stroke="#2A3040" stroke-width="2" stroke-linecap="round"/>
+  <path d="M10 79.500H15V81.500H10ZM33 79.500H38V81.500H33Z" fill="#E5402F"/>
+</svg>

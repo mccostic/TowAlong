@@ -20,6 +20,8 @@ interface MapViewHandle {
     val view: UIView
     fun moveCamera(center: LatLng, zoom: Double)
     fun draw(pickup: LatLng?, dropoff: LatLng?, line: List<LatLng>)
+    /** The tow truck being followed; none without [at]. */
+    fun drawTruck(at: LatLng?, heading: Float)
     fun drawCars(pins: List<MapPin>, browsing: Boolean)
 }
 
@@ -69,6 +71,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
                 drawn[0] = route
                 map.draw(route.pickup, route.dropoff, route.line)
                 map.drawCars(route.pins, route.browsing)
+                map.drawTruck(route.truck, route.truckHeading)
             }
         },
     )

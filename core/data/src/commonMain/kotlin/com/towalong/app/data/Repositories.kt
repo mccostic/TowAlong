@@ -1,5 +1,6 @@
 package com.towalong.app.data
 
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
@@ -89,6 +90,12 @@ interface JobRepository {
 
     /** Records that one of the customer's requests ran out of time with no truck. */
     suspend fun expire(jobId: String): Outcome<Unit>
+
+    /** Where the truck on a job is, as its driver's phone last reported. Null until it has. */
+    fun observeTruck(jobId: String): Flow<LatLng?>
+
+    /** Reports where the truck is, to the customer of the job it is out on. */
+    suspend fun shareTruck(jobId: String, at: LatLng): Outcome<Unit>
 
     /** Marks a loaded vehicle delivered, with a picture of it where it was left. */
     suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit>

@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Problem
 import kotlin.test.assertIs
 import com.towalong.app.data.Telemetry
@@ -100,6 +101,14 @@ class FirebaseJobsTest {
         val path = mine().photos.flatten().single()
         assertEquals("image/jpeg", files.uploaded[path])
         assertEquals(7, (jobs.photo(path) as Outcome.Success).value.single())
+    }
+
+    @Test
+    fun theTruckReportsWhereItIsAndTheCustomerSeesIt() = runTest {
+        seed()
+        assertNull(jobs.observeTruck("j").first())
+        jobs.shareTruck("j", LatLng(46.1, -64.8))
+        assertEquals(LatLng(46.1, -64.8), jobs.observeTruck("j").first())
     }
 
     @Test

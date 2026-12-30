@@ -2,6 +2,8 @@
 
 package com.towalong.app.maps
 
+import platform.UIKit.UIApplication
+import androidx.compose.runtime.DisposableEffect
 import com.towalong.app.model.Problem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -28,6 +30,14 @@ import platform.darwin.NSObject
 @Composable
 actual fun rememberMapboxToken(): String? = remember {
     (NSBundle.mainBundle.objectForInfoDictionaryKey("MBXAccessToken") as? String)?.ifBlank { null }
+}
+
+@Composable
+internal actual fun KeepScreenOn() {
+    DisposableEffect(Unit) {
+        UIApplication.sharedApplication.idleTimerDisabled = true
+        onDispose { UIApplication.sharedApplication.idleTimerDisabled = false }
+    }
 }
 
 /** iOS asks for permission as part of locating, see below. */

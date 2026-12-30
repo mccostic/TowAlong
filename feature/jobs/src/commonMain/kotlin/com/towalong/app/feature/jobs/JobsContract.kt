@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Availability
 import com.towalong.app.model.Place
 import com.towalong.app.model.AppError
@@ -28,6 +29,8 @@ sealed interface JobsMutation {
 data class JobDetailState(
     val userId: String = "",
     val job: Job? = null,
+    /** Where the truck is, while it is out on the job. */
+    val truck: LatLng? = null,
     /** The request made to replace this one once it expired. */
     val replacement: Job? = null,
     val loading: Boolean = true,
@@ -56,6 +59,7 @@ sealed interface JobDetailIntent {
 }
 
 sealed interface JobDetailMutation {
+    data class TruckMoved(val at: LatLng?) : JobDetailMutation
     data class Loaded(val userId: String, val job: Job?, val replacement: Job? = null) : JobDetailMutation
     data class Picture(val path: String, val bytes: ByteArray) : JobDetailMutation
     data class PictureMissing(val path: String) : JobDetailMutation

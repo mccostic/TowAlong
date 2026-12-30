@@ -1,5 +1,6 @@
 package com.towalong.app
 
+import com.towalong.app.maps.ShareTruckLocation
 import com.towalong.app.feature.jobs.RequestsMapScreen
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
@@ -53,6 +54,9 @@ internal fun MainScaffold(isCompany: Boolean) {
     val current by navigation.currentBackStackEntryAsState()
     val openJob: (String) -> Unit = { navigation.navigate(JobRoute(it)) }
     val openMap: () -> Unit = { navigation.navigate(RequestsMapRoute) }
+
+    // Wherever the driver is in the app, the customer of a job under way can follow the truck.
+    if (isCompany) ShareTruckLocation()
 
     TowAlongScaffold(
         bottomBar = {
