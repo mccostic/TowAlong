@@ -97,10 +97,15 @@ fun TowAlongBottomBar(items: List<BottomBarItem>, selectedIndex: Int, onSelect: 
 fun TowAlongScreen(
     modifier: Modifier = Modifier,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
+    /** For a screen with only a message to show: it sits in the middle, and still scrolls if it doesn't fit. */
+    centered: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            contentAlignment = if (centered) Alignment.Center else Alignment.TopCenter,
+        ) {
             ScreenColumn(content = content)
         }
         if (actions != null) ScreenColumn(Arrangement.spacedBy(TowAlong.spacing.sm), actions)
