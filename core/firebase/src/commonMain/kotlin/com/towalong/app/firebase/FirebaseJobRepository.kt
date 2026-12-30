@@ -169,7 +169,26 @@ internal class FirebaseJobRepository(
             files.upload(proof, photo.bytes, photo.contentType!!)
             documents.update(path(jobId), mapOf("status" to JobStatus.DELIVERED.name, "deliveryPhoto" to proof))
         }
+        if (outcome is Outcome.Success) lookFromDropoffOf(jobId)
         return if (outcome == Outcome.Failure(AppError.NotAllowed)) Outcome.Failure(AppError.Conflict) else outcome
+    }
+
+    /**
+     * Having dropped a vehicle off, that is where the truck is, so jobs are offered from there. The delivery
+     * stands whether or not this works.
+     */
+    private suspend fun lookFromDropoffOf(jobId: String) {
+        telemetry.attempt {
+            val dropoff = documents.get(path(jobId))?.let { jobOf(jobId, it).request.dropoff } ?: return@attempt
+            documents.update(
+                "companies/${userId()}",
+                mapOf(
+                    "availableName" to dropoff.name,
+                    "availableLat" to dropoff.location.lat,
+                    "availableLng" to dropoff.location.lng,
+                ),
+            )
+        }
     }
 
     override suspend fun photo(path: String): Outcome<ByteArray> =

@@ -69,7 +69,9 @@ class DemoBackendTest {
         backend.advance("demo-job", JobStatus.IN_TRANSIT)
         backend.advance("demo-job", JobStatus.ARRIVED)
         backend.deliver("demo-job", DocumentFile("proof.jpg", byteArrayOf(1)))
-        assertEquals(JobStatus.DELIVERED, backend.observeMyJobs().value().single().status)
+        val job = backend.observeMyJobs().value().single()
+        assertEquals(JobStatus.DELIVERED, job.status)
+        assertEquals(job.request.dropoff, backend.observeProfile().value().provider?.availableAt)
     }
 
     @Test
