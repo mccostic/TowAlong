@@ -35,13 +35,13 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object GalleryRoute
 @Serializable internal data class JobRoute(val jobId: String)
 
-private class Tab(val route: Any, val label: StringResource, val icon: ImageVector)
+private class Tab(val route: Any, val label: StringResource, val icon: @Composable () -> ImageVector)
 
-private val jobs = Tab(JobsRoute, Res.string.tab_jobs, TowAlongIcons.List)
-private val settings = Tab(SettingsRoute, Res.string.tab_settings, TowAlongIcons.Settings)
-private val account = Tab(AccountRoute, Res.string.tab_account, TowAlongIcons.Person)
-private val customerTabs = listOf(Tab(RequestRoute, Res.string.tab_request, TowAlongIcons.Pin), jobs, settings, account)
-private val companyTabs = listOf(Tab(DriveRoute, Res.string.tab_drive, TowAlongIcons.Truck), jobs, settings, account)
+private val jobs = Tab(JobsRoute, Res.string.tab_jobs, { TowAlongIcons.List })
+private val settings = Tab(SettingsRoute, Res.string.tab_settings, { TowAlongIcons.Settings })
+private val account = Tab(AccountRoute, Res.string.tab_account, { TowAlongIcons.Person })
+private val customerTabs = listOf(Tab(RequestRoute, Res.string.tab_request, { TowAlongIcons.Pin }), jobs, settings, account)
+private val companyTabs = listOf(Tab(DriveRoute, Res.string.tab_drive, { TowAlongIcons.Truck }), jobs, settings, account)
 
 @Composable
 internal fun MainScaffold(isCompany: Boolean) {
@@ -53,7 +53,7 @@ internal fun MainScaffold(isCompany: Boolean) {
     TowAlongScaffold(
         bottomBar = {
             TowAlongBottomBar(
-                items = tabs.map { BottomBarItem(stringResource(it.label), it.icon) },
+                items = tabs.map { BottomBarItem(stringResource(it.label), it.icon()) },
                 selectedIndex = tabs.indexOfFirst { current?.destination?.hasRoute(it.route::class) == true },
                 onSelect = { index ->
                     navigation.navigate(tabs[index].route) {

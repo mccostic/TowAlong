@@ -1,5 +1,9 @@
 package com.towalong.app.designsystem.components
 
+import towalong.core.designsystem.generated.resources.tow_truck
+import towalong.core.designsystem.generated.resources.Res
+import org.jetbrains.compose.resources.vectorResource
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -20,7 +24,10 @@ object TowAlongIcons {
     val Close = icon("Close", "M6 6l12 12 M18 6L6 18")
     val Pin = icon("Pin", "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0")
     val List = icon("List", "M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01")
-    val Truck = icon("Truck", "M2 6h11v10H2z M13 10h5l3 3v3h-8 M5 17.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0 M15.5 17.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0")
+    /** A tow truck, drawn in design/tow_truck.svg. */
+    val Truck: ImageVector
+        @Composable get() = vectorResource(Res.drawable.tow_truck)
+
     val Person = icon("Person", "M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M4 21c0-4 3.6-6 8-6s8 2 8 6")
     val Settings = icon(
         "Settings",

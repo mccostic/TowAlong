@@ -1,0 +1,11 @@
+<!-- The source of core/designsystem/.../drawable/tow_truck.xml, which is what the app draws. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 17V8h4.5l3.5 5v4h-2"/>
+  <path d="M15 17H9"/>
+  <path d="M5 17H2v-3h11"/>
+  <path d="M11.5 14L5 5v4.5"/>
+  <path d="M5 9.5a1.7 1.7 0 1 1-2.4 1.6"/>
+  <path d="M5 17.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/>
+  <path d="M15 17.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/>
+</svg>
