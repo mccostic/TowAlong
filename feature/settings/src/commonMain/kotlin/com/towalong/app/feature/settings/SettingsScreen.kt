@@ -30,6 +30,7 @@ import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
@@ -106,13 +107,17 @@ internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent:
     }
 }
 
-/** English, or French when switched on. Until it is touched it shows what the phone is set to. */
+/** Until one is picked, the one the phone is set to is shown as chosen. */
 @Composable
 private fun Language(chosen: AppLanguage?, onChoose: (AppLanguage) -> Unit) {
-    val french = (chosen?.tag ?: Locale.current.language) == AppLanguage.FRENCH.tag
+    val shown = chosen ?: AppLanguage.entries.find { it.tag == Locale.current.language } ?: AppLanguage.ENGLISH
     TowAlongText(stringResource(Res.string.language), role = TextRole.Subtitle)
-    // Named in French, so that it can be found by someone who can't read English.
-    TowAlongSwitch("Français", french, { onChoose(if (it) AppLanguage.FRENCH else AppLanguage.ENGLISH) })
+    TowAlongSegmentedControl(
+        AppLanguage.entries, shown,
+        // Each is named in itself, so it can be found by someone who can't read the other.
+        { if (it == AppLanguage.FRENCH) "Français" else "English" },
+        onChoose,
+    )
 }
 
 private val RADII = listOf(25, 50, 100, 150)
