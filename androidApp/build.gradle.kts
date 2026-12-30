@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -10,6 +11,10 @@ if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.googleServices.get().pluginId)
     apply(plugin = libs.plugins.firebaseCrashlytics.get().pluginId)
 }
+
+// The release key and its passwords stay on your computer: keystore.properties is not in the repository.
+val releaseKey = rootProject.file("keystore.properties").takeIf { it.exists() }
+    ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 kotlin {
     compilerOptions {
@@ -37,7 +42,8 @@ android {
         applicationId = "com.towalong.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
+        // Given by scripts/distribute-android.sh, so that testers can tell one build from the next.
+        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
         versionName = "1.0"
     }
     packaging {
@@ -45,8 +51,20 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKey.getProperty("storeFile"))
+                storePassword = releaseKey.getProperty("storePassword")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
+            // Without the key the build still works, only unsigned, which no phone will install.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

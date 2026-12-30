@@ -26,3 +26,8 @@ iosApp/Configuration/Secrets.xcconfig
 
 # Emulator logs
 *-debug.log
+
+# The release key and its passwords
+keystore.properties
+*.jks
+*.keystore
