@@ -54,44 +54,39 @@ data class RouteStop(
 )
 
 /**
- * The places of a journey in one card, joined by a line, with a button to swap two of them. [highlighted]
- * draws the card as being edited.
+ * The places of a journey in one card, joined by a line. [highlighted] draws the card as being edited.
  */
 @Composable
 fun TowAlongRouteCard(
     stops: List<RouteStop>,
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
-    onSwap: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(TowAlong.shapes.lg)
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(
-            Modifier.weight(1f).clip(shape).background(TowAlong.colors.surface).border(
-                TowAlong.sizes.focusBorder,
-                if (highlighted) TowAlong.colors.primary else TowAlong.colors.borderStrong,
-                shape,
-            ).padding(horizontal = TowAlong.spacing.md),
-        ) {
-            stops.forEachIndexed { index, stop ->
-                Row(
-                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StopMarker(
-                        if (index == 0) TowAlong.colors.primary else TowAlong.colors.content,
-                        lineAbove = index > 0,
-                        lineBelow = index < stops.lastIndex,
-                    )
-                    Column(Modifier.weight(1f)) {
-                        StopRow(stop)
-                        if (index < stops.lastIndex) TowAlongDivider()
-                    }
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(TowAlong.colors.surface).border(
+            TowAlong.sizes.focusBorder,
+            if (highlighted) TowAlong.colors.primary else TowAlong.colors.borderStrong,
+            shape,
+        ).padding(horizontal = TowAlong.spacing.md),
+    ) {
+        stops.forEachIndexed { index, stop ->
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StopMarker(
+                    if (index == 0) TowAlong.colors.primary else TowAlong.colors.content,
+                    lineAbove = index > 0,
+                    lineBelow = index < stops.lastIndex,
+                )
+                Column(Modifier.weight(1f)) {
+                    StopRow(stop)
+                    if (index < stops.lastIndex) TowAlongDivider()
                 }
             }
         }
-        if (onSwap != null) TowAlongIconButton(TowAlongIcons.Swap, "Swap", onSwap)
     }
 }
 
