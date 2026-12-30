@@ -162,9 +162,8 @@ class DemoBackend(
     }
 
     override fun observeMyTrips(): Flow<Outcome<List<Trip>>> =
-        watch { db -> db.trips.filter { it.providerId == db.me && it.isUnderWay() } }
+        watch { db -> db.trips.filter { it.providerId == db.me } }
 
-    private fun Trip.isUnderWay() = RouteMatcher.progress(this, clock.now()) < 1.0
 
     override suspend fun post(draft: TripDraft): Outcome<Unit> {
         val provider = approvedProvider()?.takeIf { it.takingWork } ?: return fail(AppError.NotAllowed)
@@ -193,7 +192,7 @@ class DemoBackend(
     }
 
     override suspend fun findMatches(request: TowRequest): Outcome<List<TripMatch>> =
-        Outcome.Success(RouteMatcher.rank(db.value.trips.filter { it.providerId != db.value.me }, request, clock.now()))
+        Outcome.Success(RouteMatcher.rank(db.value.trips.filter { it.providerId != db.value.me }, request))
 
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
         db.jobs.filter { it.customerId == db.me || it.providerId == db.me || it.offeredTo == db.me }
