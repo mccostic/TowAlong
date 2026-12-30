@@ -220,11 +220,15 @@ private fun Contact(job: Job) {
 
 private val CONTACT_WAIT = 10.seconds
 
-/** The one thing that moves the job on. Delivery needs its photo first. */
+/** The one thing that moves the job on. Delivery is brought up on arrival, and needs its photo. */
 @Composable
 private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
     val next = job.status.next ?: return
-    if (next == JobStatus.DELIVERED) {
+    if (next == JobStatus.DELIVERED && !state.arrived) {
+        TowAlongButton(
+            "Arrived at drop-off", { onIntent(JobDetailIntent.Arrive) }, Modifier.fillMaxWidth(), size = ButtonSize.Large,
+        )
+    } else if (next == JobStatus.DELIVERED) {
         TowAlongButton(
             "Confirm delivery", { onIntent(JobDetailIntent.Deliver) }, Modifier.fillMaxWidth(),
             size = ButtonSize.Large, loading = state.busy, enabled = state.proof != null,
@@ -250,7 +254,7 @@ private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent)
         }
     }
     val takeProof = rememberPhotoPicker("Where you left the vehicle") { onIntent(JobDetailIntent.TakeProof(it.first())) }
-    if (state.isAssignedProvider && job.status.next == JobStatus.DELIVERED) {
+    if (state.isAssignedProvider && job.status.next == JobStatus.DELIVERED && state.arrived) {
         val several = job.request.vehicles.size > 1
         TowAlongText("Delivery", role = TextRole.Subtitle)
         TowAlongText(

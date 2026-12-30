@@ -90,6 +90,7 @@ class JobDetailViewModel(
 
     override fun handle(intent: JobDetailIntent) {
         if (intent == JobDetailIntent.DismissError) return mutate(JobDetailMutation.ErrorSeen)
+        if (intent == JobDetailIntent.Arrive) return mutate(JobDetailMutation.Arrived)
         if (intent is JobDetailIntent.TakeProof) {
             val problem = intent.photo.photoProblem
             mutate(
@@ -109,7 +110,7 @@ class JobDetailViewModel(
                 JobDetailIntent.Deliver -> state.value.proof?.let { jobs.deliver(jobId, it) }
                 JobDetailIntent.Cancel -> jobs.cancel(jobId)
                 is JobDetailIntent.Rate -> jobs.rate(jobId, intent.stars)
-                is JobDetailIntent.TakeProof, JobDetailIntent.DismissError -> null
+                is JobDetailIntent.TakeProof, JobDetailIntent.DismissError, JobDetailIntent.Arrive -> null
             }
             mutate(outcome?.fold({ JobDetailMutation.Done }, JobDetailMutation::Failed) ?: JobDetailMutation.Done)
         }
@@ -124,6 +125,7 @@ class JobDetailViewModel(
         is JobDetailMutation.Proof -> state.copy(proof = mutation.photo, error = null)
         JobDetailMutation.Working -> state.copy(busy = true, error = null)
         JobDetailMutation.ErrorSeen -> state.copy(error = null)
+        JobDetailMutation.Arrived -> state.copy(arrived = true)
         JobDetailMutation.Done -> state.copy(busy = false)
         is JobDetailMutation.Failed -> state.copy(busy = false, loading = false, error = mutation.error)
     }
