@@ -71,7 +71,7 @@ interface JobRepository {
     fun observeNearbyJobs(): Flow<Outcome<List<Job>>>
 
     /** With a [match] the job goes to that truck only; without one every suitable truck nearby sees it. */
-    suspend fun request(request: TowRequest, match: TripMatch?): Outcome<Job>
+    suspend fun request(request: TowRequest, match: TripMatch?, photos: List<DocumentFile> = emptyList()): Outcome<Job>
 
     /** First provider wins; everyone after gets [com.towalong.app.model.AppError.Conflict]. */
     suspend fun accept(jobId: String): Outcome<Unit>
@@ -79,7 +79,14 @@ interface JobRepository {
     /** The booked provider turns it down, which opens the job to every suitable truck nearby. */
     suspend fun decline(jobId: String): Outcome<Unit>
 
+    /** The steps before delivery; [deliver] is the last one. */
     suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit>
+
+    /** Marks a loaded vehicle delivered, with a picture of it where it was left. */
+    suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit>
+
+    /** A picture from [Job.photos] or [Job.deliveryPhoto]. */
+    suspend fun photo(path: String): Outcome<ByteArray>
     suspend fun cancel(jobId: String): Outcome<Unit>
     suspend fun rate(jobId: String, stars: Int): Outcome<Unit>
 }

@@ -2,12 +2,14 @@ package com.towalong.app.feature.request
 
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleSize
 import com.towalong.app.model.fold
 import com.towalong.app.network.AppLogger
 import com.towalong.app.network.safeApiCall
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -17,7 +19,16 @@ interface VehicleCatalog {
     suspend fun makes(vehicleClass: VehicleClass): Outcome<List<String>>
 
     suspend fun models(make: String, vehicleClass: VehicleClass): Outcome<List<String>>
+
+    /** Published weight and size, or null where there is none for this model. */
+    suspend fun specs(make: String, model: String, year: Int): Outcome<VehicleSpecs?> = Outcome.Success(null)
 }
+
+/**
+ * A model comes in several trims. [weightKg] is the heaviest, which is the safe one to load for;
+ * [lightestKg] says how far apart they are.
+ */
+data class VehicleSpecs(val weightKg: Int, val lightestKg: Int, val size: VehicleSize?)
 
 /**
  * Two free US government services that need no key and cover what is sold in Canada. vPIC has every make
@@ -25,6 +36,7 @@ interface VehicleCatalog {
  */
 internal class VpicCatalog(private val http: HttpClient, private val logger: AppLogger) : VehicleCatalog {
     private val cache = mutableMapOf<String, List<String>>()
+    private val specCache = mutableMapOf<Pair<String, Int>, List<Map<String, String>>>()
 
     override suspend fun makes(vehicleClass: VehicleClass): Outcome<List<String>> =
         list(vehicleClass, { "GetMakesForVehicleType/$it" }) { it.makeName?.let(::readable) }
@@ -63,6 +75,47 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
     override suspend fun models(make: String, vehicleClass: VehicleClass): Outcome<List<String>> =
         list(vehicleClass, { "GetModelsForMakeYear/make/${make.encodeURLPathPart()}/vehicletype/$it" }) { it.modelName }
             .map { it.sorted() }
+
+    /**
+     * Transport Canada's curb weights and sizes, as vPIC serves them. Cars and trucks from 1971 on; no
+     * motorcycles. Trims are named after the model ("CIVIC LX 2DR COUPE"), so match on the leading words.
+     */
+    override suspend fun specs(make: String, model: String, year: Int): Outcome<VehicleSpecs?> =
+        safeApiCall("The vehicle specifications", logger) {
+            val rows = specCache[make to year]
+                ?: http.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetCanadianVehicleSpecifications/") {
+                    parameter("year", year)
+                    parameter("make", make)
+                    parameter("format", "json")
+                }.body<SpecAnswer>().results.map { row -> row.specs.associate { it.name to it.value.orEmpty() } }
+                    .also { specCache[make to year] = it }
+            val wanted = words(model)
+            val trims = rows.filter { words(it["Model"].orEmpty()).take(wanted.size) == wanted }
+                .mapNotNull { row -> row.number("CW")?.let { it to row } }
+            trims.maxByOrNull { it.first }?.let { (heaviest, row) ->
+                val length = row.number("OL")
+                val width = row.number("OW")
+                val height = row.number("OH")
+                VehicleSpecs(
+                    heaviest, trims.minOf { it.first },
+                    if (length != null && width != null && height != null) VehicleSize(length, width, height) else null,
+                )
+            }
+        }
+
+    /** "F-150" and "F150" are the same model. */
+    private fun words(name: String) = name.uppercase().replace("-", "").split(" ").filter { it.isNotEmpty() }
+
+    private fun Map<String, String>.number(key: String) = get(key)?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+
+    @Serializable
+    private class SpecAnswer(@SerialName("Results") val results: List<SpecRow>)
+
+    @Serializable
+    private class SpecRow(@SerialName("Specs") val specs: List<Spec>)
+
+    @Serializable
+    private class Spec(@SerialName("Name") val name: String, @SerialName("Value") val value: String? = null)
 
     /** vPIC files vehicles by type; a van can be under either of two. */
     private fun types(vehicleClass: VehicleClass) = when (vehicleClass) {

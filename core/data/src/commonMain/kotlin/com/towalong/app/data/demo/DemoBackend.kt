@@ -28,6 +28,7 @@ import com.towalong.app.model.Truck
 import com.towalong.app.model.TruckType
 import com.towalong.app.model.Vehicle
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleStatus
 import com.towalong.app.model.distanceKmTo
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
@@ -74,7 +75,7 @@ class DemoBackend(
                     id = "demo-job", customerId = OTHER,
                     request = TowRequest(
                         moncton, RoadNetwork.town("Salisbury"),
-                        Vehicle("Mazda", "3", "Flat battery", VehicleClass.CAR, 1300, rolls = true),
+                        Vehicle("Mazda", "3", "Flat battery", VehicleClass.CAR, 1300, VehicleStatus.ROLLS),
                     ),
                     status = JobStatus.OPEN, createdAt = clock.now(),
                 ),
@@ -188,18 +189,25 @@ class DemoBackend(
         }
     }
 
-    override suspend fun request(request: TowRequest, match: TripMatch?): Outcome<Job> {
+    private val pictures = mutableMapOf<String, ByteArray>()
+
+    override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<DocumentFile>): Outcome<Job> {
         if (request.pickup == request.dropoff) return invalid("Pick-up and drop-off are the same")
+        if (photos.size > TowRequest.MAX_PHOTOS) return invalid("Add up to ${TowRequest.MAX_PHOTOS} photos")
+        photos.firstNotNullOfOrNull { it.photoProblem }?.let { return invalid(it) }
         var created: Job? = null
         db.update { db ->
             val job = Job(
                 id = "job-${db.nextId}", customerId = db.me, request = request, status = JobStatus.OPEN,
                 createdAt = clock.now(), offeredTo = match?.trip?.providerId, tripId = match?.trip?.id,
+                photos = photos.indices.map { "jobs/${db.me}/job-${db.nextId}/$it" },
             )
             created = job
             db.copy(jobs = db.jobs + job, nextId = db.nextId + 1)
         }
-        return Outcome.Success(created!!)
+        val job = created!!
+        job.photos.zip(photos).forEach { (path, file) -> pictures[path] = file.bytes }
+        return Outcome.Success(job)
     }
 
     override suspend fun accept(jobId: String): Outcome<Unit> {
@@ -213,7 +221,19 @@ class DemoBackend(
         onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == me }) { it.copy(offeredTo = null, tripId = null) }
 
     override suspend fun advance(jobId: String, to: JobStatus) =
-        onJob(jobId, { it.providerId == me && it.status.next == to }) { it.copy(status = to) }
+        onJob(jobId, { to != JobStatus.DELIVERED && it.providerId == me && it.status.next == to }) { it.copy(status = to) }
+
+    override suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit> {
+        photo.photoProblem?.let { return invalid(it) }
+        val path = "proof/$jobId/$me"
+        pictures[path] = photo.bytes
+        return onJob(jobId, { it.providerId == me && it.status == JobStatus.LOADED }) {
+            it.copy(status = JobStatus.DELIVERED, deliveryPhoto = path)
+        }
+    }
+
+    override suspend fun photo(path: String): Outcome<ByteArray> =
+        pictures[path]?.let { Outcome.Success(it) } ?: fail(AppError.NotAllowed)
 
     override suspend fun cancel(jobId: String) =
         onJob(jobId, { it.customerId == me && it.status.customerCanCancel }) { it.copy(status = JobStatus.CANCELLED) }

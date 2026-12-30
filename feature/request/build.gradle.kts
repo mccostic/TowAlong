@@ -14,3 +14,9 @@ kotlin {
         }
     }
 }
+
+kotlin {
+    sourceSets.commonMain.dependencies {
+        implementation(libs.navigationevent.compose)
+    }
+}

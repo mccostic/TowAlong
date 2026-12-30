@@ -95,7 +95,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(
           ['customerId', 'providerId', 'offeredTo', 'tripId', 'status', 'createdAt', 'scheduledFor', 'note',
            'pickupName', 'pickupLat', 'pickupLng', 'dropoffName', 'dropoffLat', 'dropoffLng', 'make', 'model',
-           'problem', 'vehicleClass', 'weightKg', 'rolls', 'rating'])
+           'problem', 'vehicleClass', 'weightKg', 'rolls', 'rating', 'condition', 'year', 'lengthCm', 'widthCm',
+           'heightCm', 'photos', 'deliveryPhoto'])
         && request.resource.data.customerId == request.auth.uid
         && request.resource.data.status == 'OPEN'
         && request.resource.data.providerId == ''
@@ -106,7 +107,22 @@ service cloud.firestore {
         && text(request.resource.data.make) && text(request.resource.data.model)
         && request.resource.data.pickupLat is number && request.resource.data.pickupLng is number
         && request.resource.data.dropoffLat is number && request.resource.data.dropoffLng is number
-        && place(request.resource.data, 'pickup') && place(request.resource.data, 'dropoff');
+        && place(request.resource.data, 'pickup') && place(request.resource.data, 'dropoff')
+        && request.resource.data.condition in ['RUNS', 'ROLLS', 'IMMOBILE']
+        && request.resource.data.deliveryPhoto == ''
+        && ownPhotos(request.resource.data.photos);
+
+      // Up to four, each in the customer's own folder for this job.
+      function ownPhotos(photos) {
+        return photos is list && photos.size() <= 4
+          && (photos.size() < 1 || photos[0] == photoPath(0))
+          && (photos.size() < 2 || photos[1] == photoPath(1))
+          && (photos.size() < 3 || photos[2] == photoPath(2))
+          && (photos.size() < 4 || photos[3] == photoPath(3));
+      }
+      function photoPath(index) {
+        return 'jobs/' + request.auth.uid + '/' + job + '/' + string(index);
+      }
 
       // Each step is allowed only from the state before it, which is what stops two trucks both accepting.
       allow update: if request.auth != null && (accepting() || declining() || advancing() || cancelling() || rating());
@@ -133,10 +149,13 @@ service cloud.firestore {
       }
       function advancing() {
         return resource.data.providerId == request.auth.uid
-          && changes(['status'])
-          && ((resource.data.status == 'ACCEPTED' && request.resource.data.status == 'EN_ROUTE')
-            || (resource.data.status == 'EN_ROUTE' && request.resource.data.status == 'LOADED')
-            || (resource.data.status == 'LOADED' && request.resource.data.status == 'DELIVERED'));
+          && ((changes(['status'])
+              && ((resource.data.status == 'ACCEPTED' && request.resource.data.status == 'EN_ROUTE')
+                || (resource.data.status == 'EN_ROUTE' && request.resource.data.status == 'LOADED')))
+            // Delivering takes a picture; storage.rules decides who may put it there.
+            || (resource.data.status == 'LOADED' && request.resource.data.status == 'DELIVERED'
+              && changes(['status', 'deliveryPhoto'])
+              && request.resource.data.deliveryPhoto == 'proof/' + job + '/' + request.auth.uid));
       }
       function cancelling() {
         return resource.data.customerId == request.auth.uid

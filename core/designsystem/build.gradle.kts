@@ -8,6 +8,8 @@ kotlin {
             api(project(":core:model"))
             // In public signatures (time zones), so users of this module see it too.
             api(libs.kotlinx.datetime)
+            implementation(libs.compose.components.resources)
+            implementation(libs.filekit.dialogs.compose)
         }
         androidMain.dependencies {
             implementation(libs.androidx.core)

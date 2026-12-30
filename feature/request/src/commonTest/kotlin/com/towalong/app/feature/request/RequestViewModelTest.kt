@@ -3,9 +3,12 @@ package com.towalong.app.feature.request
 import app.cash.turbine.test
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.model.AppError
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleSize
+import com.towalong.app.model.VehicleStatus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -50,6 +53,9 @@ class RequestViewModelTest {
 
         override suspend fun models(make: String, vehicleClass: VehicleClass): Outcome<List<String>> =
             Outcome.Success(listOf("Civic"))
+
+        override suspend fun specs(make: String, model: String, year: Int): Outcome<VehicleSpecs?> =
+            Outcome.Success(VehicleSpecs(1324, 1244, VehicleSize(463, 188, 142)).takeIf { year == 2020 })
     }
 
     @Test
@@ -87,6 +93,8 @@ class RequestViewModelTest {
         dropoff = RoadNetwork.town("Fredericton"),
         make = "Honda",
         model = "Civic",
+        year = 2020,
+        status = VehicleStatus.ROLLS,
         problem = "Flat battery",
     )
 
@@ -97,7 +105,7 @@ class RequestViewModelTest {
         viewModel.onIntent(RequestIntent.Search)
         assertEquals(1, assertNotNull(viewModel.state.value.matches).size)
 
-        viewModel.onIntent(RequestIntent.Edit(form.copy(rolls = false)))
+        viewModel.onIntent(RequestIntent.Edit(form.copy(status = VehicleStatus.IMMOBILE)))
         assertNull(viewModel.state.value.matches)
     }
 
@@ -131,6 +139,49 @@ class RequestViewModelTest {
         viewModel.onIntent(RequestIntent.SendToNearby)
         assertIs<AppError.Invalid>(viewModel.state.value.error)
         assertEquals("Honda", viewModel.state.value.form.make)
+    }
+
+    @Test
+    fun theWeightFollowsTheModelAndYear() {
+        val viewModel = viewModel()
+        viewModel.onIntent(RequestIntent.Edit(form))
+        assertEquals(1324, viewModel.state.value.specs?.weightKg)
+
+        viewModel.onIntent(RequestIntent.Edit(form.copy(year = 1999)))
+        assertNull(viewModel.state.value.specs)
+    }
+
+    @Test
+    fun eachStepHasToBeFilledBeforeTheNext() {
+        val viewModel = viewModel()
+        viewModel.onIntent(RequestIntent.Next)
+        assertEquals(RequestStep.ROUTE, viewModel.state.value.step)
+
+        viewModel.onIntent(RequestIntent.Edit(form.copy(status = null)))
+        viewModel.onIntent(RequestIntent.Next)
+        viewModel.onIntent(RequestIntent.Next)
+        assertEquals(RequestStep.VEHICLE, viewModel.state.value.step)
+
+        viewModel.onIntent(RequestIntent.Edit(form.copy(status = VehicleStatus.RUNS, problem = "")))
+        viewModel.onIntent(RequestIntent.Next)
+        viewModel.onIntent(RequestIntent.Next)
+        assertEquals(RequestStep.SUMMARY, viewModel.state.value.step)
+
+        viewModel.onIntent(RequestIntent.Back)
+        assertEquals(RequestStep.EXTRAS, viewModel.state.value.step)
+    }
+
+    @Test
+    fun onlyPicturesUpToTheLimitAreKept() {
+        val viewModel = viewModel()
+        viewModel.onIntent(RequestIntent.AddPhotos(listOf(DocumentFile("a.pdf", byteArrayOf(1)))))
+        assertEquals(0, viewModel.state.value.form.photos.size)
+        assertIs<AppError.Invalid>(viewModel.state.value.error)
+
+        viewModel.onIntent(RequestIntent.AddPhotos(List(6) { DocumentFile("a.jpg", byteArrayOf(1)) }))
+        assertEquals(4, viewModel.state.value.form.photos.size)
+        viewModel.onIntent(RequestIntent.RemovePhoto(0))
+        assertEquals(3, viewModel.state.value.form.photos.size)
     }
 
     @Test

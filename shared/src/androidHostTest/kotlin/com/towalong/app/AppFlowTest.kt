@@ -81,13 +81,27 @@ class AppFlowTest {
         tap("Choose pick-up")
         chooseTown("Pick-up", "Salisbury")
         chooseTown("Drop-off", "Fredericton")
+        press("Continue")
+        await("Make")
         tap("Make")
         compose.onNodeWithText("Honda").performClick()
         compose.waitForIdle()
         tap("Model")
         compose.onNodeWithText("Civic").performClick()
         compose.waitForIdle()
+        tap("Year")
+        // The newest years are at the top of the list.
+        val thisYear = java.time.Year.now().value.toString()
+        compose.onNodeWithText(thisYear).performScrollTo().performClick()
+        compose.waitForIdle()
+        tap("Doesn't start, but rolls")
         type("What's wrong", "Dead battery")
+        press("Continue")
+
+        await("Photos (optional)")
+        press("Continue")
+
+        await("About 1500 kg")
         press("Find trucks heading that way")
 
         await("Hub City Towing")

@@ -1,6 +1,7 @@
 package com.towalong.app.feature.jobs
 
 import com.towalong.app.model.AppError
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
 
 data class JobsState(val jobs: List<Job>? = null, val error: AppError? = null)
@@ -16,6 +17,10 @@ data class JobDetailState(
     val loading: Boolean = true,
     val busy: Boolean = false,
     val error: AppError? = null,
+    /** The job's pictures by their path, as they arrive. */
+    val pictures: Map<String, ByteArray> = emptyMap(),
+    /** The driver's delivery picture, taken but not yet sent. */
+    val proof: DocumentFile? = null,
 ) {
     val isCustomer: Boolean get() = job?.customerId == userId
     val isAssignedProvider: Boolean get() = job?.providerId == userId
@@ -27,10 +32,14 @@ sealed interface JobDetailIntent {
     data object Advance : JobDetailIntent
     data object Cancel : JobDetailIntent
     data class Rate(val stars: Int) : JobDetailIntent
+    data class TakeProof(val photo: DocumentFile) : JobDetailIntent
+    data object Deliver : JobDetailIntent
 }
 
 sealed interface JobDetailMutation {
     data class Loaded(val userId: String, val job: Job?) : JobDetailMutation
+    data class Picture(val path: String, val bytes: ByteArray) : JobDetailMutation
+    data class Proof(val photo: DocumentFile) : JobDetailMutation
     data object Working : JobDetailMutation
     data object Done : JobDetailMutation
     data class Failed(val error: AppError) : JobDetailMutation

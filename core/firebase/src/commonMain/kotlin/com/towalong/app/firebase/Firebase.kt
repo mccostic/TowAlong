@@ -21,7 +21,7 @@ class FirebaseBackend(router: Router, clock: Clock) {
     val profiles: ProfileRepository = FirebaseProfileRepository(authSdk, documents, fileSdk(), telemetry)
 
     val trips: TripRepository = FirebaseTripRepository(authSdk, documents, telemetry, router, clock)
-    val jobs: JobRepository = FirebaseJobRepository(authSdk, documents, telemetry, clock)
+    val jobs: JobRepository = FirebaseJobRepository(authSdk, documents, fileSdk(), telemetry, clock)
 
     /** Keeps this phone's push token on the signed-in account. Never returns. */
     suspend fun keepDeviceRegistered() = devices.keepRegistered()

@@ -15,7 +15,7 @@ class RouteMatcherTest {
     private val fredericton = RoadNetwork.town("Fredericton")
     private val salisbury = RoadNetwork.town("Salisbury")
     private val oromocto = RoadNetwork.town("Oromocto")
-    private val sedan = Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, rolls = true)
+    private val sedan = Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, status = VehicleStatus.ROLLS)
 
     private fun trip(
         id: String = "t1",
@@ -63,7 +63,7 @@ class RouteMatcherTest {
 
     @Test
     fun aCarThatDoesNotRollNeedsAFlatbed() {
-        val stuck = request(vehicle = sedan.copy(rolls = false))
+        val stuck = request(vehicle = sedan.copy(status = VehicleStatus.IMMOBILE))
         assertNull(RouteMatcher.match(trip(type = TruckType.WHEEL_LIFT), stuck, now))
         assertNotNull(RouteMatcher.match(trip(), stuck, now))
     }

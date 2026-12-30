@@ -1,8 +1,44 @@
 rules_version = '2';
 
-// A company's documents. Read them in the console: Storage, companies/{uid}/.
+// A company's documents (read them in the console: Storage, companies/{uid}/) and the pictures on a job.
 service firebase.storage {
   match /b/{bucket}/o {
+    function picture() {
+      return request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|heic|webp)');
+    }
+
+    // The customer's pictures of the vehicle, uploaded just before the request is made.
+    match /jobs/{customer}/{job}/{photo} {
+      function theJob() { return firestore.get(/databases/(default)/documents/jobs/$(job)).data; }
+      // The truck it is booked with or taken by; while nobody has it, any approved company.
+      function mayTake(data) {
+        return data.providerId == request.auth.uid
+          || data.offeredTo == request.auth.uid
+          || (data.status == 'OPEN' && data.offeredTo == ''
+            && firestore.get(/databases/(default)/documents/companies/$(request.auth.uid)).data.status == 'APPROVED');
+      }
+
+      allow get: if request.auth != null && (request.auth.uid == customer || mayTake(theJob()));
+      // Not once the request exists: what a truck agreed to take cannot change under it.
+      allow create, update: if request.auth != null && request.auth.uid == customer
+        && photo in ['0', '1', '2', '3']
+        && picture()
+        && !firestore.exists(/databases/(default)/documents/jobs/$(job));
+    }
+
+    // The driver's picture at delivery.
+    match /proof/{job}/{provider} {
+      function theJob() { return firestore.get(/databases/(default)/documents/jobs/$(job)).data; }
+
+      allow get: if request.auth != null
+        && (request.auth.uid == provider || theJob().customerId == request.auth.uid);
+      allow create, update: if request.auth != null && request.auth.uid == provider
+        && picture()
+        && theJob().providerId == request.auth.uid
+        && theJob().status == 'LOADED';
+    }
+
     match /companies/{uid}/{kind} {
       // Once approved, what was checked cannot be swapped for something else.
       function approved() {

@@ -31,7 +31,12 @@ data class TowRequest(
     val note: String = "",
     /** Null means "as soon as possible". */
     val scheduledFor: Instant? = null,
-)
+) {
+    companion object {
+        const val MAX_PHOTOS = 4
+        const val MAX_NOTE = 1000
+    }
+}
 
 enum class JobStatus {
     OPEN, ACCEPTED, EN_ROUTE, LOADED, DELIVERED, CANCELLED;
@@ -65,4 +70,8 @@ data class Job(
     val contactName: String? = null,
     val contactPhone: String? = null,
     val rating: Int? = null,
+    /** Where the customer's pictures of the vehicle are stored. */
+    val photos: List<String> = emptyList(),
+    /** The driver's picture of the vehicle where they left it; there once it is delivered. */
+    val deliveryPhoto: String? = null,
 )

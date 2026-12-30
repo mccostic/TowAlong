@@ -12,7 +12,10 @@ before(async () => {
     storage: { rules: readFileSync(new URL('../storage.rules', import.meta.url), 'utf8') },
   })
 })
-beforeEach(() => env.clearFirestore())
+beforeEach(async () => {
+  await env.clearFirestore()
+  await env.clearStorage()
+})
 after(() => env.cleanup())
 
 const as = (uid) => env.authenticatedContext(uid).firestore()
@@ -87,6 +90,7 @@ const job = {
   pickupName: '1 Main St, Moncton', pickupLat: 46.08, pickupLng: -64.77,
   dropoffName: '2 Queen St, Fredericton', dropoffLat: 45.96, dropoffLng: -66.64,
   make: 'Honda', model: 'Civic', problem: 'Flat battery', vehicleClass: 'CAR', weightKg: 1500, rolls: true, rating: 0,
+  condition: 'ROLLS', year: 2020, lengthCm: 463, widthCm: 188, heightCm: 142, photos: [], deliveryPhoto: '',
 }
 const contact = { name: 'Cara', phone: '506 555 0123' }
 const companies = async () => {
@@ -144,7 +148,10 @@ test('each side can only take its own next step', async () => {
   await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { rating: 5 }))
   for (const status of ['EN_ROUTE', 'LOADED']) await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status }))
   await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { status: 'CANCELLED' }))
-  await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED' }))
+  // Delivering takes the driver's own picture.
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED' }))
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED', deliveryPhoto: 'proof/j/c' }))
+  await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED', deliveryPhoto: 'proof/j/b' }))
   await assertSucceeds(updateDoc(doc(as('a'), 'jobs/j'), { rating: 4 }))
   await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { rating: 1 }))
 })
@@ -187,4 +194,46 @@ test('only the company can hand in its documents, and not after approval', async
   await assertFails(uploadBytes(file('b'), new Uint8Array(limit + 1), jpeg))
   await seed('companies/b', { ...company, status: 'APPROVED' })
   await assertFails(uploadBytes(file('b'), bytes, jpeg))
+})
+
+const picture = new Uint8Array([1, 2, 3])
+const jpeg = { contentType: 'image/jpeg' }
+const file = (uid, path) => ref(env.authenticatedContext(uid).storage(), path)
+
+test('a request lists only the customer\'s own pictures, and a known condition', async () => {
+  const create = (changes) => setDoc(doc(as('a'), 'jobs/j'), { ...job, ...changes })
+  await assertFails(create({ photos: ['jobs/z/j/0'] }))
+  await assertFails(create({ photos: [0, 1, 2, 3, 4].map((i) => `jobs/a/j/${i}`) }))
+  await assertFails(create({ condition: 'FINE' }))
+  await assertFails(create({ deliveryPhoto: 'proof/j/a' }))
+  await assertSucceeds(create({ photos: ['jobs/a/j/0', 'jobs/a/j/1'] }))
+})
+
+test('pictures of a vehicle are for its owner and the trucks that could take it', async () => {
+  await companies()
+  await assertSucceeds(uploadBytes(file('a', 'jobs/a/j/0'), picture, jpeg))
+  await assertFails(uploadBytes(file('z', 'jobs/a/j/1'), picture, jpeg))
+  await assertFails(uploadBytes(file('a', 'jobs/a/j/4'), picture, jpeg))
+  await assertFails(uploadBytes(file('a', 'jobs/a/j/1'), picture, { contentType: 'application/pdf' }))
+
+  await seed('jobs/j', { ...job, photos: ['jobs/a/j/0'] })
+  await assertFails(uploadBytes(file('a', 'jobs/a/j/0'), picture, jpeg))
+  await assertSucceeds(getBytes(file('a', 'jobs/a/j/0')))
+  await assertSucceeds(getBytes(file('b', 'jobs/a/j/0')))
+  await assertFails(getBytes(file('z', 'jobs/a/j/0')))
+
+  await seed('jobs/j', { ...job, status: 'ACCEPTED', providerId: 'b' })
+  await assertSucceeds(getBytes(file('b', 'jobs/a/j/0')))
+  await assertFails(getBytes(file('c', 'jobs/a/j/0')))
+})
+
+test('only the truck that has the vehicle loaded can add the delivery picture', async () => {
+  await seed('jobs/j', { ...job, status: 'EN_ROUTE', providerId: 'b' })
+  await assertFails(uploadBytes(file('b', 'proof/j/b'), picture, jpeg))
+  await seed('jobs/j', { ...job, status: 'LOADED', providerId: 'b' })
+  await assertFails(uploadBytes(file('c', 'proof/j/c'), picture, jpeg))
+  await assertFails(uploadBytes(file('a', 'proof/j/a'), picture, jpeg))
+  await assertSucceeds(uploadBytes(file('b', 'proof/j/b'), picture, jpeg))
+  await assertSucceeds(getBytes(file('a', 'proof/j/b')))
+  await assertFails(getBytes(file('c', 'proof/j/b')))
 })
