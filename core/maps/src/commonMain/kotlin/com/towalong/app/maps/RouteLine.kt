@@ -3,6 +3,7 @@ package com.towalong.app.maps
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.distanceKmTo
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -17,8 +18,8 @@ data class RouteDrawing(
 )
 
 /**
- * Something on the map with a few words to show for it. One with an [id] is a car to be fetched; one without is
- * the person looking, whose marker hangs below its spot so that it doesn't cover a car there.
+ * A vehicle on the map, seen from above, with a few words about it. One with an [id] is a car to be fetched, its
+ * words below it; one without is the tow truck looking, its words above so the two don't collide.
  */
 data class MapPin(
     val id: String,
@@ -26,6 +27,8 @@ data class MapPin(
     val label: String,
     /** A second, smaller line. */
     val detail: String = "",
+    /** Which way the vehicle is drawn pointing, in degrees clockwise from north. */
+    val heading: Float = 0f,
     val selected: Boolean = false,
 )
 
@@ -41,6 +44,13 @@ internal fun circleAround(center: LatLng, radiusKm: Double, points: Int = 72): L
 }
 
 private const val KM_PER_DEGREE = 111.2
+
+/** The compass direction from here to [other], in degrees clockwise from north. Good for the distances of a tow. */
+fun LatLng.headingTo(other: LatLng): Float {
+    val east = (other.lng - lng) * cos(lat * PI / 180)
+    val north = other.lat - lat
+    return ((atan2(east, north) * 180 / PI + 360) % 360).toFloat()
+}
 
 /** At most [max] of the points, evenly spread, with both ends kept. */
 internal fun List<LatLng>.thinned(max: Int): List<LatLng> =

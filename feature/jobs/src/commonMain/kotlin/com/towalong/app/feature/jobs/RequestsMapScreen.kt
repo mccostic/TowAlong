@@ -23,6 +23,7 @@ import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.maps.AreaMap
 import com.towalong.app.maps.MapPin
 import com.towalong.app.maps.PlaceField
+import com.towalong.app.maps.headingTo
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import towalong.core.designsystem.generated.resources.Res
@@ -55,7 +56,9 @@ fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel
             val you = stringResource(Res.string.you_are_here)
             val pins = requests.map { job ->
                 val weight = stringResource(Res.string.kg, job.request.vehicles.sumOf { it.weightKg })
-                MapPin(job.id, job.request.pickup.location, job.request.pickup.name, weight, selected = job.id == state.selectedId)
+                // Each car points the way it is to be taken.
+                val heading = job.request.pickup.location.headingTo(job.request.dropoff.location)
+                MapPin(job.id, job.request.pickup.location, job.request.pickup.name, weight, heading, job.id == state.selectedId)
             } + MapPin("", at.location, you)
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 AreaMap(at.location, state.radiusKm, pins, { onIntent(RequestsMapIntent.Select(it)) }, Modifier.fillMaxSize()) {

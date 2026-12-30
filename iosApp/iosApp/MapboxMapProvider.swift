@@ -6,11 +6,12 @@ import UIKit
 /// The Mapbox map, handed to the shared code (which cannot call Mapbox's Swift SDK itself).
 final class MapboxMapProvider: MapViewProvider {
     func makeMap(
+        style: String,
         onCenter: @escaping (KotlinDouble, KotlinDouble) -> Void,
         onReady: @escaping () -> Void,
         onPin: @escaping (String) -> Void
     ) -> MapViewHandle {
-        MapboxMapHandle(onCenter: { center in
+        MapboxMapHandle(style: style, onCenter: { center in
             onCenter(KotlinDouble(value: center.latitude), KotlinDouble(value: center.longitude))
         }, onReady: onReady, onPin: onPin)
     }
@@ -30,11 +31,13 @@ private final class MapboxMapHandle: MapViewHandle {
     var view: UIView { map }
 
     init(
+        style: String,
         onCenter: @escaping (CLLocationCoordinate2D) -> Void,
         onReady: @escaping () -> Void,
         onPin: @escaping (String) -> Void
     ) {
         self.onPin = onPin
+        map.mapboxMap.styleJSON = style
         // Lines first, so pins are drawn above them.
         lines = map.annotations.makePolylineAnnotationManager()
         lines.lineCap = .round
@@ -78,6 +81,11 @@ private final class MapboxMapHandle: MapViewHandle {
     }
 
     func drawArea(edge: [LatLng], pins: [MapPin]) {
+        // Looking around an area, the map stays north up, which keeps the vehicles on it pointing right.
+        if !edge.isEmpty {
+            map.gestures.options.rotateEnabled = false
+            map.gestures.options.pitchEnabled = false
+        }
         if edge.count > 1 {
             var ring = PolylineAnnotation(id: "area", lineCoordinates: edge.map(\.coordinate))
             ring.lineColor = StyleColor(.brand)
@@ -88,16 +96,12 @@ private final class MapboxMapHandle: MapViewHandle {
             areaLines.annotations = []
         }
         labels.annotations = pins.map { item in
-            let mine = item.id.isEmpty
             var annotation = PointAnnotation(id: "label-\(item.id)", coordinate: item.at.coordinate)
-            let fill: UIColor = mine ? .black : item.selected ? .brand : .white
-            let text: UIColor = mine || item.selected ? .white : .black
             annotation.image = .init(
-                image: labelImage(item, fill: fill, text: text),
-                name: "label-\(item.id)-\(item.label)-\(item.detail)-\(item.selected)"
+                image: vehicleImage(item),
+                name: "vehicle-\(item.id)-\(item.label)-\(item.detail)-\(item.heading)-\(item.selected)"
             )
-            // Your own marker hangs below its spot, so that it doesn't cover a car there.
-            annotation.iconAnchor = mine ? .top : .bottom
+            annotation.iconAnchor = .center
             annotation.symbolSortKey = item.selected ? 1 : 0
             annotation.tapHandler = { [onPin] _ in
                 onPin(item.id)
@@ -107,40 +111,38 @@ private final class MapboxMapHandle: MapViewHandle {
         }
     }
 
-    /// A car with where it is, or "you", in a bubble on a short stem, as on Android.
-    private func labelImage(_ item: MapPin, fill: UIColor, text: UIColor) -> UIImage {
+    /// A vehicle seen from above, turned to its heading, with its words in a small plate below a car or above the
+    /// truck, as on Android. The vehicle is in the middle of the picture, which is what sits on the spot.
+    private func vehicleImage(_ item: MapPin) -> UIImage {
         let mine = item.id.isEmpty
+        let fill: UIColor = mine ? .black : item.selected ? .brand : .white
+        let text: UIColor = mine || item.selected ? .white : .black
+        let style: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: text]
         let cut = item.label.count > 24 ? String(item.label.prefix(23)) + "…" : item.label
-        let title = NSAttributedString(
-            string: cut,
-            attributes: [.font: UIFont.boldSystemFont(ofSize: 13), .foregroundColor: text]
-        )
-        let detail = NSAttributedString(
-            string: item.detail,
-            attributes: [.font: UIFont.systemFont(ofSize: 11), .foregroundColor: text]
-        )
-        let car = mine ? nil : UIImage(systemName: "car.fill")?.withTintColor(text, renderingMode: .alwaysOriginal)
-        let carWidth: CGFloat = car == nil ? 0 : 24
-        let detailHeight = item.detail.isEmpty ? 0 : ceil(detail.size().height)
-        let textHeight = ceil(title.size().height) + detailHeight
-        let width = ceil(max(title.size().width, detail.size().width)) + carWidth + 22
-        let height = textHeight + 12
-        let top: CGFloat = mine ? 8 : 0
-        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height + 8)).image { _ in
-            UIColor.brand.setFill()
-            UIBezierPath(rect: CGRect(x: width / 2 - 1.5, y: mine ? 0 : height - 2, width: 3, height: 10)).fill()
-            let bubble = UIBezierPath(
-                roundedRect: CGRect(x: 1, y: top + 1, width: width - 2, height: height - 2),
-                cornerRadius: min(18, (height - 2) / 2)
-            )
+        let lines = [cut, item.detail].filter { !$0.isEmpty }.map { NSAttributedString(string: $0, attributes: style) }
+        let lineHeight = ceil(lines.first?.size().height ?? 0)
+        let plateWidth = ceil(lines.map { $0.size().width }.max() ?? 0) + 16
+        let plateHeight = lineHeight * CGFloat(lines.count) + 6
+        // Room for the vehicle to turn in.
+        let box: CGFloat = 58
+        let size = CGSize(width: max(plateWidth, box), height: box + plateHeight * 2)
+        return UIGraphicsImageRenderer(size: size).image { renderer in
+            let context = renderer.cgContext
+            context.saveGState()
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.rotate(by: CGFloat(item.heading) * .pi / 180)
+            UIImage(named: mine ? "map_tow_truck" : "map_car")?.draw(in: CGRect(x: -15, y: -26, width: 30, height: 52))
+            context.restoreGState()
+
+            let top = mine ? 0 : plateHeight + box
             fill.setFill()
-            bubble.fill()
-            UIColor.brand.setStroke()
-            bubble.lineWidth = 2
-            bubble.stroke()
-            car?.draw(in: CGRect(x: 10, y: top + height / 2 - 8, width: 19, height: 16))
-            title.draw(at: CGPoint(x: 11 + carWidth, y: top + 6))
-            detail.draw(at: CGPoint(x: 11 + carWidth, y: top + 6 + ceil(title.size().height)))
+            UIBezierPath(
+                roundedRect: CGRect(x: (size.width - plateWidth) / 2, y: top, width: plateWidth, height: plateHeight),
+                cornerRadius: 10
+            ).fill()
+            for (row, line) in lines.enumerated() {
+                line.draw(at: CGPoint(x: (size.width - line.size().width) / 2, y: top + 3 + lineHeight * CGFloat(row)))
+            }
         }
     }
 

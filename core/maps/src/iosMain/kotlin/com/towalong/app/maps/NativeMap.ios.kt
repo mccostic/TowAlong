@@ -24,7 +24,9 @@ interface MapViewHandle {
 }
 
 interface MapViewProvider {
+    /** [style] is the map's style, as JSON. */
     fun makeMap(
+        style: String,
         onCenter: (latitude: Double, longitude: Double) -> Unit,
         onReady: () -> Unit,
         onPin: (id: String) -> Unit,
@@ -46,6 +48,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
     val pressed = rememberUpdatedState(onPin)
     val map = remember {
         provider.makeMap(
+            style = TOWALONG_MAP_STYLE,
             onCenter = { latitude, longitude -> report.value(LatLng(latitude, longitude)) },
             onReady = { ready.value() },
             onPin = { pressed.value(it) },
