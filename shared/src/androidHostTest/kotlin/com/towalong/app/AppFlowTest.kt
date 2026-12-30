@@ -98,7 +98,7 @@ class AppFlowTest {
 
         await("Condition")
         tap("Doesn't start, but rolls")
-        type("What's wrong", "Dead battery")
+        type("What's wrong (optional)", "Dead battery")
         press("Continue")
 
         await("Photos (optional)")

@@ -20,16 +20,6 @@ class RequestViewModel(
     private val catalog: VehicleCatalog,
 ) : MviViewModel<RequestIntent, RequestMutation, RequestState, RequestEffect>(RequestState()) {
 
-    init {
-        launch {
-            trips.observeHeadingOut().collect {
-                // A failed list is shown as empty, with the error, rather than loading for ever.
-                if (it is Outcome.Failure) mutate(RequestMutation.HeadingOutLoaded(emptyList()))
-                mutate(it.fold(RequestMutation::HeadingOutLoaded, RequestMutation::Failed))
-            }
-        }
-    }
-
     override fun handle(intent: RequestIntent) {
         when (intent) {
             is RequestIntent.Edit -> edit(intent.form)
@@ -164,7 +154,6 @@ class RequestViewModel(
 
     override fun reduce(state: RequestState, mutation: RequestMutation): RequestState = when (mutation) {
         is RequestMutation.Edited -> edited(state, mutation.form)
-        is RequestMutation.HeadingOutLoaded -> state.copy(headingOut = mutation.trips)
         is RequestMutation.Stepped -> state.copy(step = mutation.step, error = null)
         RequestMutation.SpecsLoading -> state.copy(specsLoading = true)
         is RequestMutation.Specs -> state.copy(specs = mutation.specs, specsLoading = false)
@@ -173,7 +162,7 @@ class RequestViewModel(
         RequestMutation.Working -> state.copy(busy = true, error = null)
         RequestMutation.Searching -> state.copy(busy = true, searching = true, error = null)
         is RequestMutation.Found -> state.copy(busy = false, searching = false, matches = mutation.matches)
-        RequestMutation.Sent -> RequestState(headingOut = state.headingOut)
+        RequestMutation.Sent -> RequestState()
         is RequestMutation.Failed -> state.copy(busy = false, searching = false, error = mutation.error)
     }
 
@@ -192,7 +181,6 @@ class RequestViewModel(
             step = state.step,
             specs = state.specs.takeIf { sameVehicle },
             specsLoading = state.specsLoading && sameVehicle,
-            headingOut = state.headingOut,
             makes = if (newClass) Choices() else state.makes,
             models = if (newMake) Choices() else state.models,
         )

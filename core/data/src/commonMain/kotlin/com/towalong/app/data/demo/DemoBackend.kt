@@ -140,9 +140,6 @@ class DemoBackend(
     override fun observeMyTrips(): Flow<Outcome<List<Trip>>> =
         watch { db -> db.trips.filter { it.providerId == db.me && it.isUnderWay() } }
 
-    override fun observeHeadingOut(): Flow<Outcome<List<Trip>>> =
-        watch { db -> db.trips.filter { it.providerId != db.me && it.isUnderWay() } }
-
     private fun Trip.isUnderWay() = RouteMatcher.progress(this, clock.now()) < 1.0
 
     override suspend fun post(draft: TripDraft): Outcome<Unit> {
