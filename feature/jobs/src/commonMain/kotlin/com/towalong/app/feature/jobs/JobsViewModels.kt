@@ -63,8 +63,12 @@ class JobDetailViewModel(
         (job.photos + listOfNotNull(job.deliveryPhoto)).filterNot { it in state.value.pictures }.forEach { path ->
             launchOnce(path) {
                 // One that can't be had stays as a placeholder, and is asked for again when the job changes.
-                val found = jobs.photo(path)
-                if (found is Outcome.Success) mutate(JobDetailMutation.Picture(path, found.value))
+                mutate(
+                    jobs.photo(path).fold(
+                        { JobDetailMutation.Picture(path, it) },
+                        { JobDetailMutation.PictureMissing(path) },
+                    ),
+                )
             }
         }
     }
@@ -99,7 +103,9 @@ class JobDetailViewModel(
     override fun reduce(state: JobDetailState, mutation: JobDetailMutation): JobDetailState = when (mutation) {
         // A reload must not wipe the error from the action that just failed.
         is JobDetailMutation.Loaded -> state.copy(userId = mutation.userId, job = mutation.job, loading = false)
-        is JobDetailMutation.Picture -> state.copy(pictures = state.pictures + (mutation.path to mutation.bytes))
+        is JobDetailMutation.Picture ->
+            state.copy(pictures = state.pictures + (mutation.path to mutation.bytes), missing = state.missing - mutation.path)
+        is JobDetailMutation.PictureMissing -> state.copy(missing = state.missing + mutation.path)
         is JobDetailMutation.Proof -> state.copy(proof = mutation.photo, error = null)
         JobDetailMutation.Working -> state.copy(busy = true, error = null)
         JobDetailMutation.ErrorSeen -> state.copy(error = null)

@@ -11,14 +11,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.theme.TowAlong
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
-/** A square thumbnail. [bytes] is null while the picture is being fetched. */
+/** A square thumbnail. With no [bytes] it shimmers while they are fetched, unless they are [unavailable]. */
 @Composable
-fun TowAlongPhoto(bytes: ByteArray?, description: String, modifier: Modifier = Modifier) {
+fun TowAlongPhoto(bytes: ByteArray?, description: String, modifier: Modifier = Modifier, unavailable: Boolean = false) {
     val image = remember(bytes) { bytes?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
+    if (image == null && !unavailable && bytes == null) {
+        Box(
+            modifier.size(96.dp).shimmer(RoundedCornerShape(TowAlong.shapes.md))
+                .semantics { contentDescription = "Loading $description" },
+        )
+        return
+    }
     Box(
         modifier.size(96.dp).clip(RoundedCornerShape(TowAlong.shapes.md)).background(TowAlong.colors.surfaceMuted),
         Alignment.Center,

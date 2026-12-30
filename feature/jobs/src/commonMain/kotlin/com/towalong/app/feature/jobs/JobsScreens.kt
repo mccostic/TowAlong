@@ -1,5 +1,9 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
+import androidx.compose.runtime.LaunchedEffect
 import com.towalong.app.designsystem.patterns.message
 import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongAlert
@@ -107,7 +111,7 @@ internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onInten
             val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
             TowAlongText(job.routeLabel, role = TextRole.Headline)
             TowAlongBadge(if (bookingForMe) "Booking request for you" else job.status.label, tone = job.status.tone)
-            Details(job, state.pictures)
+            Details(job, state.pictures, state.missing)
             Actions(state, job, onIntent)
         }
     }
@@ -130,7 +134,7 @@ private fun JobDetailSkeleton() {
 }
 
 @Composable
-private fun Details(job: Job, pictures: Map<String, ByteArray>) {
+private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<String>) {
     TowAlongCard {
         val vehicle = job.request.vehicle
         TowAlongText("${vehicle.vehicleClass.label}: ${vehicle.name}")
@@ -145,20 +149,40 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>) {
     if (job.photos.isNotEmpty()) {
         TowAlongText("Photos", role = TextRole.Subtitle)
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
-            job.photos.forEachIndexed { index, path -> TowAlongPhoto(pictures[path], "Photo ${index + 1}") }
+            job.photos.forEachIndexed { index, path -> TowAlongPhoto(pictures[path], "Photo ${index + 1}", unavailable = path in missing) }
         }
     }
     job.deliveryPhoto?.let { path ->
         TowAlongText("Delivery photo", role = TextRole.Subtitle)
-        TowAlongPhoto(pictures[path], "Delivery photo")
+        TowAlongPhoto(pictures[path], "Delivery photo", unavailable = path in missing)
     }
-    job.contactPhone?.let { phone ->
+    Contact(job)
+}
+
+/** The other side's name and number, which arrive a moment after a job that has been taken. */
+@Composable
+private fun Contact(job: Job) {
+    val phone = job.contactPhone
+    if (phone != null) {
         TowAlongCard(variant = CardVariant.Highlighted) {
             val name = job.contactName ?: "Contact"
             TowAlongListItem(name, supporting = phone, leading = { TowAlongAvatar(name) })
         }
+        return
+    }
+    if (job.providerId == null || job.status == JobStatus.CANCELLED) return
+    // One that can't be had doesn't arrive at all, so the placeholder gives up.
+    var waited by remember(job.id) { mutableStateOf(false) }
+    LaunchedEffect(job.id) {
+        delay(CONTACT_WAIT)
+        waited = true
+    }
+    if (!waited) {
+        TowAlongLoading { TowAlongCard { TowAlongSkeletonListItem(leading = true, supporting = true) } }
     }
 }
+
+private val CONTACT_WAIT = 10.seconds
 
 @Composable
 private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
