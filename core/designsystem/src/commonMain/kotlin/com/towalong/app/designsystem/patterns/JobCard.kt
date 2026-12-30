@@ -35,7 +35,7 @@ fun JobCardSkeleton() {
 }
 
 @Composable
-fun JobCard(job: Job, onClick: () -> Unit) {
+fun JobCard(job: Job, detail: String? = null, onClick: () -> Unit) {
     TowAlongCard(onClick = onClick) {
         TowAlongBadge(job.status.label, tone = job.status.tone)
         TowAlongText(job.routeLabel, role = TextRole.Subtitle)
@@ -48,6 +48,7 @@ fun JobCard(job: Job, onClick: () -> Unit) {
                 else -> "${vehicle.name} · ${vehicle.problem}"
             },
         )
+        if (detail != null) TowAlongText(detail, role = TextRole.BodySmall)
         TowAlongText(job.request.scheduledFor?.label() ?: stringResource(Res.string.asap), role = TextRole.BodySmall, muted = true)
     }
 }

@@ -17,14 +17,13 @@ data class RouteDrawing(
     val pins: List<MapPin> = emptyList(),
 )
 
-/** A car to be fetched, seen from above on the map, with a few words about it below. */
+/** A car to be fetched, seen from above on the map. */
 data class MapPin(
     val id: String,
     val at: LatLng,
+    /** Read out in place of the picture. */
     val label: String,
-    /** A second, smaller line. */
-    val detail: String = "",
-    /** Which way the vehicle is drawn pointing, in degrees clockwise from north. */
+    /** Which way the car is drawn pointing, in degrees clockwise from north. */
     val heading: Float = 0f,
     val selected: Boolean = false,
 )

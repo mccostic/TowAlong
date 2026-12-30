@@ -9,10 +9,7 @@ import com.mapbox.maps.extension.compose.rememberMapState
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.key
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -102,7 +99,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
                 lineJoin = LineJoin.ROUND
             }
         }
-        route.pins.forEach { pin -> key(pin.id) { CarPin(pin, accent, ink, paper) { onPin(pin.id) } } }
+        route.pins.forEach { pin -> key(pin.id) { CarPin(pin, accent) { onPin(pin.id) } } }
         if (route.line.size > 1) {
             PolylineAnnotation(route.line.map { it.point() }) {
                 lineColor = accent
@@ -147,13 +144,11 @@ private fun Pin(at: LatLng, letter: String, fill: Color, onFill: Color) {
     }
 }
 
-/** A car centred on its spot and turned to its heading, with its words in a small plate below. */
+/** A car centred on its spot and turned to its heading. The one picked has a glow under it. */
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
 @MapboxMapComposable
-private fun CarPin(pin: MapPin, accent: Color, ink: Color, paper: Color, onClick: () -> Unit) {
-    val fill = if (pin.selected) accent else paper
-    val onFill = if (pin.selected) Color.White else ink
+private fun CarPin(pin: MapPin, accent: Color, onClick: () -> Unit) {
     ViewAnnotation(
         viewAnnotationOptions {
             geometry(pin.at.point())
@@ -162,24 +157,15 @@ private fun CarPin(pin: MapPin, accent: Color, ink: Color, paper: Color, onClick
             selected(pin.selected)
         },
     ) {
-        val words = @Composable { modifier: Modifier ->
-            val shape = RoundedCornerShape(10.dp)
-            Column(
-                modifier.background(fill, shape).padding(horizontal = 8.dp, vertical = 3.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                TowAlongText(pin.label, Modifier.widthIn(max = 150.dp), role = TextRole.Caption, color = onFill, maxLines = 1)
-                if (pin.detail.isNotEmpty()) TowAlongText(pin.detail, role = TextRole.Caption, color = onFill)
-            }
-        }
-        Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-            // The words are laid out unseen above too, which leaves the car in the middle, on its spot.
-            words(Modifier.alpha(0f))
-            // A square, so that the car has room to turn.
-            Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
-                Image(painterResource(Res.drawable.map_car), null, Modifier.size(width = 32.dp, height = 59.dp).rotate(pin.heading))
-            }
-            words(Modifier)
+        // A square, so that the car has room to turn.
+        Box(
+            Modifier.size(62.dp)
+                .background(if (pin.selected) accent.copy(alpha = 0.3f) else Color.Transparent, CircleShape)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = pin.label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(Res.drawable.map_car), null, Modifier.size(width = 32.dp, height = 59.dp).rotate(pin.heading))
         }
     }
 }
