@@ -198,3 +198,20 @@ including its addresses.
 
 **Back up the key and its password somewhere safe.** Neither is in the repository, and an app can only be updated by a
 build signed with the same key.
+
+### From GitHub instead of your computer
+
+The **Send Android build to testers** workflow does the same, run by hand from the repository's **Actions** tab. The key
+is not pushed: it is kept in the repository's encrypted secrets, with the other private settings. Make the key as above
+(steps 4 and 6), then add these under **Settings → Secrets and variables → Actions**:
+
+| Secret | What goes in it |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | the key file as text: `base64 -i towalong-release.jks \| pbcopy` on a Mac |
+| `ANDROID_KEYSTORE_PASSWORD` | the key's password |
+| `MAPBOX_PUBLIC_TOKEN` | your public Mapbox token, `pk.…` |
+| `FIREBASE_SERVICE_ACCOUNT` | the whole JSON key of a service account with the **Firebase App Distribution Admin** role only |
+
+The workflow expects the key's alias to be `towalong`, and one password for the store and the key, which is what
+`keytool` gives.
+
