@@ -61,7 +61,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
+fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, onOpenMap: () -> Unit = {}, viewModel: JobsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     TowAlongScaffold(topBar = { TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs)) }) {
         TowAlongScreen {
@@ -78,7 +78,7 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
                 return@TowAlongScreen
             }
             if (isCompany && state.approved) {
-                OpenNearby(state, onOpenJob)
+                OpenNearby(state, onOpenJob, onOpenMap)
                 TowAlongDivider()
                 TowAlongText(stringResource(Res.string.your_jobs), role = TextRole.Subtitle)
             }
@@ -98,10 +98,15 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
 
 /** What a company could take now, around where it said it is. */
 @Composable
-private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit) {
+private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit, onOpenMap: () -> Unit) {
     TowAlongText(stringResource(Res.string.open_nearby), role = TextRole.Subtitle)
     val at = state.at
     val nearby = state.nearby
+    if (state.availability == Availability.AVAILABLE) {
+        TowAlongButton(
+            stringResource(Res.string.see_on_map), onOpenMap, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline, icon = TowAlongIcons.Pin,
+        )
+    }
     when {
         state.availability == Availability.NOT_AVAILABLE ->
             TowAlongText(stringResource(Res.string.nearby_off), muted = true)

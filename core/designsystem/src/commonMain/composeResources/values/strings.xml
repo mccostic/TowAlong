@@ -334,4 +334,10 @@
         <item>F</item>
         <item>S</item>
     </string-array>
+    <string name="requests_around">Requests around you</string>
+    <string name="requests_around_map">Requests around you on a map</string>
+    <string name="see_on_map">See them on a map</string>
+    <string name="looking_for_requests">Looking for requests…</string>
+    <string name="requests_found">%1$s open within %2$s km that your truck can carry</string>
+    <string name="you_are_here">You</string>
 </resources>

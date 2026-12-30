@@ -6,5 +6,6 @@ import org.koin.dsl.module
 
 val jobsModule = module {
     viewModelOf(::JobsViewModel)
+    viewModelOf(::RequestsMapViewModel)
     viewModel { (jobId: String) -> JobDetailViewModel(jobId, get(), get()) }
 }

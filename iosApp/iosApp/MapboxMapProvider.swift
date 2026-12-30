@@ -7,11 +7,12 @@ import UIKit
 final class MapboxMapProvider: MapViewProvider {
     func makeMap(
         onCenter: @escaping (KotlinDouble, KotlinDouble) -> Void,
-        onReady: @escaping () -> Void
+        onReady: @escaping () -> Void,
+        onPin: @escaping (String) -> Void
     ) -> MapViewHandle {
         MapboxMapHandle(onCenter: { center in
             onCenter(KotlinDouble(value: center.latitude), KotlinDouble(value: center.longitude))
-        }, onReady: onReady)
+        }, onReady: onReady, onPin: onPin)
     }
 }
 
@@ -19,18 +20,29 @@ private final class MapboxMapHandle: MapViewHandle {
     private let map = MapView(frame: .zero)
     private let lines: PolylineAnnotationManager
     private let pins: PointAnnotationManager
+    private let areaLines: PolylineAnnotationManager
+    private let labels: PointAnnotationManager
+    private let onPin: (String) -> Void
     private var cameraObserver: AnyCancelable?
     private var loadObserver: AnyCancelable?
     private var drawnEnds: [CLLocationCoordinate2D?] = [nil, nil]
 
     var view: UIView { map }
 
-    init(onCenter: @escaping (CLLocationCoordinate2D) -> Void, onReady: @escaping () -> Void) {
+    init(
+        onCenter: @escaping (CLLocationCoordinate2D) -> Void,
+        onReady: @escaping () -> Void,
+        onPin: @escaping (String) -> Void
+    ) {
+        self.onPin = onPin
         // Lines first, so pins are drawn above them.
         lines = map.annotations.makePolylineAnnotationManager()
         lines.lineCap = .round
         pins = map.annotations.makePointAnnotationManager()
         pins.iconAllowOverlap = true
+        areaLines = map.annotations.makePolylineAnnotationManager()
+        labels = map.annotations.makePointAnnotationManager()
+        labels.iconAllowOverlap = true
         loadObserver = map.mapboxMap.onMapLoaded.observeNext { _ in onReady() }
         cameraObserver = map.mapboxMap.onCameraChanged.observe { [weak map] _ in
             if let center = map?.mapboxMap.cameraState.center { onCenter(center) }
@@ -63,6 +75,61 @@ private final class MapboxMapHandle: MapViewHandle {
             pickup.map { pin(at: $0, letter: "A", fill: .brand) },
             dropoff.map { pin(at: $0, letter: "B", fill: .black) },
         ].compactMap { $0 }
+    }
+
+    func drawArea(edge: [LatLng], pins: [MapPin]) {
+        if edge.count > 1 {
+            var ring = PolylineAnnotation(id: "area", lineCoordinates: edge.map(\.coordinate))
+            ring.lineColor = StyleColor(.brand)
+            ring.lineWidth = 2
+            ring.lineEmissiveStrength = 1
+            areaLines.annotations = [ring]
+        } else {
+            areaLines.annotations = []
+        }
+        labels.annotations = pins.map { item in
+            var annotation = PointAnnotation(id: "label-\(item.id)", coordinate: item.at.coordinate)
+            let fill: UIColor = item.id.isEmpty ? .black : item.selected ? .brand : .white
+            let text: UIColor = item.id.isEmpty || item.selected ? .white : .black
+            annotation.image = .init(
+                image: labelImage(item.label, fill: fill, text: text),
+                name: "label-\(item.label)-\(item.id.isEmpty)-\(item.selected)"
+            )
+            annotation.iconAnchor = .bottom
+            annotation.symbolSortKey = item.selected ? 1 : 0
+            if !item.id.isEmpty {
+                annotation.tapHandler = { [onPin] _ in
+                    onPin(item.id)
+                    return true
+                }
+            }
+            return annotation
+        }
+    }
+
+    /// A few words in a bubble on a short stem, as on Android.
+    private func labelImage(_ label: String, fill: UIColor, text: UIColor) -> UIImage {
+        let words = NSAttributedString(
+            string: label,
+            attributes: [.font: UIFont.boldSystemFont(ofSize: 13), .foregroundColor: text]
+        )
+        let size = words.size()
+        let width = ceil(size.width) + 22
+        let height = ceil(size.height) + 14
+        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height + 8)).image { _ in
+            UIColor.brand.setFill()
+            UIBezierPath(rect: CGRect(x: width / 2 - 1.5, y: height - 2, width: 3, height: 10)).fill()
+            let bubble = UIBezierPath(
+                roundedRect: CGRect(x: 1, y: 1, width: width - 2, height: height - 2),
+                cornerRadius: (height - 2) / 2
+            )
+            fill.setFill()
+            bubble.fill()
+            UIColor.brand.setStroke()
+            bubble.lineWidth = 2
+            bubble.stroke()
+            words.draw(at: CGPoint(x: (width - size.width) / 2, y: (height - size.height) / 2))
+        }
     }
 
     private func pin(at point: LatLng, letter: String, fill: UIColor) -> PointAnnotation {

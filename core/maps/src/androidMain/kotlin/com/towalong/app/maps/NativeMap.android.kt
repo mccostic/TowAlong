@@ -1,5 +1,8 @@
 package com.towalong.app.maps
 
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -42,7 +45,7 @@ private fun LatLng.point() = Point.fromLngLat(lng, lat)
 // for misplaced ones. They are where Mapbox's documentation puts them.
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit) {
+internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit) {
     val viewport = rememberMapViewportState {
         setCameraOptions {
             center(scene.center.point())
@@ -67,6 +70,15 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
     val paper: Color = TowAlong.colors.background
     MapboxMap(modifier, mapViewportState = viewport) {
         MapEffect(Unit) { view -> view.mapboxMap.subscribeMapLoaded { ready.value() } }
+        if (route.area.size > 1) {
+            PolylineAnnotation(route.area.map { it.point() }) {
+                lineColor = accent
+                lineWidth = 2.0
+                lineEmissiveStrength = 1.0
+                lineJoin = LineJoin.ROUND
+            }
+        }
+        route.pins.forEach { pin -> key(pin.id) { LabelPin(pin, accent, ink, paper) { onPin(pin.id) } } }
         if (route.line.size > 1) {
             PolylineAnnotation(route.line.map { it.point() }) {
                 lineColor = accent
@@ -107,6 +119,45 @@ private fun Pin(at: LatLng, letter: String, fill: Color, onFill: Color) {
                 TowAlongText(letter, role = TextRole.Label, color = onFill)
             }
             Box(Modifier.size(width = 3.dp, height = 10.dp).background(fill))
+        }
+    }
+}
+
+/** A few words in a bubble standing on the spot. */
+@Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
+@Composable
+@MapboxMapComposable
+private fun LabelPin(pin: MapPin, accent: Color, ink: Color, paper: Color, onClick: () -> Unit) {
+    val fill = when {
+        pin.id.isEmpty() -> ink
+        pin.selected -> accent
+        else -> paper
+    }
+    val onFill = when {
+        pin.id.isEmpty() -> paper
+        pin.selected -> Color.White
+        else -> ink
+    }
+    ViewAnnotation(
+        viewAnnotationOptions {
+            geometry(pin.at.point())
+            annotationAnchor { anchor(ViewAnnotationAnchor.BOTTOM) }
+            allowOverlap(true)
+            selected(pin.selected)
+        },
+    ) {
+        Column(
+            Modifier.clickable(enabled = pin.id.isNotEmpty(), onClick = onClick),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                Modifier.background(fill, CircleShape).border(2.dp, accent, CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                TowAlongText(pin.label, role = TextRole.Label, color = onFill)
+            }
+            Box(Modifier.size(width = 3.dp, height = 8.dp).background(accent))
         }
     }
 }
