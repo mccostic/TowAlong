@@ -1,5 +1,6 @@
 package com.towalong.app.feature.account
 
+import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
@@ -29,7 +30,7 @@ import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.components.TowAlongCard
 import com.towalong.app.designsystem.components.TowAlongIcon
 import com.towalong.app.designsystem.label
-import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.model.DocumentKind
@@ -65,8 +66,8 @@ internal fun AccountContent(
     TowAlongScaffold(topBar = { TowAlongTopBar(title) }) {
         val loading = state.loading && isSetUp
         val save: @Composable ColumnScope.() -> Unit = {
-            if (state.saved) TowAlongAlert("Your details are saved.", tone = Tone.Success)
-            AppErrorAlert(state.error)
+            TowAlongBanner("Your details are saved.".takeIf { state.saved }, {}, tone = Tone.Success)
+            AppErrorBanner(state.error)
             TowAlongButton(
                 if (isSetUp) "Save" else "Continue", { onIntent(AccountIntent.Save) }, Modifier.fillMaxWidth(),
                 size = ButtonSize.Large, loading = state.busy, enabled = state.canSave,

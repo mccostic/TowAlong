@@ -24,6 +24,7 @@ class RequestViewModel(
         when (intent) {
             is RequestIntent.Edit -> edit(intent.form)
             RequestIntent.Next -> next()
+            RequestIntent.DismissError -> mutate(RequestMutation.ErrorSeen)
             RequestIntent.Back -> RequestStep.entries.getOrNull(state.value.step.ordinal - 1)?.let(::show)
             is RequestIntent.GoTo -> if (intent.step < state.value.step) show(intent.step)
             is RequestIntent.AddPhotos -> addPhotos(intent.photos)
@@ -160,6 +161,7 @@ class RequestViewModel(
         is RequestMutation.Makes -> state.copy(makes = mutation.choices)
         is RequestMutation.Models -> state.copy(models = mutation.choices)
         RequestMutation.Working -> state.copy(busy = true, error = null)
+        RequestMutation.ErrorSeen -> state.copy(error = null)
         RequestMutation.Searching -> state.copy(busy = true, searching = true, error = null)
         is RequestMutation.Found -> state.copy(busy = false, searching = false, matches = mutation.matches)
         RequestMutation.Sent -> RequestState()

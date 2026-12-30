@@ -34,7 +34,7 @@ TowAlongTheme {
 | Text and icons | `Text`, `Icon`, `Icons`, `Avatar`, `Divider` |
 | Actions | `Button` (Primary, Secondary, Outline, Ghost, Destructive; three sizes; loading), `IconButton` |
 | Inputs | `TextField` (also text area), `PasswordField`, `CodeField`, `Select` (searchable), `Checkbox`, `RadioGroup`, `Switch`, `Chip`, `ChoiceGroup`, `SegmentedControl`, `Rating` |
-| Feedback | `Alert`, `Badge`, `Toast`, `Dialog`, `BottomSheet`, `Spinner`, `ProgressBar`, `Skeleton`, `EmptyState` |
+| Feedback | `Alert`, `Badge`, `Toast`, `Banner` (drops from the top and leaves by itself: errors, confirmations and passing news; `Alert` is for what must stay on the page and draw attention), `Dialog`, `BottomSheet`, `Spinner`, `ProgressBar`, `Skeleton`, `EmptyState` |
 | Loading | `Loading` around `Skeleton`, `SkeletonText`, `SkeletonCircle`, `SkeletonListItem`, `SkeletonField`, `SkeletonButton`, or `Modifier.shimmer()`. Content that is loading gets placeholders laid out like itself; a spinner is only for an action the user started on a button. |
 | Steps and pictures | `Steps` (a screen for a task in a few steps: animated `Stepper` on top, sliding content, buttons at the bottom), `Photo` (thumbnail), `rememberPhotoPicker` (camera or library) |
 | Layout | `Scaffold`, `TopBar`, `BottomBar`, `Screen`, `Card`, `ListItem` |

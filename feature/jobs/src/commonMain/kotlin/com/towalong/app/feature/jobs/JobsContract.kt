@@ -34,6 +34,7 @@ sealed interface JobDetailIntent {
     data class Rate(val stars: Int) : JobDetailIntent
     data class TakeProof(val photo: DocumentFile) : JobDetailIntent
     data object Deliver : JobDetailIntent
+    data object DismissError : JobDetailIntent
 }
 
 sealed interface JobDetailMutation {
@@ -41,6 +42,7 @@ sealed interface JobDetailMutation {
     data class Picture(val path: String, val bytes: ByteArray) : JobDetailMutation
     data class Proof(val photo: DocumentFile) : JobDetailMutation
     data object Working : JobDetailMutation
+    data object ErrorSeen : JobDetailMutation
     data object Done : JobDetailMutation
     data class Failed(val error: AppError) : JobDetailMutation
 }

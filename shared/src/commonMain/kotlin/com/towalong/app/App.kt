@@ -1,5 +1,8 @@
 package com.towalong.app
 
+import com.towalong.app.designsystem.patterns.message
+import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongAlert
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +35,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongScreen
-import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.theme.TowAlongTheme
@@ -101,7 +103,8 @@ private fun SignedInOrStarting(current: RootState, viewModel: RootViewModel) {
             MainScaffold(current.isCompany)
         }
         is RootState.Unavailable -> TowAlongScreen {
-            AppErrorAlert(current.error)
+            // All there is to show, so it stays on the page.
+            TowAlongAlert(current.error.message(), tone = Tone.Danger)
             // Never strand someone signed in to an account the app cannot load.
             TowAlongButton("Sign out", viewModel::signOut, variant = ButtonVariant.Outline)
         }

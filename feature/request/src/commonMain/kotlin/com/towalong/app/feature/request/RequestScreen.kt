@@ -34,7 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.Tone
-import com.towalong.app.designsystem.components.TowAlongAlert
+import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.designsystem.components.TowAlongAvatar
 import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.components.TowAlongButton
@@ -49,7 +49,7 @@ import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.rememberNow
-import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.maps.PlaceRouteFields
@@ -97,7 +97,12 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
 @Composable
 private fun StepActions(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
-    AppErrorAlert(state.error)
+    AppErrorBanner(state.error) { onIntent(RequestIntent.DismissError) }
+    val none = state.step == RequestStep.SUMMARY && state.matches?.isEmpty() == true
+    TowAlongBanner(
+        "No truck heading that way right now. Send your request to trucks near the pick-up.".takeIf { none },
+        {}, tone = Tone.Info,
+    )
     if (state.step != RequestStep.SUMMARY) {
         val ready = when (state.step) {
             RequestStep.ROUTE -> form.hasRoute
@@ -243,11 +248,7 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     // Above the read-back, so they are in view when they arrive.
     if (state.searching) TowAlongLoading { repeat(2) { MatchCardSkeleton() } }
     state.matches?.let { matches ->
-        if (matches.isEmpty()) {
-            TowAlongAlert("No truck heading that way right now. Send your request to trucks near the pick-up.")
-        } else {
-            TowAlongText("Trucks heading that way", role = TextRole.Subtitle)
-        }
+        if (matches.isNotEmpty()) TowAlongText("Trucks heading that way", role = TextRole.Subtitle)
         matches.forEach { MatchCard(it, state.busy, onIntent) }
     }
 

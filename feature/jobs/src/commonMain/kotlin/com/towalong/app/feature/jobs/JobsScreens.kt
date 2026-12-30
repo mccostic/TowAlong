@@ -1,5 +1,8 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.designsystem.patterns.message
+import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongAlert
 import com.towalong.app.designsystem.patterns.JobCardSkeleton
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
@@ -35,7 +38,7 @@ import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
-import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.patterns.JobCard
 import com.towalong.app.designsystem.patterns.tone
 import com.towalong.app.designsystem.routeLabel
@@ -51,10 +54,16 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
     val state by viewModel.state.collectAsStateWithLifecycle()
     TowAlongScaffold(topBar = { TowAlongTopBar("Your jobs") }) {
         TowAlongScreen {
-            AppErrorAlert(state.error)
             val jobs = state.jobs
+            // With no list to show, the reason stays on the page.
+            if (jobs != null) AppErrorBanner(state.error)
             if (jobs == null) {
-                if (state.error == null) TowAlongLoading { repeat(3) { JobCardSkeleton() } }
+                val error = state.error
+                if (error == null) {
+                    TowAlongLoading { repeat(3) { JobCardSkeleton() } }
+                } else {
+                    TowAlongAlert(error.message(), tone = Tone.Danger)
+                }
                 return@TowAlongScreen
             }
             if (jobs.isEmpty()) {
@@ -85,7 +94,7 @@ fun JobDetailScreen(
 internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onIntent: (JobDetailIntent) -> Unit) {
     TowAlongScaffold(topBar = { TowAlongTopBar("Job", onBack = onBack) }) {
         TowAlongScreen {
-            AppErrorAlert(state.error)
+            AppErrorBanner(state.error) { onIntent(JobDetailIntent.DismissError) }
             val job = state.job
             if (job == null) {
                 if (state.loading) {
