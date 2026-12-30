@@ -216,8 +216,8 @@ private fun TruckPin(at: LatLng, heading: Float) {
             selected(true)
         },
     ) {
-        Box(Modifier.size(66.dp).semantics { contentDescription = "Tow truck" }, contentAlignment = Alignment.Center) {
-            Image(painterResource(Res.drawable.map_tow_truck), null, Modifier.size(width = 34.dp, height = 62.dp).rotate(heading))
+        Box(Modifier.size(48.dp).semantics { contentDescription = "Tow truck" }, contentAlignment = Alignment.Center) {
+            Image(painterResource(Res.drawable.map_tow_truck), null, Modifier.size(width = 24.dp, height = 44.dp).rotate(heading))
         }
     }
 }
