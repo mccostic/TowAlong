@@ -172,7 +172,7 @@ class ComponentsTest {
         compose.onNodeWithText("No truck").assertIsDisplayed()
 
         // Still there well into reading it.
-        compose.mainClock.advanceTimeBy(5_000)
+        compose.mainClock.advanceTimeBy(8_000)
         compose.onNodeWithText("No truck").assertIsDisplayed()
 
         compose.mainClock.advanceTimeBy(2_000)
