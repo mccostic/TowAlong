@@ -22,6 +22,7 @@ private final class MapboxMapHandle: MapViewHandle {
     private let lines: PolylineAnnotationManager
     private let pins: PointAnnotationManager
     private let labels: PointAnnotationManager
+    private let trucks: PointAnnotationManager
     private let onPin: (String) -> Void
     private var cameraObserver: AnyCancelable?
     private var tapObserver: AnyCancelable?
@@ -45,6 +46,10 @@ private final class MapboxMapHandle: MapViewHandle {
         pins.iconAllowOverlap = true
         labels = map.annotations.makePointAnnotationManager()
         labels.iconAllowOverlap = true
+        // Made last, so the truck is drawn over everything else.
+        trucks = map.annotations.makePointAnnotationManager()
+        trucks.iconAllowOverlap = true
+        trucks.iconRotationAlignment = .map
         // A press on the map itself, not on a car, puts away whatever was picked.
         tapObserver = map.gestures.onMapTap.observe { _ in onPin("") }
         loadObserver = map.mapboxMap.onMapLoaded.observeNext { _ in onReady() }
@@ -79,6 +84,20 @@ private final class MapboxMapHandle: MapViewHandle {
             pickup.map { pin(at: $0, letter: "A", fill: .brand) },
             dropoff.map { pin(at: $0, letter: "B", fill: .black) },
         ].compactMap { $0 }
+    }
+
+    func drawTruck(at: LatLng?, heading: Float) {
+        guard let at else {
+            trucks.annotations = []
+            return
+        }
+        // Heading is measured from north, so the map is kept that way up.
+        map.gestures.options.rotateEnabled = false
+        map.gestures.options.pitchEnabled = false
+        var truck = PointAnnotation(id: "truck", coordinate: at.coordinate)
+        if let image = UIImage(named: "map_tow_truck") { truck.image = .init(image: image, name: "tow-truck") }
+        truck.iconRotate = Double(heading)
+        trucks.annotations = [truck]
     }
 
     func drawCars(pins: [MapPin], browsing: Bool) {

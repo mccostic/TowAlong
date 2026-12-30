@@ -76,6 +76,9 @@ enum class JobStatus {
     /** Once the vehicle is on the truck it has to be delivered. */
     val customerCanCancel: Boolean get() = this == OPEN || this == ACCEPTED || this == EN_ROUTE
 
+    /** While the truck is out on the job, its position is shared and shown on a map. */
+    val isTracked: Boolean get() = this == EN_ROUTE || this == LOADED || this == IN_TRANSIT || this == ARRIVED
+
     /** The truck gets the customer's number only once the customer can no longer call the job off. */
     val sharesCustomerPhone: Boolean get() = this == LOADED || this == IN_TRANSIT || this == ARRIVED || this == DELIVERED
 }

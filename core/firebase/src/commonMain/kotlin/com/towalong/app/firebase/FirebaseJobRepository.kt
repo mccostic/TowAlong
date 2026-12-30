@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.model.LatLng
 import com.towalong.app.data.expiring
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.retryWhen
@@ -53,6 +54,7 @@ internal class FirebaseJobRepository(
     private fun userId(): String = auth.currentUserId ?: throw FirebaseFailure(AppError.NotAllowed)
     private fun path(id: String) = "jobs/$id"
     private fun contact(id: String, side: String) = "jobs/$id/contacts/$side"
+    private fun truck(id: String) = "jobs/$id/tracking/truck"
 
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = signedIn { uid ->
         fun where(field: String) = documents.observeWhere("jobs", mapOf(field to uid))
@@ -163,6 +165,19 @@ internal class FirebaseJobRepository(
     override suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit> = update(jobId, mapOf("status" to to.name))
 
     override suspend fun expire(jobId: String): Outcome<Unit> = update(jobId, mapOf("status" to JobStatus.EXPIRED.name))
+
+    override fun observeTruck(jobId: String): Flow<LatLng?> = documents.observe(truck(jobId))
+        .map { found ->
+            val lat = (found?.get("lat") as? Number)?.toDouble()
+            val lng = (found?.get("lng") as? Number)?.toDouble()
+            if (lat != null && lng != null) LatLng(lat, lng) else null
+        }
+        // Refused for a moment while the job's new status is on its way to the server.
+        .retryWhen { _, attempt -> (attempt < CONTACT_TRIES).also { if (it) delay(CONTACT_RETRY) } }
+        .catch { emit(null) }
+
+    override suspend fun shareTruck(jobId: String, at: LatLng): Outcome<Unit> =
+        telemetry.attempt { documents.set(truck(jobId), mapOf("lat" to at.lat, "lng" to at.lng)) }
 
     override suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit> {
         photo.photoProblem?.let { return Outcome.Failure(AppError.Invalid(it)) }

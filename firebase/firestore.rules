@@ -277,6 +277,19 @@ service cloud.firestore {
           && changes(['rating']);
       }
 
+      // Where the truck is, while it is out on the job: written by its driver, read by the two sides of the job.
+      match /tracking/truck {
+        function tow() { return get(/databases/$(database)/documents/jobs/$(job)).data; }
+        function underWay() { return tow().status in ['EN_ROUTE', 'LOADED', 'IN_TRANSIT', 'ARRIVED']; }
+
+        allow read: if request.auth != null && underWay()
+          && (tow().customerId == request.auth.uid || tow().providerId == request.auth.uid);
+        allow create, update: if request.auth != null && underWay() && tow().providerId == request.auth.uid
+          && !suspended(request.auth.uid)
+          && request.resource.data.keys().hasOnly(['lat', 'lng'])
+          && request.resource.data.lat is number && request.resource.data.lng is number;
+      }
+
       // Names and phone numbers, each written by its owner and read only by the two sides of the job. The truck
       // gets the customer's number only once the vehicle is loaded, so until then it reads customerName.
       match /contacts/{side} {

@@ -12,7 +12,11 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>TowAlong uses your location to set where you need a tow, or where your truck is.</string>
+	<string>TowAlong uses your location to set where you need a tow, or where your truck is. While a truck is out on a job, it shares where it is with the customer, also in the background.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>MBXAccessToken</key>
 	<string>$(MAPBOX_ACCESS_TOKEN)</string>
 	<!-- The values are in Configuration/Config.xcconfig. -->

@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.maps.LiveTruckMap
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
@@ -161,6 +162,11 @@ internal fun JobDetailContent(
             val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
             TowAlongText(job.routeLabel, role = TextRole.Headline)
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
+            if (job.status.isTracked) {
+                val collecting = job.status == JobStatus.EN_ROUTE
+                LiveTruckMap(job.request.pickup, job.request.dropoff, collecting, state.truck)
+                if (state.truck == null && state.isCustomer) TowAlongText(stringResource(Res.string.waiting_for_truck), muted = true)
+            }
             Details(job, state.pictures, state.missing)
             if (state.isCustomer && job.status == JobStatus.EXPIRED) {
                 val replacement = state.replacement

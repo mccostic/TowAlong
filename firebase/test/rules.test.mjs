@@ -444,3 +444,19 @@ test('a request asked again points back only to one of your own', async () => {
   await assertFails(again('n2', 'theirs'))
   await assertFails(again('n3', 'nothing'))
 })
+
+test("the truck's position is shared by its driver with the job's two sides, only while it is out", async () => {
+  await companies()
+  const at = { lat: 46.09, lng: -64.78 }
+  const truck = (uid) => doc(as(uid), 'jobs/j/tracking/truck')
+  for (const [status, shared] of [['ACCEPTED', false], ['EN_ROUTE', true], ['LOADED', true], ['IN_TRANSIT', true], ['ARRIVED', true], ['DELIVERED', false]]) {
+    await seed('jobs/j', { ...job, status, providerId: 'b' })
+    await (shared ? assertSucceeds : assertFails)(setDoc(truck('b'), at))
+    await (shared ? assertSucceeds : assertFails)(getDoc(truck('a')))
+  }
+  await seed('jobs/j', { ...job, status: 'EN_ROUTE', providerId: 'b' })
+  await assertFails(setDoc(truck('a'), at))
+  await assertFails(setDoc(truck('c'), at))
+  await assertFails(getDoc(truck('c')))
+  await assertFails(setDoc(truck('b'), { ...at, note: 'x' }))
+})

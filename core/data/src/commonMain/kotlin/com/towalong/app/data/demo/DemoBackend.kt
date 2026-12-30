@@ -1,5 +1,6 @@
 package com.towalong.app.data.demo
 
+import com.towalong.app.model.LatLng
 import com.towalong.app.data.expiring
 import com.towalong.app.model.Problem
 import com.towalong.app.model.Availability
@@ -268,6 +269,15 @@ class DemoBackend(
 
     override suspend fun photo(path: String): Outcome<ByteArray> =
         pictures[path]?.let { Outcome.Success(it) } ?: fail(AppError.NotAllowed)
+
+    private val trucks = MutableStateFlow(emptyMap<String, LatLng>())
+
+    override fun observeTruck(jobId: String): Flow<LatLng?> = trucks.map { it[jobId] }.distinctUntilChanged()
+
+    override suspend fun shareTruck(jobId: String, at: LatLng): Outcome<Unit> {
+        trucks.update { it + (jobId to at) }
+        return Outcome.Success(Unit)
+    }
 
     override suspend fun expire(jobId: String) =
         onJob(jobId, { it.customerId == me && it.status == JobStatus.OPEN && it.asOf(clock.now()).status == JobStatus.EXPIRED }) {
