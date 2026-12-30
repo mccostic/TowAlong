@@ -1,5 +1,6 @@
 package com.towalong.app.feature.drive
 
+import com.towalong.app.model.Truck
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
@@ -8,9 +9,6 @@ import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.Trip
 import com.towalong.app.model.TruckType
 
-/** From a light trailer to a heavy wrecker; outside this it is taken for a typing slip. */
-val TRUCK_WEIGHT_KG = 500..40_000
-
 data class Application(
     val businessName: String = "",
     val truckType: TruckType = TruckType.FLATBED,
@@ -18,7 +16,7 @@ data class Application(
     val documents: Map<DocumentKind, DocumentFile> = emptyMap(),
 ) {
     val isComplete: Boolean
-        get() = businessName.isNotBlank() && maxWeightKg in TRUCK_WEIGHT_KG && documents.keys.containsAll(DocumentKind.entries)
+        get() = businessName.isNotBlank() && maxWeightKg in Truck.WEIGHT_KG && documents.keys.containsAll(DocumentKind.entries)
 }
 
 data class TripForm(

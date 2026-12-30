@@ -1,5 +1,6 @@
 package com.towalong.app.feature.drive
 
+import com.towalong.app.designsystem.patterns.TruckWeightChoice
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
@@ -144,43 +145,11 @@ private fun ApplicationForm(state: DriveState, onIntent: (DriveIntent) -> Unit) 
     TowAlongText("Truck", role = TextRole.Subtitle)
     TowAlongChoiceGroup(TruckType.entries, form.truckType, { it.label }, { edit(form.copy(truckType = it)) })
     TowAlongText("Heaviest vehicle you can carry", role = TextRole.Subtitle)
-    WeightChoice(form.maxWeightKg) { edit(form.copy(maxWeightKg = it)) }
+    TruckWeightChoice(form.maxWeightKg) { edit(form.copy(maxWeightKg = it)) }
     TowAlongText("Documents", role = TextRole.Subtitle)
     TowAlongText("All three are needed. A clear photo or a PDF, up to 5 MB each.", muted = true)
     DocumentKind.entries.forEach { kind ->
         DocumentRow(kind, form.documents[kind]) { onIntent(DriveIntent.Attach(kind, it)) }
-    }
-}
-
-private val WEIGHTS = listOf(2000, 3500, 5000, 8000)
-
-/** One of the usual limits, or one typed in. A weight that can't be right is passed on as 0, which isn't sent. */
-@Composable
-private fun WeightChoice(weightKg: Int, onChoose: (Int) -> Unit) {
-    var custom by remember { mutableStateOf(weightKg !in WEIGHTS) }
-    var typed by remember { mutableStateOf(if (custom && weightKg > 0) weightKg.toString() else "") }
-    fun weightOf(text: String) = text.toIntOrNull()?.takeIf { it in TRUCK_WEIGHT_KG } ?: 0
-    // Null stands for "Custom".
-    TowAlongScrollingChoices(
-        WEIGHTS + null,
-        weightKg.takeUnless { custom },
-        { it?.let { weight -> "$weight kg" } ?: "Custom" },
-        { weight ->
-            custom = weight == null
-            onChoose(weight ?: weightOf(typed))
-        },
-    )
-    if (custom) {
-        TowAlongTextField(
-            typed,
-            {
-                typed = it.take(5)
-                onChoose(weightOf(typed))
-            },
-            "Heaviest in kg",
-            helper = "From ${TRUCK_WEIGHT_KG.first} to ${TRUCK_WEIGHT_KG.last} kg",
-            keyboardType = KeyboardType.Number, digitsOnly = true,
-        )
     }
 }
 

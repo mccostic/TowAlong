@@ -83,6 +83,14 @@ internal class FirebaseProfileRepository(
         }
     }
 
+    override suspend fun setTruck(truck: Truck): Outcome<Unit> = telemetry.attempt {
+        val uid = userId()
+        val fields = mapOf("truckType" to truck.type.name, "maxWeightKg" to truck.maxWeightKg)
+        // Customers match against the listing, so the two change together.
+        val listing = "trips/$uid".takeIf { documents.get(it) != null }
+        documents.write(listOfNotNull(company(uid), listing).map { Write.Update(it, fields) })
+    }
+
     override suspend fun setAvailability(at: Place?, radiusKm: Int): Outcome<Unit> = telemetry.attempt {
         documents.update(
             company(userId()),

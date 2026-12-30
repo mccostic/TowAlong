@@ -36,6 +36,11 @@ data class Vehicle(
 enum class TruckType { FLATBED, WHEEL_LIFT }
 
 data class Truck(val type: TruckType, val maxWeightKg: Int) {
+    companion object {
+        /** From a light trailer to a heavy wrecker; outside this it is taken for a typing slip. */
+        val WEIGHT_KG = 500..40_000
+    }
+
     /** All of [vehicles] at once: together they must be light enough, and only a flatbed takes more than one. */
     fun canCarry(vehicles: List<Vehicle>): Boolean {
         if (vehicles.sumOf { it.weightKg } > maxWeightKg) return false

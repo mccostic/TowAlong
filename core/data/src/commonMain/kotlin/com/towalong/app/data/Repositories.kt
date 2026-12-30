@@ -49,6 +49,9 @@ interface ProfileRepository {
     suspend fun applyAsProvider(businessName: String, truck: Truck, documents: Map<DocumentKind, DocumentFile>): Outcome<Unit>
     /** A null [at] stops "nearby now" jobs. */
     suspend fun setAvailability(at: Place?, radiusKm: Int): Outcome<Unit>
+
+    /** Changes what a registered company drives, on its listing too if it has one. */
+    suspend fun setTruck(truck: Truck): Outcome<Unit>
 }
 
 interface TripRepository {

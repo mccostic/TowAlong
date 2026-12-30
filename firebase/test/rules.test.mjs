@@ -68,7 +68,7 @@ test('an approved company can say where it is taking jobs, and nothing else', as
   await assertSucceeds(updateDoc(doc(as('b'), 'companies/b'), {
     availableName: 'Moncton', availableLat: 46.08, availableLng: -64.77, availableRadiusKm: 50,
   }))
-  await assertFails(updateDoc(doc(as('b'), 'companies/b'), { maxWeightKg: 9000 }))
+  await assertFails(updateDoc(doc(as('b'), 'companies/b'), { businessName: 'Other' }))
 })
 
 test('people register and remove only their own phones', async () => {
@@ -342,4 +342,18 @@ test("each vehicle's pictures are in the customer's own folder, under its number
   await assertSucceeds(uploadBytes(ref(env.authenticatedContext('a').storage(), path('1-0')), new Uint8Array(8), { contentType: 'image/jpeg' }))
   await assertFails(uploadBytes(ref(env.authenticatedContext('a').storage(), path('4-0')), new Uint8Array(8), { contentType: 'image/jpeg' }))
   await assertSucceeds(setDoc(doc(as('a'), 'jobs/p'), { ...job, photos: [path('0')], moreVehicles: [extra([path('1-0'), path('1-1')])] }))
+})
+
+test('a company in good standing can change its truck, and nothing else with it', async () => {
+  for (const status of ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']) {
+    await env.clearFirestore()
+    await seed('companies/b', { ...company, status })
+    const allowed = status === 'PENDING' || status === 'APPROVED'
+    await (allowed ? assertSucceeds : assertFails)(updateDoc(doc(as('b'), 'companies/b'), { truckType: 'WHEEL_LIFT', maxWeightKg: 5000 }))
+  }
+  await seed('companies/b', approved)
+  await seed('trips/b', trip)
+  await assertFails(updateDoc(doc(as('b'), 'companies/b'), { maxWeightKg: 0 }))
+  await assertFails(updateDoc(doc(as('b'), 'companies/b'), { maxWeightKg: 5000, status: 'PENDING' }))
+  await assertSucceeds(updateDoc(doc(as('b'), 'trips/b'), { truckType: 'WHEEL_LIFT', maxWeightKg: 5000 }))
 })

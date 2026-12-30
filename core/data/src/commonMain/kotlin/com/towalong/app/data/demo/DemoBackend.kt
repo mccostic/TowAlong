@@ -130,6 +130,16 @@ class DemoBackend(
             }
         }
 
+    override suspend fun setTruck(truck: Truck): Outcome<Unit> {
+        val provider = db.value.profile.provider ?: return fail(AppError.NotAllowed)
+        return change { db ->
+            db.copy(
+                profile = db.profile.copy(provider = provider.copy(truck = truck)),
+                trips = db.trips.map { if (it.providerId == db.me) it.copy(truck = truck) else it },
+            )
+        }
+    }
+
     override suspend fun setAvailability(at: Place?, radiusKm: Int): Outcome<Unit> {
         val provider = approvedProvider() ?: return fail(AppError.NotAllowed)
         return change {
