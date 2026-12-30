@@ -33,6 +33,12 @@ class JobDocumentTest {
         assertEquals(stored.request.vehicles, jobOf("j", jobFields(stored)).request.vehicles)
     }
 
+    @Test
+    fun picturesStayWithTheirVehicle() {
+        val photos = listOf(emptyList(), listOf("jobs/a/j/1-0"))
+        assertEquals(photos, jobOf("j", jobFields(job(listOf(bike)).copy(photos = photos))).photos)
+    }
+
     /** So that a single vehicle is accepted by rules that don't know about several. */
     @Test
     fun oneVehicleIsStoredAsBefore() {

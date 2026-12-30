@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.VehicleSize
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
@@ -155,7 +156,7 @@ private fun VehicleStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
 
     if (form.added.isNotEmpty()) {
         TowAlongText("Vehicle ${form.added.size + 1}", role = TextRole.Subtitle)
-        TowAlongText("Already added: ${form.added.joinToString { it.name }}", muted = true)
+        TowAlongText("Already added: ${form.added.joinToString { it.vehicle.name }}", muted = true)
         TowAlongButton(
             "Don't add another", { onIntent(RequestIntent.RemoveVehicle(form.added.size)) },
             variant = ButtonVariant.Ghost, size = ButtonSize.Small,
@@ -176,6 +177,7 @@ private fun VehicleStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     )
     TowAlongSelect("Year", years, form.year, { it.toString() }, { edit(form.copy(year = it)) })
     if (form.make.isNotEmpty() && form.model.isNotEmpty() && form.year != null) Weight(state)
+    VehiclePhotos(form, onIntent)
 }
 
 @Composable
@@ -219,14 +221,14 @@ private fun Weight(state: RequestState) {
     }
 }
 
+/** The pictures of the vehicle in the fields, and of no other. */
 @Composable
-private fun ExtrasStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
-    val form = state.form
-    val addPhotos = rememberPhotoPicker("Photos of the vehicle", TowRequest.MAX_PHOTOS - form.photos.size) {
+private fun VehiclePhotos(form: RequestForm, onIntent: (RequestIntent) -> Unit) {
+    val addPhotos = rememberPhotoPicker("Photos of this vehicle", TowRequest.MAX_PHOTOS - form.photos.size) {
         onIntent(RequestIntent.AddPhotos(it))
     }
 
-    TowAlongText("Photos (optional)", role = TextRole.Subtitle)
+    TowAlongText("Photos of this vehicle (optional)", role = TextRole.Subtitle)
     TowAlongText("Up to ${TowRequest.MAX_PHOTOS}. They help the driver bring the right gear.", muted = true)
     if (form.photos.isNotEmpty()) {
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.md)) {
@@ -247,6 +249,11 @@ private fun ExtrasStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
             variant = ButtonVariant.Outline, icon = TowAlongIcons.Upload,
         )
     }
+}
+
+@Composable
+private fun ExtrasStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
+    val form = state.form
     TowAlongTextField(
         form.note, { onIntent(RequestIntent.Edit(form.copy(note = it.take(TowRequest.MAX_NOTE)))) },
         "Note for the driver (optional)",
@@ -276,14 +283,8 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     Section("When", { change(RequestStep.CONDITION) }) {
         TowAlongText(form.scheduledFor?.label() ?: "As soon as possible")
     }
-    Section("Photos and notes", { change(RequestStep.EXTRAS) }) {
-        if (form.photos.isEmpty() && form.note.isBlank()) TowAlongText("None added", muted = true)
-        if (form.photos.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
-                form.photos.forEachIndexed { index, photo -> TowAlongPhoto(photo.bytes, "Photo ${index + 1}") }
-            }
-        }
-        if (form.note.isNotBlank()) TowAlongText(form.note)
+    Section("Note for the driver", { change(RequestStep.EXTRAS) }) {
+        if (form.note.isBlank()) TowAlongText("None added", muted = true) else TowAlongText(form.note)
     }
 }
 
@@ -293,10 +294,10 @@ private fun Vehicles(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
     val several = form.added.isNotEmpty()
     val last = form.added.size
-    form.added.forEachIndexed { index, vehicle ->
+    form.added.forEachIndexed { index, (vehicle, photos) ->
         VehicleCard(
             "Vehicle ${index + 1}", vehicle.name, vehicle.weightKg, published = false, vehicle.size,
-            vehicle.status, vehicle.problem,
+            vehicle.status, vehicle.problem, photos,
             onEdit = { onIntent(RequestIntent.EditVehicle(index)) },
             onRemove = { onIntent(RequestIntent.RemoveVehicle(index)) },
         )
@@ -305,13 +306,13 @@ private fun Vehicles(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     VehicleCard(
         if (several) "Vehicle ${last + 1}" else "Vehicle",
         "${form.year ?: ""} ${form.make} ${form.model}".trim(), weight, published = state.specs != null,
-        state.specs?.size, form.status, form.problem,
+        state.specs?.size, form.status, form.problem, form.photos,
         onEdit = { onIntent(RequestIntent.EditVehicle(last)) },
         onRemove = { onIntent(RequestIntent.RemoveVehicle(last)) }.takeIf { several },
     )
     if (several) {
         TowAlongText(
-            "${form.added.sumOf { it.weightKg } + weight} kg altogether. Only a flatbed that can carry all of it can take this.",
+            "${form.added.sumOf { it.vehicle.weightKg } + weight} kg altogether. Only a flatbed that can carry all of it can take this.",
             muted = true,
         )
     }
@@ -332,6 +333,7 @@ private fun VehicleCard(
     size: VehicleSize?,
     status: VehicleStatus?,
     problem: String,
+    photos: List<DocumentFile>,
     onEdit: () -> Unit,
     onRemove: (() -> Unit)?,
 ) {
@@ -341,6 +343,11 @@ private fun VehicleCard(
         size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
         status?.let { TowAlongText(it.label) }
         if (problem.isNotBlank()) TowAlongText(problem)
+        if (photos.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
+                photos.forEachIndexed { index, photo -> TowAlongPhoto(photo.bytes, "Photo ${index + 1}") }
+            }
+        }
         if (onRemove != null) {
             TowAlongButton("Remove", onRemove, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
         }

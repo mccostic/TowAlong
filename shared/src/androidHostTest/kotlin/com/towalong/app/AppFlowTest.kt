@@ -101,7 +101,7 @@ class AppFlowTest {
         type("What's wrong (optional)", "Dead battery")
         press("Continue")
 
-        await("Photos (optional)")
+        await("Note for the driver (optional)")
         press("Continue")
 
         await("About 1500 kg")

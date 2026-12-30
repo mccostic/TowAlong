@@ -84,7 +84,7 @@ class RequestViewModel(
         val form = state.value.form
         if (!form.hasVehicle || !form.hasCondition || state.value.specsLoading) return
         if (form.added.size >= TowRequest.MAX_VEHICLES - 1) return
-        switchTo(form.holding(null).copy(added = form.added + currentVehicle(form)))
+        switchTo(form.holding(null).copy(added = form.added + current(form)))
         show(RequestStep.VEHICLE)
     }
 
@@ -94,7 +94,7 @@ class RequestViewModel(
         if (chosen != null) {
             // The two change places, so one not yet finished is dropped.
             val added = if (form.hasVehicle && form.hasCondition) {
-                form.added.toMutableList().also { it[index] = currentVehicle(form) }
+                form.added.toMutableList().also { it[index] = current(form) }
             } else {
                 form.added.filterIndexed { i, _ -> i != index }
             }
@@ -114,15 +114,21 @@ class RequestViewModel(
         }
     }
 
-    /** The form with [vehicle] in its fields, or with them empty. */
-    private fun RequestForm.holding(vehicle: Vehicle?) = copy(
+    /** The form with [chosen] in its fields, or with them empty. */
+    private fun RequestForm.holding(chosen: AddedVehicle?): RequestForm {
+        val vehicle = chosen?.vehicle
+        return copy(
+            photos = chosen?.photos.orEmpty(),
         vehicleClass = vehicle?.vehicleClass ?: VehicleClass.CAR,
         make = vehicle?.make.orEmpty(),
         model = vehicle?.model.orEmpty(),
         year = vehicle?.year,
         status = vehicle?.status,
         problem = vehicle?.problem.orEmpty(),
-    )
+        )
+    }
+
+    private fun current(form: RequestForm) = AddedVehicle(currentVehicle(form), form.photos)
 
     private fun currentVehicle(form: RequestForm): Vehicle {
         val specs = state.value.specs
@@ -187,7 +193,7 @@ class RequestViewModel(
         val request = validRequest() ?: return
         launchOnce("send") {
             mutate(RequestMutation.Working)
-            when (val outcome = jobs.request(request, match, state.value.form.photos)) {
+            when (val outcome = jobs.request(request, match, state.value.form.let { form -> form.added.map { it.photos } + listOf(form.photos) })) {
                 is Outcome.Success -> {
                     mutate(RequestMutation.Sent)
                     emit(RequestEffect.OpenJob(outcome.value.id))
@@ -205,7 +211,7 @@ class RequestViewModel(
 
     private fun RequestForm.toRequest(): TowRequest? {
         if (!isComplete) return null
-        val vehicles = added + currentVehicle(this)
+        val vehicles = added.map { it.vehicle } + currentVehicle(this)
         return TowRequest(
             pickup = pickup!!,
             dropoff = dropoff!!,

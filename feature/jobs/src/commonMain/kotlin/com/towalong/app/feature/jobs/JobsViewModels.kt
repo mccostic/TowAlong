@@ -75,7 +75,7 @@ class JobDetailViewModel(
 
     private fun loadPictures() {
         val job = state.value.job ?: return
-        (job.photos + listOfNotNull(job.deliveryPhoto)).filterNot { it in state.value.pictures }.forEach { path ->
+        (job.photos.flatten() + listOfNotNull(job.deliveryPhoto)).filterNot { it in state.value.pictures }.forEach { path ->
             launchOnce(path) {
                 // One that can't be had stays as a placeholder, and is asked for again when the job changes.
                 mutate(

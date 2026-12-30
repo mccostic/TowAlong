@@ -333,3 +333,13 @@ test('a request carries at most four vehicles', async () => {
   await assertFails(setDoc(doc(as('a'), 'jobs/five'), { ...job, moreVehicles: [extra, extra, extra, extra] }))
   await assertFails(setDoc(doc(as('a'), 'jobs/odd'), { ...job, moreVehicles: 'many' }))
 })
+
+test("each vehicle's pictures are in the customer's own folder, under its number", async () => {
+  const path = (name) => `jobs/a/p/${name}`
+  const extra = (photos) => ({ make: 'Honda', model: 'Fit', photos })
+  await assertFails(setDoc(doc(as('a'), 'jobs/p'), { ...job, moreVehicles: [extra(['jobs/z/p/1-0'])] }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/p'), { ...job, moreVehicles: [extra([path('0')])] }))
+  await assertSucceeds(uploadBytes(ref(env.authenticatedContext('a').storage(), path('1-0')), new Uint8Array(8), { contentType: 'image/jpeg' }))
+  await assertFails(uploadBytes(ref(env.authenticatedContext('a').storage(), path('4-0')), new Uint8Array(8), { contentType: 'image/jpeg' }))
+  await assertSucceeds(setDoc(doc(as('a'), 'jobs/p'), { ...job, photos: [path('0')], moreVehicles: [extra([path('1-0'), path('1-1')])] }))
+})

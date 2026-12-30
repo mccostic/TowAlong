@@ -69,7 +69,8 @@ interface JobRepository {
     fun observeNearbyJobs(): Flow<Outcome<List<Job>>>
 
     /** With a [match] the job goes to that truck only; without one every suitable truck nearby sees it. */
-    suspend fun request(request: TowRequest, match: TripMatch?, photos: List<DocumentFile> = emptyList()): Outcome<Job>
+    /** [photos] has one list for each of the request's vehicles, in order, or is empty. */
+    suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>> = emptyList()): Outcome<Job>
 
     /** First provider wins; everyone after gets [com.towalong.app.model.AppError.Conflict]. */
     suspend fun accept(jobId: String): Outcome<Unit>
