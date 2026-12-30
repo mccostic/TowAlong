@@ -1,5 +1,8 @@
 package com.towalong.app.maps
 
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import com.towalong.app.data.DeviceLocation
 import com.towalong.app.data.PlaceSearch
 import com.towalong.app.data.Router
@@ -16,5 +19,6 @@ fun mapsModule(token: String?) = module {
         single { Mapbox(get(), get(), token) } binds arrayOf(PlaceSearch::class, Router::class)
     }
     single<DeviceLocation> { deviceLocation() }
+    single { TruckSharer(get(), get(), ::followLocation, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     viewModelOf(::PlaceViewModel)
 }

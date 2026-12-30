@@ -2,70 +2,104 @@
 
 package com.towalong.app.maps
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import com.towalong.app.data.DeviceLocation
+import androidx.compose.runtime.setValue
+import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
+import com.towalong.app.data.Session
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
-import com.towalong.app.model.distanceKmTo
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 private const val EVERY_MS = 3000L
-private const val FIX_WAIT_MS = 15_000L
+private const val TRIES = 3
 
-/** Less than this is the fix wandering, not the truck moving. */
-private const val MOVED_KM = 0.008
+/** What the phone says while the app follows it, where it has to say something. */
+internal data class TrackingNotice(val channel: String, val title: String, val text: String)
 
 /** The job whose customer is following the truck, if there is one. */
 internal fun JobRepository.trackedJob(): Flow<String?> = observeMyJobs()
     .map { outcome -> (outcome as? Outcome.Success)?.value?.firstOrNull { it.status.isTracked && it.providerId != null }?.id }
     .distinctUntilChanged()
 
-/** Reports where the phone is to each job in turn that [tracked] names, for as long as it names it. */
-internal suspend fun shareWhileTracked(tracked: Flow<String?>, location: DeviceLocation, jobs: JobRepository) {
-    tracked.collectLatest { job ->
-        if (job == null) return@collectLatest
-        var sent: LatLng? = null
-        while (true) {
-            // A fix that never comes must not stop the reports for good.
-            val fix = withTimeoutOrNull(FIX_WAIT_MS) { location.current() }
-            if (fix is Outcome.Success && sent.let { it == null || it.distanceKmTo(fix.value) >= MOVED_KM }) {
-                if (jobs.shareTruck(job, fix.value) is Outcome.Success) sent = fix.value
-            }
-            delay(EVERY_MS)
+/**
+ * Tells the customer where the truck is while it is out on their job. It belongs to the app rather than to a
+ * screen, so it carries on while the driver is in another app. [follow] is only collected while there is a job:
+ * that is what turns the phone's location, and the sign that it is on, off again.
+ */
+internal class TruckSharer(
+    private val auth: AuthRepository,
+    private val jobs: JobRepository,
+    private val follow: (TrackingNotice) -> Flow<LatLng>,
+    private val scope: CoroutineScope,
+) {
+    private var running: Job? = null
+
+    fun start(notice: TrackingNotice) {
+        running?.cancel()
+        running = scope.launch {
+            auth.session
+                .flatMapLatest { if (it is Session.SignedIn) jobs.trackedJob() else flowOf(null) }
+                .distinctUntilChanged()
+                .collectLatest { job -> if (job != null) share(job, notice) }
         }
+    }
+
+    private suspend fun share(job: String, notice: TrackingNotice) {
+        follow(notice)
+            // Without the phone's location there is nothing to share; the job itself goes on.
+            .catch { }
+            // Only the newest place is worth sending after a slow one.
+            .conflate()
+            .collect { at ->
+                // Refused for a moment just after the job's status changes, so it is tried again.
+                var tries = 0
+                while (jobs.shareTruck(job, at) !is Outcome.Success && ++tries < TRIES) delay(EVERY_MS)
+                delay(EVERY_MS)
+            }
     }
 }
 
 /**
- * For a towing company's screens: while it is out on a job, tells the customer where the truck is. Only while the
- * app is open, so the screen is kept on for as long.
+ * For a towing company's screens: once it is out on a job, asks to use the location and starts sharing it. The
+ * sharing then carries on by itself, also in the background, until the job is done or the driver signs out.
  */
 @Composable
 fun ShareTruckLocation() {
     val jobs: JobRepository = koinInject()
-    val location: DeviceLocation = koinInject()
-    val tracked = remember(jobs) { jobs.trackedJob() }
-    val job by produceState<String?>(null, tracked) { tracked.collect { value = it } }
+    val sharer: TruckSharer = koinInject()
+    val job by produceState<String?>(null, jobs) { jobs.trackedJob().collect { value = it } }
     if (job == null) return
-    KeepScreenOn()
+    val notice = TrackingNotice(
+        stringResource(Res.string.tracking_channel),
+        stringResource(Res.string.tracking_title),
+        stringResource(Res.string.tracking_text),
+    )
     var allowed by remember { mutableStateOf(false) }
     val ask = rememberWithLocation { allowed = true }
     LaunchedEffect(Unit) { ask() }
-    LaunchedEffect(allowed, job) {
-        if (allowed) shareWhileTracked(tracked, location, jobs)
+    LaunchedEffect(allowed, job, notice) {
+        if (allowed) sharer.start(notice)
     }
 }

@@ -347,4 +347,7 @@
     <string name="start_new_request">No truck took it. Start a new request.</string>
     <string name="new_request">New request</string>
     <string name="waiting_for_truck">Waiting for the truck's location…</string>
+    <string name="tracking_channel">Truck location</string>
+    <string name="tracking_title">Sharing your location</string>
+    <string name="tracking_text">Your customer can see the truck until the job is done.</string>
 </resources>

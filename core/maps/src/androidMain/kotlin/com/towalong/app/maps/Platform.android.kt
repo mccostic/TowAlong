@@ -1,7 +1,11 @@
 package com.towalong.app.maps
 
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.channels.awaitClose
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationListener
+import android.os.Looper
 import com.towalong.app.model.Problem
 import android.Manifest
 import android.annotation.SuppressLint
@@ -60,12 +64,28 @@ internal actual fun deviceLocation(): DeviceLocation = object : DeviceLocation {
     }
 }
 
-@Composable
-internal actual fun KeepScreenOn() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
+private const val EVERY_MS = 3000L
+
+/** Less than this is the fix wandering, not the truck moving. */
+private const val MOVED_M = 8f
+
+@SuppressLint("MissingPermission")
+internal actual fun followLocation(notice: TrackingNotice): Flow<LatLng> = callbackFlow {
+    if (!appContext.mayLocate()) {
+        close()
+        return@callbackFlow
+    }
+    val client = LocationServices.getFusedLocationProviderClient(appContext)
+    val listener = LocationListener { trySend(LatLng(it.latitude, it.longitude)) }
+    TrackingService.start(appContext, notice)
+    client.requestLocationUpdates(
+        LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, EVERY_MS).setMinUpdateDistanceMeters(MOVED_M).build(),
+        listener,
+        Looper.getMainLooper(),
+    )
+    awaitClose {
+        client.removeLocationUpdates(listener)
+        TrackingService.stop(appContext)
     }
 }
 

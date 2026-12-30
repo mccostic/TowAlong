@@ -347,4 +347,7 @@
     <string name="start_new_request">Aucun camion ne l'a prise. Créez une nouvelle demande.</string>
     <string name="new_request">Nouvelle demande</string>
     <string name="waiting_for_truck">En attente de la position du camion…</string>
+    <string name="tracking_channel">Position du camion</string>
+    <string name="tracking_title">Partage de votre position</string>
+    <string name="tracking_text">Votre client voit le camion jusqu'à la fin de la course.</string>
 </resources>
