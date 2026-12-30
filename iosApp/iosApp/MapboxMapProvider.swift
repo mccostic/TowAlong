@@ -111,8 +111,8 @@ private final class MapboxMapHandle: MapViewHandle {
         map.gestures.options.pitchEnabled = false
         var truck = PointAnnotation(id: "truck", coordinate: at.coordinate)
         if let image = UIImage(named: "map_tow_truck") { truck.image = .init(image: image, name: "tow-truck") }
-        // The picture is 48 points wide by 88; half of that, as on Android.
-        truck.iconSize = 0.5
+        // The picture is 48 points wide by 88; a third of that, as on Android.
+        truck.iconSize = 0.34
         truck.iconRotate = Double(heading)
         trucks.annotations = [truck]
     }
