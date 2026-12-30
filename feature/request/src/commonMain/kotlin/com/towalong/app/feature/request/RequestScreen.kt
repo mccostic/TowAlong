@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.navigationevent.NavigationEventInfo
@@ -20,7 +19,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongPhoto
 import com.towalong.app.designsystem.components.TowAlongRadioGroup
-import com.towalong.app.designsystem.components.TowAlongStepper
+import com.towalong.app.designsystem.components.TowAlongSteps
 import com.towalong.app.designsystem.components.rememberPhotoPicker
 import com.towalong.app.designsystem.styles.CardVariant
 import com.towalong.app.designsystem.theme.TowAlong
@@ -45,7 +44,6 @@ import com.towalong.app.designsystem.components.TowAlongDateTimeField
 import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongScaffold
-import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSelect
 import com.towalong.app.designsystem.components.TowAlongText
@@ -86,17 +84,13 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
     )
 
     TowAlongScaffold(topBar = { TowAlongTopBar("Request a tow", onBack = back.takeIf { step != RequestStep.ROUTE }) }) {
-        // Keyed, so each step starts at its top.
-        key(step) {
-            TowAlongScreen(actions = { StepActions(state, onIntent) }) {
-                TowAlongStepper(step.ordinal, RequestStep.entries.size, step.title)
-                when (step) {
-                    RequestStep.ROUTE -> RouteStep(state, onIntent)
-                    RequestStep.VEHICLE -> VehicleStep(state, onIntent)
-                    RequestStep.CONDITION -> ConditionStep(state, onIntent)
-                    RequestStep.EXTRAS -> ExtrasStep(state, onIntent)
-                    RequestStep.SUMMARY -> SummaryStep(state, onIntent)
-                }
+        TowAlongSteps(step.ordinal, RequestStep.entries.map { it.title }, actions = { StepActions(state, onIntent) }) {
+            when (RequestStep.entries[it]) {
+                RequestStep.ROUTE -> RouteStep(state, onIntent)
+                RequestStep.VEHICLE -> VehicleStep(state, onIntent)
+                RequestStep.CONDITION -> ConditionStep(state, onIntent)
+                RequestStep.EXTRAS -> ExtrasStep(state, onIntent)
+                RequestStep.SUMMARY -> SummaryStep(state, onIntent)
             }
         }
     }
