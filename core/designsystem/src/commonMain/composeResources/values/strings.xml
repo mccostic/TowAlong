@@ -141,7 +141,6 @@
     <string name="confirm_location">Confirm location</string>
     <string name="dropped_pin">Dropped pin</string>
     <string name="km_by_road">About %1$s km by road</string>
-    <string name="request_title">Request a tow</string>
     <string name="step_route">Pick-up and drop-off</string>
     <string name="step_vehicle">Vehicle details</string>
     <string name="step_condition">When and condition</string>
@@ -179,7 +178,7 @@
     <string name="remove">Remove</string>
     <string name="add_photos">Add photos</string>
     <string name="note_optional">Note for the driver (optional)</string>
-    <string name="note_helper">%1$s/%2$s. No phone numbers needed: they're shared once a truck accepts.</string>
+    <string name="note_helper">%1$s/%2$s. No phone numbers needed: yours is shared once your vehicle is loaded.</string>
     <string name="trucks_that_way">Trucks heading that way</string>
     <string name="from_place">From: %1$s</string>
     <string name="to_place">To: %1$s</string>
@@ -271,7 +270,6 @@
     <string name="take_jobs_near">Take jobs near</string>
     <string name="choose_where">Choose where you are</string>
     <string name="language">Language</string>
-    <string name="language_system">System default</string>
     <string name="setup_title">Set up your account</string>
     <string name="your_company">Your company</string>
     <string name="your_details">Your details</string>
@@ -282,7 +280,7 @@
     <string name="role_customer">I need tows</string>
     <string name="customer">Customer</string>
     <string name="phone_shared_company">Your phone number is shared with a customer only once you accept their job.</string>
-    <string name="phone_shared_customer">Your phone number is shared only once a truck accepts a job, and only with that truck.</string>
+    <string name="phone_shared_customer">Your phone number is shared only with the truck that takes your job, once your vehicle is loaded and the request can no longer be cancelled.</string>
     <string name="name">Name</string>
     <string name="company_phone">Company phone</string>
     <string name="phone">Phone</string>
@@ -333,4 +331,5 @@
         <item>F</item>
         <item>S</item>
     </string-array>
+    <string name="phone_after_loading">Phone number shows once the vehicle is loaded</string>
 </resources>

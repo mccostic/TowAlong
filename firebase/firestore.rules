@@ -253,19 +253,24 @@ service cloud.firestore {
           && changes(['rating']);
       }
 
-      // Names and phone numbers, each written by its owner and read only by the two sides of the job.
+      // Names and phone numbers, each written by its owner and read only by the two sides of the job. The truck
+      // gets the customer's number only once the vehicle is loaded, so until then it reads customerName.
       match /contacts/{side} {
         function parent() { return get(/databases/$(database)/documents/jobs/$(job)).data; }
         function parentAfter() { return getAfter(/databases/$(database)/documents/jobs/$(job)).data; }
 
         allow read: if staff(['OWNER', 'MANAGER', 'SUPPORT']);
         allow read: if request.auth != null
-          && (parent().customerId == request.auth.uid || parent().providerId == request.auth.uid);
+          && (parent().customerId == request.auth.uid
+            || (parent().providerId == request.auth.uid
+              && (side != 'customer' || parent().status in ['LOADED', 'DELIVERED'])));
         allow create: if request.auth != null
-          && request.resource.data.keys().hasOnly(['name', 'phone'])
-          && text(request.resource.data.name) && text(request.resource.data.phone)
-          && ((side == 'customer' && parentAfter().customerId == request.auth.uid)
-            || (side == 'provider' && parentAfter().providerId == request.auth.uid));
+          && text(request.resource.data.name)
+          && ((side == 'customerName' && request.resource.data.keys().hasOnly(['name'])
+              && parentAfter().customerId == request.auth.uid)
+            || (request.resource.data.keys().hasOnly(['name', 'phone']) && text(request.resource.data.phone)
+              && ((side == 'customer' && parentAfter().customerId == request.auth.uid)
+                || (side == 'provider' && parentAfter().providerId == request.auth.uid))));
       }
     }
   }

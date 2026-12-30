@@ -274,7 +274,7 @@ class DemoBackend(
     private fun Job.withContact(me: String): Job = when {
         providerId == null -> this
         customerId == me -> copy(contactName = "Hub City Towing (demo)", contactPhone = "506-555-0100")
-        else -> copy(contactName = "Demo customer", contactPhone = "506-555-0199")
+        else -> copy(contactName = "Demo customer", contactPhone = "506-555-0199".takeIf { status.sharesCustomerPhone })
     }
 
     private val Db.me: String get() = profile.userId

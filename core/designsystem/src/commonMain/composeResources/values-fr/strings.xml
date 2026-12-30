@@ -141,7 +141,6 @@
     <string name="confirm_location">Confirmer l'emplacement</string>
     <string name="dropped_pin">Repère placé</string>
     <string name="km_by_road">Environ %1$s km par la route</string>
-    <string name="request_title">Demander un remorquage</string>
     <string name="step_route">Départ et destination</string>
     <string name="step_vehicle">Détails du véhicule</string>
     <string name="step_condition">Moment et état</string>
@@ -179,7 +178,7 @@
     <string name="remove">Retirer</string>
     <string name="add_photos">Ajouter des photos</string>
     <string name="note_optional">Note au chauffeur (facultatif)</string>
-    <string name="note_helper">%1$s/%2$s. Inutile d'inscrire un numéro : il est partagé dès qu'un camion accepte.</string>
+    <string name="note_helper">%1$s/%2$s. Inutile d'inscrire un numéro : le vôtre est partagé une fois le véhicule chargé.</string>
     <string name="trucks_that_way">Camions allant dans cette direction</string>
     <string name="from_place">De : %1$s</string>
     <string name="to_place">À : %1$s</string>
@@ -271,7 +270,6 @@
     <string name="take_jobs_near">Accepter des travaux près de</string>
     <string name="choose_where">Indiquez où vous êtes</string>
     <string name="language">Langue</string>
-    <string name="language_system">Langue du système</string>
     <string name="setup_title">Configurer votre compte</string>
     <string name="your_company">Votre entreprise</string>
     <string name="your_details">Vos renseignements</string>
@@ -282,7 +280,7 @@
     <string name="role_customer">J'ai besoin de remorquage</string>
     <string name="customer">Client</string>
     <string name="phone_shared_company">Votre numéro n'est partagé avec un client que lorsque vous acceptez son travail.</string>
-    <string name="phone_shared_customer">Votre numéro n'est partagé que lorsqu'un camion accepte, et seulement avec lui.</string>
+    <string name="phone_shared_customer">Votre numéro n'est partagé qu'avec le camion qui accepte, une fois le véhicule chargé et la demande impossible à annuler.</string>
     <string name="name">Nom</string>
     <string name="company_phone">Téléphone de l'entreprise</string>
     <string name="phone">Téléphone</string>
@@ -333,4 +331,5 @@
         <item>V</item>
         <item>S</item>
     </string-array>
+    <string name="phone_after_loading">Le numéro s'affiche une fois le véhicule chargé</string>
 </resources>

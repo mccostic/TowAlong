@@ -77,16 +77,20 @@ class FirebaseJobsTest {
     }
 
     @Test
-    fun anAcceptedJobShowsEachSideTheOthersNumber() = runTest {
+    fun theTruckGetsTheCustomersNumberOnceTheVehicleIsLoaded() = runTest {
         seed()
         jobs.request(request, null)
         auth.userId.value = "truck"
-        val open = jobs.observeNearbyJobs().value().single()
-        jobs.accept(open.id)
+        val id = jobs.observeNearbyJobs().value().single().id
+        jobs.accept(id)
+        assertEquals("Cara" to null, contact())
+        jobs.advance(id, JobStatus.EN_ROUTE)
+        assertEquals("Cara" to null, contact())
+        jobs.advance(id, JobStatus.LOADED)
         assertEquals("Cara" to "506 555 0123", contact())
+        // The customer has the truck's number as soon as it is theirs.
         auth.userId.value = "customer"
         assertEquals("Bo Towing" to "506 555 0124", contact())
-        assertEquals(JobStatus.ACCEPTED, mine().status)
     }
 
     @Test

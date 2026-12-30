@@ -1,5 +1,8 @@
 package com.towalong.app.firebase
 
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.delay
 import com.towalong.app.model.Problem
 import com.towalong.app.model.Availability
 import com.towalong.app.data.JobRepository
@@ -28,6 +31,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+
+private const val CONTACT_TRIES = 5
+private val CONTACT_RETRY = 1.seconds
 
 /**
  * `jobs/{id}`, and each side's name and phone in `jobs/{id}/contacts/{customer|provider}`, which the other
@@ -58,9 +64,16 @@ internal class FirebaseJobRepository(
 
     private fun withContact(job: Job, me: String): Flow<Job> {
         if (job.providerId == null) return flowOf(job)
-        val other = if (job.customerId == me) "provider" else "customer"
+        // The customer's name and number are apart, because a rule can't hide one field of a document.
+        val other = when {
+            job.customerId == me -> "provider"
+            job.status.sharesCustomerPhone -> "customer"
+            else -> "customerName"
+        }
         return documents.observe(contact(job.id, other))
             // The job is still worth showing while its contact is on the way, or if it can't be had.
+            // Refused for a moment when this phone has moved the job on before the server has.
+            .retryWhen { _, attempt -> (attempt < CONTACT_TRIES).also { if (it) delay(CONTACT_RETRY) } }
             .catch { emit(null) }
             .onStart { emit(null) }
             .map { job.copy(contactName = it?.get("name") as? String, contactPhone = it?.get("phone") as? String) }
@@ -117,6 +130,7 @@ internal class FirebaseJobRepository(
                 listOf(
                     Write.Set(path(job.id), jobFields(job)),
                     Write.Set(contact(job.id, "customer"), mapOf("name" to user?.get("name"), "phone" to user?.get("phone"))),
+                    Write.Set(contact(job.id, "customerName"), mapOf("name" to user?.get("name"))),
                 ),
             )
             telemetry.event("job_requested", mapOf("booked" to (match != null).toString()))

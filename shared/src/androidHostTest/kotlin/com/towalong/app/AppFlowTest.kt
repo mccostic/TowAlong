@@ -77,7 +77,7 @@ class AppFlowTest {
         type("Name", "Cara")
         press("Continue")
 
-        await("Request a tow")
+        await("Pick-up and drop-off")
         tap("Choose pick-up")
         chooseTown("Pick-up", "Salisbury")
         chooseTown("Drop-off", "Fredericton")

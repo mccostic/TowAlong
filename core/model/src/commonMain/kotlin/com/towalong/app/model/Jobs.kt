@@ -60,6 +60,9 @@ enum class JobStatus {
 
     /** Once the vehicle is on the truck it has to be delivered. */
     val customerCanCancel: Boolean get() = this == OPEN || this == ACCEPTED || this == EN_ROUTE
+
+    /** The truck gets the customer's number only once the customer can no longer call the job off. */
+    val sharesCustomerPhone: Boolean get() = this == LOADED || this == DELIVERED
 }
 
 data class Job(

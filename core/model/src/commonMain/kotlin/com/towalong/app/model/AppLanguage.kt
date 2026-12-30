@@ -1,4 +1,4 @@
 package com.towalong.app.model
 
-/** What the app is read in. [tag] is null to follow the phone. */
-enum class AppLanguage(val tag: String?) { SYSTEM(null), ENGLISH("en"), FRENCH("fr") }
+/** What the app can be read in. */
+enum class AppLanguage(val tag: String) { ENGLISH("en"), FRENCH("fr") }

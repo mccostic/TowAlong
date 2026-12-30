@@ -136,7 +136,8 @@ test('open jobs are for approved companies, and only one can accept', async () =
   batch.set(doc(db, 'jobs/j/contacts/provider'), contact)
   await assertSucceeds(batch.commit())
   await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
-  await assertSucceeds(getDoc(doc(as('b'), 'jobs/j/contacts/customer')))
+  // Taking the job isn't enough for the number: the customer can still cancel.
+  await assertFails(getDoc(doc(as('b'), 'jobs/j/contacts/customer')))
   await assertSucceeds(getDoc(doc(as('a'), 'jobs/j/contacts/provider')))
   await assertFails(getDoc(doc(as('c'), 'jobs/j/contacts/customer')))
 })
@@ -366,4 +367,26 @@ test('a company that is not available cannot be listed or booked', async () => {
   await assertFails(setDoc(doc(as('a'), 'jobs/k'), { ...job, offeredTo: 'b', tripId: 'b' }))
   await assertSucceeds(updateDoc(doc(as('b'), 'companies/b'), { takingWork: true }))
   await assertSucceeds(setDoc(doc(as('b'), 'trips/b'), trip))
+})
+
+test("the truck gets the customer's number only once the vehicle is loaded", async () => {
+  await seed('companies/b', approved)
+  await seed('jobs/n/contacts/customer', contact)
+  await seed('jobs/n/contacts/customerName', { name: 'Cara' })
+  for (const [status, shared] of [['ACCEPTED', false], ['EN_ROUTE', false], ['LOADED', true], ['DELIVERED', true], ['CANCELLED', false]]) {
+    await seed('jobs/n', { ...job, status, providerId: 'b' })
+    await assertSucceeds(getDoc(doc(as('b'), 'jobs/n/contacts/customerName')))
+    await (shared ? assertSucceeds : assertFails)(getDoc(doc(as('b'), 'jobs/n/contacts/customer')))
+    await assertSucceeds(getDoc(doc(as('a'), 'jobs/n/contacts/customer')))
+    await assertFails(getDoc(doc(as('c'), 'jobs/n/contacts/customerName')))
+  }
+})
+
+test('a customer creates their name on its own, without the number in it', async () => {
+  const db = as('a')
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'jobs/m'), job)
+  batch.set(doc(db, 'jobs/m/contacts/customerName'), { name: 'Cara' })
+  await assertSucceeds(batch.commit())
+  await assertFails(setDoc(doc(db, 'jobs/m/contacts/other'), { name: 'Cara' }))
 })

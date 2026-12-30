@@ -206,8 +206,10 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<Str
 /** The other side's name and number, which arrive a moment after a job that has been taken. */
 @Composable
 private fun Contact(job: Job) {
+    // A truck has the customer's name before it has their number.
     val phone = job.contactPhone
-    if (phone != null) {
+        ?: stringResource(Res.string.phone_after_loading).takeIf { job.contactName != null && !job.status.sharesCustomerPhone }
+    if (phone != null && job.status != JobStatus.CANCELLED) {
         TowAlongCard(variant = CardVariant.Highlighted) {
             val name = job.contactName ?: stringResource(Res.string.contact)
             TowAlongListItem(name, supporting = phone, leading = { TowAlongAvatar(name) })
