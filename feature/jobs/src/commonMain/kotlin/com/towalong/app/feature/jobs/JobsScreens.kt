@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
@@ -56,7 +57,7 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TowAlongScaffold(topBar = { TowAlongTopBar("Your jobs") }) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(if (isCompany) "Jobs" else "Your jobs") }) {
         TowAlongScreen {
             val jobs = state.jobs
             // With no list to show, the reason stays on the page.
@@ -70,6 +71,11 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
                 }
                 return@TowAlongScreen
             }
+            if (isCompany) {
+                OpenNearby(state, onOpenJob)
+                TowAlongDivider()
+                TowAlongText("Your jobs", role = TextRole.Subtitle)
+            }
             if (jobs.isEmpty()) {
                 TowAlongEmptyState(
                     TowAlongIcons.List, "No jobs yet",
@@ -81,6 +87,20 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
             if (finished.isNotEmpty()) TowAlongText("Finished", role = TextRole.Subtitle)
             finished.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
         }
+    }
+}
+
+/** What a company could take now, around where it said it is. */
+@Composable
+private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit) {
+    TowAlongText("Open nearby", role = TextRole.Subtitle)
+    val at = state.at
+    val nearby = state.nearby
+    when {
+        at == null -> TowAlongText("Set where you are on the Account tab to be offered jobs around there.", muted = true)
+        nearby == null -> TowAlongLoading { JobCardSkeleton() }
+        nearby.isEmpty() -> TowAlongText("No open jobs near ${at.name} yet.", muted = true)
+        else -> nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
     }
 }
 

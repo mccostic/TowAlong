@@ -1,7 +1,5 @@
 package com.towalong.app.feature.drive
 
-import com.towalong.app.designsystem.patterns.JobCardSkeleton
-import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
@@ -26,7 +24,6 @@ import com.towalong.app.designsystem.components.TowAlongAlert
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCard
 import com.towalong.app.designsystem.components.TowAlongChoiceGroup
-import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongScaffold
@@ -36,16 +33,13 @@ import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorBanner
-import com.towalong.app.designsystem.patterns.JobCard
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.styles.CardVariant
-import com.towalong.app.maps.PlaceField
 import com.towalong.app.maps.PlaceRouteFields
 import com.towalong.app.maps.RoutePreview
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
-import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.TruckType
 import io.github.vinceglb.filekit.PlatformFile
@@ -57,13 +51,13 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun DriveScreen(onOpenJob: (String) -> Unit, onBack: (() -> Unit)? = null, viewModel: DriveViewModel = koinViewModel()) {
+fun DriveScreen(onBack: (() -> Unit)? = null, viewModel: DriveViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DriveContent(state, onOpenJob, onBack, viewModel::onIntent)
+    DriveContent(state, onBack, viewModel::onIntent)
 }
 
 @Composable
-internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack: (() -> Unit)?, onIntent: (DriveIntent) -> Unit) {
+internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (DriveIntent) -> Unit) {
     val provider = state.provider
     val applying = provider == null || provider.mustApply
     TowAlongScaffold(topBar = { TowAlongTopBar(if (applying) "Register your company" else "Your truck", onBack = onBack) }) {
@@ -89,7 +83,7 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
                 return@TowAlongScreen
             }
             if (provider.status == ProviderStatus.APPROVED) {
-                Dashboard(state, provider, onOpenJob, onIntent)
+                Dashboard(state, onIntent)
             } else {
                 TowAlongAlert(
                     "We're reviewing your application and documents. You'll be able to take jobs once it's approved.",
@@ -190,66 +184,8 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
     }
 }
 
-private val RADII = listOf(25, 50, 100, 150)
-
-/** Far enough for any run in the province and its neighbours. */
-private const val MAX_RADIUS_KM = 1000
-
-/** How far around to be offered jobs: one of the usual distances, or one typed in. */
 @Composable
-private fun RadiusChoice(radiusKm: Int, onChoose: (Int) -> Unit) {
-    var typing by remember { mutableStateOf(false) }
-    val custom = radiusKm !in RADII
-    // Null stands for "Custom", which shows the distance once one is in use.
-    TowAlongChoiceGroup(
-        RADII + null,
-        radiusKm.takeIf { !custom && !typing },
-        { it?.let { km -> "$km km" } ?: if (custom) "Custom: $radiusKm km" else "Custom" },
-        { km ->
-            typing = km == null
-            if (km != null) onChoose(km)
-        },
-    )
-    if (typing) {
-        var typed by remember { mutableStateOf(if (custom) radiusKm.toString() else "") }
-        val km = typed.toIntOrNull()?.takeIf { it in 1..MAX_RADIUS_KM }
-        TowAlongTextField(
-            typed, { typed = it.take(4) }, "Radius in km",
-            helper = "From 1 to $MAX_RADIUS_KM km", keyboardType = KeyboardType.Number, digitsOnly = true,
-        )
-        // Saved on the button, not on each digit typed.
-        TowAlongButton(
-            "Use this radius",
-            {
-                typing = false
-                onChoose(km!!)
-            },
-            variant = ButtonVariant.Outline, size = ButtonSize.Small, enabled = km != null,
-        )
-    }
-}
-
-@Composable
-private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (String) -> Unit, onIntent: (DriveIntent) -> Unit) {
-    val at = provider.availableAt
-    val radius = provider.availableRadiusKm
-
-    TowAlongText("Nearby now", role = TextRole.Subtitle)
-    TowAlongText("Say where you are to be offered jobs around there.", muted = true)
-    PlaceField("Take jobs near", "Choose where you are", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
-    if (at != null) {
-        RadiusChoice(radius) { onIntent(DriveIntent.SetAvailability(at, it)) }
-        val nearby = state.nearby
-        if (nearby == null) {
-            TowAlongLoading { repeat(2) { JobCardSkeleton() } }
-        } else {
-            if (nearby.isEmpty()) TowAlongText("No open jobs near ${at.name} yet.", muted = true)
-            nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
-        }
-    }
-    TowAlongText("Bookings while you're listed appear under Jobs.", role = TextRole.BodySmall, muted = true)
-    TowAlongDivider()
-
+private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     TowAlongText("Heading somewhere?", role = TextRole.Subtitle)
     val trips = state.trips
     val listed = trips?.firstOrNull()
@@ -262,7 +198,7 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
     } else if (listed != null) {
         TowAlongCard(variant = CardVariant.Highlighted) {
             TowAlongText("You're listed: ${listed.origin.name} → ${listed.destination.name}", role = TextRole.Subtitle)
-            TowAlongText("Customers along the way can book you.", role = TextRole.BodySmall)
+            TowAlongText("Customers along the way can book you. Bookings appear under Jobs.", role = TextRole.BodySmall)
             TowAlongButton(
                 "Stop listing", { onIntent(DriveIntent.WithdrawTrip(listed.id)) },
                 variant = ButtonVariant.Outline, size = ButtonSize.Small, enabled = !state.busy,

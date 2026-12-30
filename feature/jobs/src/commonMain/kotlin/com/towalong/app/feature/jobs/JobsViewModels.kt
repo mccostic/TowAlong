@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.Session
@@ -11,18 +12,32 @@ import com.towalong.app.mvi.MviViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
 
-class JobsViewModel(jobs: JobRepository) : MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState()) {
+class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) : MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState()) {
 
     init {
         launch {
             jobs.observeMyJobs().collect { mutate(it.fold(JobsMutation::Loaded, JobsMutation::Failed)) }
+        }
+        launch {
+            jobs.observeNearbyJobs().collect { outcome ->
+                // A failed list is shown as empty, with the error, rather than loading for ever.
+                if (outcome is Outcome.Failure) mutate(JobsMutation.NearbyLoaded(emptyList()))
+                mutate(outcome.fold(JobsMutation::NearbyLoaded, JobsMutation::Failed))
+            }
+        }
+        launch {
+            profiles.observeProfile().collect { outcome ->
+                if (outcome is Outcome.Success) mutate(JobsMutation.Located(outcome.value.provider?.availableAt))
+            }
         }
     }
 
     override fun handle(intent: Nothing) = Unit
 
     override fun reduce(state: JobsState, mutation: JobsMutation): JobsState = when (mutation) {
-        is JobsMutation.Loaded -> JobsState(mutation.jobs)
+        is JobsMutation.Loaded -> state.copy(jobs = mutation.jobs, error = null)
+        is JobsMutation.NearbyLoaded -> state.copy(nearby = mutation.jobs)
+        is JobsMutation.Located -> state.copy(at = mutation.at)
         // Keep showing the last good list.
         is JobsMutation.Failed -> state.copy(error = mutation.error)
     }
