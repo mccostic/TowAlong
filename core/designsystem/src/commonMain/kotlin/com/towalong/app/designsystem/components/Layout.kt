@@ -108,7 +108,7 @@ fun TowAlongScreen(
 }
 
 @Composable
-private fun ScreenColumn(
+internal fun ScreenColumn(
     arrangement: Arrangement.Vertical = Arrangement.spacedBy(TowAlong.spacing.md),
     content: @Composable ColumnScope.() -> Unit,
 ) {

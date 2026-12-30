@@ -46,4 +46,10 @@ data class TowAlongSizes(
 
 /** Durations in milliseconds. */
 @Immutable
-data class TowAlongMotion(val fast: Int = 120, val medium: Int = 220, val slow: Int = 1100)
+data class TowAlongMotion(
+    val fast: Int = 120,
+    val medium: Int = 220,
+    val slow: Int = 1100,
+    /** Moving on a step: long enough to watch the progress fill. */
+    val step: Int = 450,
+)

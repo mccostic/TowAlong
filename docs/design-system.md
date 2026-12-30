@@ -36,7 +36,7 @@ TowAlongTheme {
 | Inputs | `TextField` (also text area), `PasswordField`, `CodeField`, `Select` (searchable), `Checkbox`, `RadioGroup`, `Switch`, `Chip`, `ChoiceGroup`, `SegmentedControl`, `Rating` |
 | Feedback | `Alert`, `Badge`, `Toast`, `Dialog`, `BottomSheet`, `Spinner`, `ProgressBar`, `Skeleton`, `EmptyState` |
 | Loading | `Loading` around `Skeleton`, `SkeletonText`, `SkeletonCircle`, `SkeletonListItem`, `SkeletonField`, `SkeletonButton`, or `Modifier.shimmer()`. Content that is loading gets placeholders laid out like itself; a spinner is only for an action the user started on a button. |
-| Steps and pictures | `Stepper` (a task in a few steps, with its buttons in `Screen(actions = …)`), `Photo` (thumbnail), `rememberPhotoPicker` (camera or library) |
+| Steps and pictures | `Steps` (a screen for a task in a few steps: animated `Stepper` on top, sliding content, buttons at the bottom), `Photo` (thumbnail), `rememberPhotoPicker` (camera or library) |
 | Layout | `Scaffold`, `TopBar`, `BottomBar`, `Screen`, `Card`, `ListItem` |
 
 `patterns/` holds pieces that know about towing: `JobCard`, `TownSelect`, `AppErrorAlert`.
