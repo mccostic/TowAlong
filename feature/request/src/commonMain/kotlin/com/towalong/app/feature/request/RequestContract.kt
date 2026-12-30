@@ -3,7 +3,6 @@ package com.towalong.app.feature.request
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Place
-import com.towalong.app.model.Trip
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.VehicleStatus
@@ -36,8 +35,8 @@ data class RequestForm(
 
     val hasVehicle: Boolean get() = make.isNotBlank() && model.isNotBlank() && year != null
 
-    /** A vehicle that runs may simply need moving, so only the others have to say what is wrong. */
-    val hasCondition: Boolean get() = status != null && (status == VehicleStatus.RUNS || problem.isNotBlank())
+    /** Saying what is wrong helps, but the condition is what decides the truck. */
+    val hasCondition: Boolean get() = status != null
 
     val isComplete: Boolean get() = hasRoute && hasVehicle && hasCondition
 }
@@ -57,8 +56,6 @@ data class RequestState(
     val searching: Boolean = false,
     val error: AppError? = null,
     /** Trucks listed right now, shown before the customer searches. */
-    /** Null while loading. */
-    val headingOut: List<Trip>? = null,
     val makes: Choices = Choices(),
     val models: Choices = Choices(),
 )
@@ -86,7 +83,6 @@ sealed interface RequestMutation {
     data class Models(val choices: Choices) : RequestMutation
     data object Working : RequestMutation
     data object Searching : RequestMutation
-    data class HeadingOutLoaded(val trips: List<Trip>) : RequestMutation
     data class Found(val matches: List<TripMatch>) : RequestMutation
     data object Sent : RequestMutation
     data class Failed(val error: AppError) : RequestMutation

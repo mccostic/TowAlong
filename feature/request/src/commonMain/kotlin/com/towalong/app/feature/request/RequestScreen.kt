@@ -26,7 +26,6 @@ import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.typicalWeightKg
 import com.towalong.app.maps.RouteDistance
 import com.towalong.app.model.TowRequest
-import com.towalong.app.model.Trip
 import com.towalong.app.model.VehicleStatus
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
@@ -41,7 +40,6 @@ import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCard
 import com.towalong.app.designsystem.components.TowAlongDateTimeField
-import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
@@ -133,27 +131,6 @@ private fun RouteStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     ) { pickup, dropoff -> edit(form.copy(pickup = pickup, dropoff = dropoff)) }
     RoutePreview(form.pickup, form.dropoff)
     RouteDistance(form.pickup, form.dropoff)
-    HeadingOut(state.headingOut)
-}
-
-@Composable
-private fun HeadingOut(trips: List<Trip>?) {
-    if (trips == null) {
-        TowAlongLoading {
-            TowAlongSkeletonText(0.55f, TextRole.Subtitle)
-            TowAlongSkeletonListItem(leading = true, supporting = true)
-        }
-    } else if (trips.isNotEmpty()) {
-        TowAlongDivider()
-        TowAlongText("Trucks heading out now", role = TextRole.Subtitle)
-        trips.forEach { trip ->
-            TowAlongListItem(
-                trip.providerName,
-                supporting = "${trip.origin.name} → ${trip.destination.name} · ${trip.truck.type.label}",
-                leading = { TowAlongAvatar(trip.providerName) },
-            )
-        }
-    }
 }
 
 @Composable
@@ -195,7 +172,7 @@ private fun ConditionStep(state: RequestState, onIntent: (RequestIntent) -> Unit
     TowAlongRadioGroup(VehicleStatus.entries, form.status, { it.label }, { edit(form.copy(status = it)) })
     TowAlongTextField(
         form.problem, { edit(form.copy(problem = it)) },
-        if (form.status == VehicleStatus.RUNS) "What's wrong (optional)" else "What's wrong",
+        "What's wrong (optional)",
         placeholder = "Flat battery, won't start…", singleLine = false, minLines = 2,
     )
 }

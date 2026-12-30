@@ -66,11 +66,15 @@ class Mapbox(
             Place(found.features.firstOrNull()?.properties?.name ?: "Dropped pin", location)
         }
 
-    override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> {
+    override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> = directions(from, to, "simplified")
+
+    override suspend fun path(from: Place, to: Place): Outcome<List<LatLng>> = directions(from, to, "full")
+
+    private suspend fun directions(from: Place, to: Place, overview: String): Outcome<List<LatLng>> {
         val ends = listOf(from, to).joinToString(";") { "${it.location.lng},${it.location.lat}" }
         val found = fetch<Directions, _>("$DIRECTIONS/$ends", {
             parameter("geometries", "geojson")
-            parameter("overview", "simplified")
+            parameter("overview", overview)
         }) { it }
         return when (found) {
             is Outcome.Failure -> found

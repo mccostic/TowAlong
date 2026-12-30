@@ -39,10 +39,6 @@ internal class FirebaseTripRepository(
         }
     }
 
-    override fun observeHeadingOut(): Flow<Outcome<List<Trip>>> = signedIn { uid ->
-        documents.observeWhere("trips").map { found -> others(uid, found).filter { it.isUnderWay() } }
-    }
-
     private fun others(me: String, found: Map<String, Map<String, Any?>>) =
         found.filterKeys { it != me }.mapNotNull { (id, data) -> tripOf(id, data) }
 

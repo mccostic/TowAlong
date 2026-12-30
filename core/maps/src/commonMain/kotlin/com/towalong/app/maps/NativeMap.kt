@@ -8,6 +8,11 @@ import com.towalong.app.model.LatLng
 @Composable
 internal expect fun isMapAvailable(): Boolean
 
-/** Mapbox's own view. [onCenter] reports what is in the middle as the person moves it. */
+/** Mapbox's own view. [scene] moves the camera; [route] is drawn over it and can change without moving it. [onCenter] reports what is in the middle as the person moves it. */
 @Composable
-internal expect fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier)
+internal expect fun NativeMap(
+    scene: MapScene,
+    onCenter: (LatLng) -> Unit,
+    modifier: Modifier,
+    route: RouteDrawing = RouteDrawing(),
+)

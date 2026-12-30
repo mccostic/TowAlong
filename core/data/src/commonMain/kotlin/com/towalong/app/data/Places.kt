@@ -18,7 +18,11 @@ interface PlaceSearch {
 
 /** The road a truck would drive, which matching compares pick-ups and drop-offs against. */
 interface Router {
+    /** The road with few points: enough to measure and match against, and small enough to store. */
     suspend fun route(from: Place, to: Place): Outcome<List<LatLng>>
+
+    /** The road with every bend, for drawing. */
+    suspend fun path(from: Place, to: Place): Outcome<List<LatLng>> = route(from, to)
 }
 
 interface DeviceLocation {
