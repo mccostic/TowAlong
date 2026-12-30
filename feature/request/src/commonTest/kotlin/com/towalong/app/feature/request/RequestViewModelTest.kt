@@ -157,10 +157,15 @@ class RequestViewModelTest {
         viewModel.onIntent(RequestIntent.Next)
         assertEquals(RequestStep.ROUTE, viewModel.state.value.step)
 
-        viewModel.onIntent(RequestIntent.Edit(form.copy(status = null)))
+        viewModel.onIntent(RequestIntent.Edit(form.copy(year = null, status = null)))
         viewModel.onIntent(RequestIntent.Next)
         viewModel.onIntent(RequestIntent.Next)
         assertEquals(RequestStep.VEHICLE, viewModel.state.value.step)
+
+        viewModel.onIntent(RequestIntent.Edit(form.copy(status = null)))
+        viewModel.onIntent(RequestIntent.Next)
+        viewModel.onIntent(RequestIntent.Next)
+        assertEquals(RequestStep.CONDITION, viewModel.state.value.step)
 
         viewModel.onIntent(RequestIntent.Edit(form.copy(status = VehicleStatus.RUNS, problem = "")))
         viewModel.onIntent(RequestIntent.Next)

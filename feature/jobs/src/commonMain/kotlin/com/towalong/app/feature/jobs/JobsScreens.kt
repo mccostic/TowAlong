@@ -164,7 +164,7 @@ private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent)
         }
     }
     val next = job.status.next
-    val takeProof = rememberPhotoPicker("Where you left the vehicle") { onIntent(JobDetailIntent.TakeProof(it)) }
+    val takeProof = rememberPhotoPicker("Where you left the vehicle") { onIntent(JobDetailIntent.TakeProof(it.first())) }
     if (state.isAssignedProvider && next == JobStatus.DELIVERED) {
         TowAlongText("Delivery", role = TextRole.Subtitle)
         TowAlongText("Add a photo of the vehicle where you left it to finish the job.", muted = true)

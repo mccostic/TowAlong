@@ -3,7 +3,7 @@
 A towing marketplace for Android and iOS, starting in New Brunswick. A truck about to drive home empty sets
 where it is heading and is listed; drivers along the way book it. Anyone can also send a request to trucks nearby.
 
-A request is made in four steps (route, vehicle, photos and notes, summary). The vehicle's published curb
+A request is made in five steps (route, vehicle, when and condition, photos and notes, summary). The vehicle's published curb
 weight comes from Transport Canada's specifications where the model is listed. The driver adds a photo to
 mark a tow delivered.
 

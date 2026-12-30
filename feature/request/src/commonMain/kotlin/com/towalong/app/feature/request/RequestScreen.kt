@@ -93,6 +93,7 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
                 when (step) {
                     RequestStep.ROUTE -> RouteStep(state, onIntent)
                     RequestStep.VEHICLE -> VehicleStep(state, onIntent)
+                    RequestStep.CONDITION -> ConditionStep(state, onIntent)
                     RequestStep.EXTRAS -> ExtrasStep(state, onIntent)
                     RequestStep.SUMMARY -> SummaryStep(state, onIntent)
                 }
@@ -109,6 +110,7 @@ private fun StepActions(state: RequestState, onIntent: (RequestIntent) -> Unit) 
         val ready = when (state.step) {
             RequestStep.ROUTE -> form.hasRoute
             RequestStep.VEHICLE -> form.hasVehicle && !state.specsLoading
+            RequestStep.CONDITION -> form.hasCondition
             else -> true
         }
         TowAlongButton(
@@ -132,17 +134,11 @@ private fun StepActions(state: RequestState, onIntent: (RequestIntent) -> Unit) 
 private fun RouteStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
     fun edit(changed: RequestForm) = onIntent(RequestIntent.Edit(changed))
-    // Time goes on while the form is being filled in, and what was chosen can fall behind it.
-    val now by rememberNow()
-
     PlaceRouteFields(
         "Pick-up", "Choose pick-up", form.pickup, "Drop-off", "Choose destination", form.dropoff,
     ) { pickup, dropoff -> edit(form.copy(pickup = pickup, dropoff = dropoff)) }
     RoutePreview(form.pickup, form.dropoff)
     RouteDistance(form.pickup, form.dropoff)
-    TowAlongDateTimeField(
-        "When", form.scheduledFor, { edit(form.copy(scheduledFor = it)) }, now, emptyText = "As soon as possible",
-    )
     HeadingOut(state.headingOut)
 }
 
@@ -189,6 +185,18 @@ private fun VehicleStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     )
     TowAlongSelect("Year", years, form.year, { it.toString() }, { edit(form.copy(year = it)) })
     if (form.make.isNotEmpty() && form.model.isNotEmpty() && form.year != null) Weight(state)
+}
+
+@Composable
+private fun ConditionStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
+    val form = state.form
+    fun edit(changed: RequestForm) = onIntent(RequestIntent.Edit(changed))
+    // Time goes on while the form is being filled in, and what was chosen can fall behind it.
+    val now by rememberNow()
+
+    TowAlongDateTimeField(
+        "When", form.scheduledFor, { edit(form.copy(scheduledFor = it)) }, now, emptyText = "As soon as possible",
+    )
     TowAlongText("Condition", role = TextRole.Subtitle)
     TowAlongRadioGroup(VehicleStatus.entries, form.status, { it.label }, { edit(form.copy(status = it)) })
     TowAlongTextField(
@@ -223,7 +231,9 @@ private fun Weight(state: RequestState) {
 @Composable
 private fun ExtrasStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
-    val addPhoto = rememberPhotoPicker("Photo of the vehicle") { onIntent(RequestIntent.AddPhotos(listOf(it))) }
+    val addPhotos = rememberPhotoPicker("Photos of the vehicle", TowRequest.MAX_PHOTOS - form.photos.size) {
+        onIntent(RequestIntent.AddPhotos(it))
+    }
 
     TowAlongText("Photos (optional)", role = TextRole.Subtitle)
     TowAlongText("Up to ${TowRequest.MAX_PHOTOS}. They help the driver bring the right gear.", muted = true)
@@ -242,7 +252,7 @@ private fun ExtrasStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     }
     if (form.photos.size < TowRequest.MAX_PHOTOS) {
         TowAlongButton(
-            "Add a photo", addPhoto, Modifier.fillMaxWidth(),
+            "Add photos", addPhotos, Modifier.fillMaxWidth(),
             variant = ButtonVariant.Outline, icon = TowAlongIcons.Upload,
         )
     }
@@ -273,7 +283,6 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     Section("Pick-up and drop-off", { change(RequestStep.ROUTE) }) {
         TowAlongText("From: ${form.pickup?.name.orEmpty()}")
         TowAlongText("To: ${form.dropoff?.name.orEmpty()}")
-        TowAlongText(form.scheduledFor?.label() ?: "As soon as possible", muted = true)
         RouteDistance(form.pickup, form.dropoff)
     }
     Section("Vehicle", { change(RequestStep.VEHICLE) }) {
@@ -284,6 +293,9 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
             role = TextRole.BodySmall, muted = true,
         )
         state.specs?.size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
+    }
+    Section("When and condition", { change(RequestStep.CONDITION) }) {
+        TowAlongText(form.scheduledFor?.label() ?: "As soon as possible")
         form.status?.let { TowAlongText(it.label) }
         if (form.problem.isNotBlank()) TowAlongText(form.problem)
     }
