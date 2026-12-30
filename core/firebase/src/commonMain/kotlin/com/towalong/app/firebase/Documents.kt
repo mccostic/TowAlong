@@ -2,6 +2,8 @@ package com.towalong.app.firebase
 
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleSize
+import com.towalong.app.model.VehicleStatus
 import com.towalong.app.model.Vehicle
 import com.towalong.app.model.Trip
 import com.towalong.app.model.TowRequest
@@ -121,6 +123,13 @@ internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
     put("vehicleClass", request.vehicle.vehicleClass.name)
     put("weightKg", request.vehicle.weightKg)
     put("rolls", request.vehicle.rolls)
+    put("condition", request.vehicle.status.name)
+    put("year", request.vehicle.year ?: 0)
+    put("lengthCm", request.vehicle.size?.lengthCm ?: 0)
+    put("widthCm", request.vehicle.size?.widthCm ?: 0)
+    put("heightCm", request.vehicle.size?.heightCm ?: 0)
+    put("photos", job.photos)
+    put("deliveryPhoto", job.deliveryPhoto.orEmpty())
     put("rating", job.rating ?: 0)
 }
 
@@ -136,7 +145,12 @@ internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
             problem = data.text("problem"),
             vehicleClass = VehicleClass.entries.find { it.name == data["vehicleClass"] } ?: VehicleClass.CAR,
             weightKg = data.whole("weightKg").toInt(),
-            rolls = data.flag("rolls"),
+            // Jobs from before there were three conditions only say whether it rolls.
+            status = VehicleStatus.entries.find { it.name == data["condition"] }
+                ?: if (data.flag("rolls")) VehicleStatus.ROLLS else VehicleStatus.IMMOBILE,
+            year = data.whole("year").toInt().takeIf { it > 0 },
+            size = data.whole("lengthCm").toInt().takeIf { it > 0 }
+                ?.let { VehicleSize(it, data.whole("widthCm").toInt(), data.whole("heightCm").toInt()) },
         ),
         note = data.text("note"),
         scheduledFor = data.whole("scheduledFor").takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds),
@@ -148,4 +162,6 @@ internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
     offeredTo = data.text("offeredTo").ifEmpty { null },
     tripId = data.text("tripId").ifEmpty { null },
     rating = data.whole("rating").toInt().takeIf { it > 0 },
+    photos = (data["photos"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+    deliveryPhoto = data.text("deliveryPhoto").ifEmpty { null },
 )

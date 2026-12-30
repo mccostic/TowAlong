@@ -3,6 +3,7 @@ package com.towalong.app.feature.request
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleSize
 import com.towalong.app.network.AppLogger
 import com.towalong.app.network.HttpClientFactory
 import io.ktor.client.engine.mock.MockEngine
@@ -65,6 +66,22 @@ class VpicCatalogTest {
         assertEquals(expected, catalog.models("Toyota", VehicleClass.VAN))
         assertEquals(expected, catalog.models("Toyota", VehicleClass.VAN))
         assertEquals(2, asked.size)
+    }
+
+    private fun spec(model: String, weight: String) =
+        """{"Specs":[{"Name":"Model","Value":"$model"},{"Name":"CW","Value":"$weight"},{"Name":"OL","Value":"463"},""" +
+            """{"Name":"OW","Value":"188"},{"Name":"OH","Value":"142"}]}"""
+
+    @Test
+    fun theWeightIsTheHeaviestTrimOfTheModelAsked() = runTest {
+        val rows = listOf(spec("CIVIC 4DR SEDAN", "1244"), spec("CIVIC 5DR HATCH", "1323"), spec("CR-V AWD", "1600"))
+        val catalog = catalog { """{"Results":[${rows.joinToString(",")}]}""" }
+        assertEquals(
+            Outcome.Success(VehicleSpecs(1323, 1244, VehicleSize(463, 188, 142))),
+            catalog.specs("Honda", "Civic", 2018),
+        )
+        assertEquals(Outcome.Success(null), catalog.specs("Honda", "Pilot", 2018))
+        assertEquals(1, asked.size)
     }
 
     @Test

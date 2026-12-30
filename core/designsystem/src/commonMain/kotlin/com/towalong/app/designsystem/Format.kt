@@ -5,6 +5,8 @@ import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.TruckType
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleSize
+import com.towalong.app.model.VehicleStatus
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
@@ -24,6 +26,15 @@ val DocumentKind.label: String
         DocumentKind.VEHICLE_REGISTRATION -> "Vehicle registration"
         DocumentKind.INSURANCE -> "Insurance"
     }
+
+val VehicleStatus.label: String
+    get() = when (this) {
+        VehicleStatus.RUNS -> "Starts and drives"
+        VehicleStatus.ROLLS -> "Doesn't start, but rolls"
+        VehicleStatus.IMMOBILE -> "Can't roll: has to be lifted on"
+    }
+
+val VehicleSize.label: String get() = "$lengthCm × $widthCm × $heightCm cm (length × width × height)"
 
 val VehicleClass.label: String
     get() = when (this) {

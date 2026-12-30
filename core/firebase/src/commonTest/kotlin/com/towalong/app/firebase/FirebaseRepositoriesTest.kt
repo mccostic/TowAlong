@@ -84,14 +84,19 @@ internal class FakeDocuments : DocumentSdk {
     }
 }
 
-private class FakeFiles : FileSdk {
+internal class FakeFiles : FileSdk {
     val uploaded = mutableMapOf<String, String>()
+    private val contents = mutableMapOf<String, ByteArray>()
     var failsOn: String? = null
 
     override suspend fun upload(path: String, bytes: ByteArray, contentType: String) {
         if (path.endsWith(failsOn ?: "-")) throw FirebaseFailure(AppError.Network)
         uploaded[path] = contentType
+        contents[path] = bytes
     }
+
+    override suspend fun download(path: String, maxBytes: Int): ByteArray =
+        contents[path] ?: throw FirebaseFailure(AppError.NotAllowed)
 }
 
 private class FakeMessaging : MessagingSdk {

@@ -13,6 +13,10 @@ class DocumentFile(val name: String, val bytes: ByteArray) {
             else -> null
         }
 
+    /** Why it isn't a usable picture, or null if it is. */
+    val photoProblem: String?
+        get() = problem ?: if (contentType?.startsWith("image/") == true) null else "Choose a photo"
+
     /** Why it can't be handed in, or null if it can. firebase/storage.rules has the same limits. */
     val problem: String?
         get() = when {

@@ -59,6 +59,8 @@ internal sealed interface Write {
 /** Cloud Storage. */
 internal interface FileSdk {
     suspend fun upload(path: String, bytes: ByteArray, contentType: String)
+
+    suspend fun download(path: String, maxBytes: Int): ByteArray
 }
 
 internal interface MessagingSdk {

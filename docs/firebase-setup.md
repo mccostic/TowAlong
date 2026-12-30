@@ -25,9 +25,10 @@ npx firebase-tools deploy --only firestore:rules --project YOUR_PROJECT_ID
 Until this is done the app can sign in but shows "Your account can't do that yet". **Publish them again
 whenever the file changes**: trips and requests are refused by older rules. No indexes need creating.
 
-### Company documents (Cloud Storage)
+### Documents and photos (Cloud Storage)
 
-Towing companies cannot sign up without this.
+Towing companies cannot sign up without this, customers cannot add photos of a vehicle, and drivers cannot
+mark a tow delivered.
 
 1. **Build → Storage → Get started**. It needs the **Blaze** plan: there is a free allowance, but a billing
    card is required. Pick the same region as Firestore.
@@ -38,7 +39,8 @@ Towing companies cannot sign up without this.
    ```
 
    The first time, accept the prompt to let Storage rules read Firestore: that is how approved documents are
-   locked.
+   locked and how photos are kept to the two sides of a tow. If you paste the rules in the console instead,
+   accept the same prompt there. **Publish these again** if you set Storage up before photos were added.
 3. Download `google-services.json` and `GoogleService-Info.plist` again if you added them before creating
    the bucket, so that they name it.
 
@@ -113,6 +115,8 @@ replacing its documents. To make a company hand them in again, set `status` back
 | Where | Fields |
 |---|---|
 | Cloud Storage `companies/{id}/` | driver's licence, vehicle registration and insurance, readable by that company and you |
+| Cloud Storage `jobs/{customer id}/{job id}/` | up to four photos of the vehicle, readable by the customer and the trucks that could take the job |
+| Cloud Storage `proof/{job id}/{company id}` | the driver's delivery photo, readable by the customer and that company |
 | Authentication | phone number, or the Google account's name and email |
 | `users/{uid}` | `name`, `phone`, `role` (`CUSTOMER` or `TOWING_COMPANY`, chosen once) |
 | `companies/{uid}` | business name, truck, `status`, where it is taking jobs |

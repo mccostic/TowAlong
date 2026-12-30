@@ -4,7 +4,15 @@ import com.towalong.app.designsystem.patterns.JobCardSkeleton
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongLoading
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import com.towalong.app.designsystem.components.TowAlongPhoto
+import com.towalong.app.designsystem.components.rememberPhotoPicker
+import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.maps.RouteDistance
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,7 +98,7 @@ internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onInten
             val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
             TowAlongText(job.routeLabel, role = TextRole.Headline)
             TowAlongBadge(if (bookingForMe) "Booking request for you" else job.status.label, tone = job.status.tone)
-            Details(job)
+            Details(job, state.pictures)
             Actions(state, job, onIntent)
         }
     }
@@ -113,14 +121,27 @@ private fun JobDetailSkeleton() {
 }
 
 @Composable
-private fun Details(job: Job) {
+private fun Details(job: Job, pictures: Map<String, ByteArray>) {
     TowAlongCard {
         val vehicle = job.request.vehicle
         TowAlongText("${vehicle.vehicleClass.label}: ${vehicle.name}")
-        TowAlongText(vehicle.problem)
-        TowAlongText(if (vehicle.rolls) "Rolls" else "Does not roll: flatbed needed", role = TextRole.BodySmall, muted = true)
+        TowAlongText("About ${vehicle.weightKg} kg", role = TextRole.BodySmall, muted = true)
+        vehicle.size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
+        TowAlongText(vehicle.status.label)
+        if (vehicle.problem.isNotBlank()) TowAlongText(vehicle.problem)
         TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible")
+        RouteDistance(job.request.pickup, job.request.dropoff)
         if (job.request.note.isNotBlank()) TowAlongText(job.request.note)
+    }
+    if (job.photos.isNotEmpty()) {
+        TowAlongText("Photos", role = TextRole.Subtitle)
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
+            job.photos.forEachIndexed { index, path -> TowAlongPhoto(pictures[path], "Photo ${index + 1}") }
+        }
+    }
+    job.deliveryPhoto?.let { path ->
+        TowAlongText("Delivery photo", role = TextRole.Subtitle)
+        TowAlongPhoto(pictures[path], "Delivery photo")
     }
     job.contactPhone?.let { phone ->
         TowAlongCard(variant = CardVariant.Highlighted) {
@@ -143,7 +164,21 @@ private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent)
         }
     }
     val next = job.status.next
-    if (state.isAssignedProvider && next != null) {
+    val takeProof = rememberPhotoPicker("Where you left the vehicle") { onIntent(JobDetailIntent.TakeProof(it)) }
+    if (state.isAssignedProvider && next == JobStatus.DELIVERED) {
+        TowAlongText("Delivery", role = TextRole.Subtitle)
+        TowAlongText("Add a photo of the vehicle where you left it to finish the job.", muted = true)
+        val proof = state.proof
+        if (proof == null) {
+            TowAlongButton("Add delivery photo", takeProof, Modifier.fillMaxWidth(), icon = TowAlongIcons.Upload)
+        } else {
+            TowAlongPhoto(proof.bytes, "Delivery photo")
+            TowAlongButton(
+                "Confirm delivery", { onIntent(JobDetailIntent.Deliver) }, Modifier.fillMaxWidth(), loading = state.busy,
+            )
+            TowAlongButton("Choose another", takeProof, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost, enabled = !state.busy)
+        }
+    } else if (state.isAssignedProvider && next != null) {
         TowAlongButton("Mark: ${next.label}", { onIntent(JobDetailIntent.Advance) }, Modifier.fillMaxWidth(), loading = state.busy)
     }
     if (state.isCustomer && job.status.customerCanCancel) {

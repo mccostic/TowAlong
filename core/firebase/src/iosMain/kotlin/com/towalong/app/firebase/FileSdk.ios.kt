@@ -6,6 +6,7 @@ import com.towalong.app.model.AppError
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
 import platform.Foundation.NSError
@@ -22,6 +23,14 @@ internal actual fun fileSdk(): FileSdk = object : FileSdk {
         awaitCompletion<Unit>(::translate) { done ->
             FIRStorage.storage().referenceWithPath(path).putData(data, metadata) { _, error -> done(Unit, error) }
         }
+    }
+
+    override suspend fun download(path: String, maxBytes: Int): ByteArray {
+        val data = awaitCompletion<NSData>(::translate) { done ->
+            FIRStorage.storage().referenceWithPath(path).dataWithMaxSize(maxBytes.toLong()) { data, error -> done(data, error) }
+        } ?: throw FirebaseFailure(AppError.Unexpected("The file came back empty"))
+        val length = data.length.toInt()
+        return if (length == 0) ByteArray(0) else data.bytes!!.readBytes(length)
     }
 }
 

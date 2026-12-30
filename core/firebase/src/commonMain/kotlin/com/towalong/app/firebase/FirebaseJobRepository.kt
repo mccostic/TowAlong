@@ -3,6 +3,7 @@ package com.towalong.app.firebase
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.Telemetry
 import com.towalong.app.model.AppError
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
@@ -12,6 +13,7 @@ import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.distanceKmTo
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.onStart
 internal class FirebaseJobRepository(
     private val auth: AuthSdk,
     private val documents: DocumentSdk,
+    private val files: FileSdk,
     private val telemetry: Telemetry,
     private val clock: Clock,
 ) : JobRepository {
@@ -82,15 +85,24 @@ internal class FirebaseJobRepository(
         }
     }
 
-    override suspend fun request(request: TowRequest, match: TripMatch?): Outcome<Job> {
+    override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<DocumentFile>): Outcome<Job> {
         if (request.pickup == request.dropoff) {
             return Outcome.Failure(AppError.Invalid("Pick-up and drop-off are the same"))
         }
-        return telemetry.attempt {
+        if (photos.size > TowRequest.MAX_PHOTOS) {
+            return Outcome.Failure(AppError.Invalid("Add up to ${TowRequest.MAX_PHOTOS} photos"))
+        }
+        photos.firstNotNullOfOrNull { it.photoProblem }?.let { return Outcome.Failure(AppError.Invalid(it)) }
+        return telemetry.attempt(UPLOADING) {
             val uid = userId()
+            val id = Uuid.random().toString()
+            // The pictures first, so no truck sees a request whose pictures are still on their way.
+            val paths = photos.mapIndexed { index, photo ->
+                "jobs/$uid/$id/$index".also { files.upload(it, photo.bytes, photo.contentType!!) }
+            }
             val job = Job(
-                id = Uuid.random().toString(), customerId = uid, request = request, status = JobStatus.OPEN,
-                createdAt = clock.now(), offeredTo = match?.trip?.providerId, tripId = match?.trip?.id,
+                id = id, customerId = uid, request = request, status = JobStatus.OPEN, createdAt = clock.now(),
+                offeredTo = match?.trip?.providerId, tripId = match?.trip?.id, photos = paths,
             )
             val user = documents.get("users/$uid")
             documents.write(
@@ -121,6 +133,20 @@ internal class FirebaseJobRepository(
 
     override suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit> = update(jobId, mapOf("status" to to.name))
 
+    override suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit> {
+        photo.photoProblem?.let { return Outcome.Failure(AppError.Invalid(it)) }
+        val outcome = telemetry.attempt(UPLOADING) {
+            val uid = userId()
+            val proof = "proof/$jobId/$uid"
+            files.upload(proof, photo.bytes, photo.contentType!!)
+            documents.update(path(jobId), mapOf("status" to JobStatus.DELIVERED.name, "deliveryPhoto" to proof))
+        }
+        return if (outcome == Outcome.Failure(AppError.NotAllowed)) Outcome.Failure(AppError.Conflict) else outcome
+    }
+
+    override suspend fun photo(path: String): Outcome<ByteArray> =
+        telemetry.attempt { files.download(path, DocumentFile.MAX_BYTES) }
+
     override suspend fun cancel(jobId: String): Outcome<Unit> =
         update(jobId, mapOf("status" to JobStatus.CANCELLED.name))
 
@@ -138,4 +164,9 @@ internal class FirebaseJobRepository(
     private fun <T> signedIn(watch: (String) -> Flow<T>): Flow<Outcome<T>> = auth.userId
         .distinctUntilChanged()
         .flatMapLatest { uid -> if (uid == null) emptyFlow() else watch(uid).outcomes(telemetry) }
+
+    private companion object {
+        /** Several photos on a slow connection. */
+        val UPLOADING = 5.minutes
+    }
 }

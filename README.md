@@ -3,6 +3,10 @@
 A towing marketplace for Android and iOS, starting in New Brunswick. A truck about to drive home empty sets
 where it is heading and is listed; drivers along the way book it. Anyone can also send a request to trucks nearby.
 
+A request is made in four steps (route, vehicle, photos and notes, summary). The vehicle's published curb
+weight comes from Transport Canada's specifications where the model is listed. The driver adds a photo to
+mark a tow delivered.
+
 One app, two views: customers get Request, Jobs and Account; towing companies get Drive, Jobs and Account.
 The account type is chosen at sign-up. A company can be listed and take jobs once it is approved.
 

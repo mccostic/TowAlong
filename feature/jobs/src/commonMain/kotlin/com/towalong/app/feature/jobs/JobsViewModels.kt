@@ -3,6 +3,8 @@ package com.towalong.app.feature.jobs
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.Session
+import com.towalong.app.model.AppError
+import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
@@ -49,19 +51,45 @@ class JobDetailViewModel(
                 } else {
                     JobDetailMutation.Loaded(session.userId, job)
                 }
-            }.collect(::mutate)
+            }.collect { mutation ->
+                mutate(mutation)
+                loadPictures()
+            }
+        }
+    }
+
+    private fun loadPictures() {
+        val job = state.value.job ?: return
+        (job.photos + listOfNotNull(job.deliveryPhoto)).filterNot { it in state.value.pictures }.forEach { path ->
+            launchOnce(path) {
+                // One that can't be had stays as a placeholder, and is asked for again when the job changes.
+                val found = jobs.photo(path)
+                if (found is Outcome.Success) mutate(JobDetailMutation.Picture(path, found.value))
+            }
         }
     }
 
     override fun handle(intent: JobDetailIntent) {
+        if (intent is JobDetailIntent.TakeProof) {
+            val problem = intent.photo.photoProblem
+            mutate(
+                if (problem == null) JobDetailMutation.Proof(intent.photo)
+                else JobDetailMutation.Failed(AppError.Invalid(problem)),
+            )
+            return
+        }
         launchOnce("action") {
             mutate(JobDetailMutation.Working)
             val outcome = when (intent) {
                 JobDetailIntent.Accept -> jobs.accept(jobId)
                 JobDetailIntent.Decline -> jobs.decline(jobId)
-                JobDetailIntent.Advance -> state.value.job?.status?.next?.let { jobs.advance(jobId, it) }
+                // Delivery is its own step, with a picture.
+                JobDetailIntent.Advance -> state.value.job?.status?.next
+                    ?.takeIf { it != JobStatus.DELIVERED }?.let { jobs.advance(jobId, it) }
+                JobDetailIntent.Deliver -> state.value.proof?.let { jobs.deliver(jobId, it) }
                 JobDetailIntent.Cancel -> jobs.cancel(jobId)
                 is JobDetailIntent.Rate -> jobs.rate(jobId, intent.stars)
+                is JobDetailIntent.TakeProof -> null
             }
             mutate(outcome?.fold({ JobDetailMutation.Done }, JobDetailMutation::Failed) ?: JobDetailMutation.Done)
         }
@@ -70,6 +98,8 @@ class JobDetailViewModel(
     override fun reduce(state: JobDetailState, mutation: JobDetailMutation): JobDetailState = when (mutation) {
         // A reload must not wipe the error from the action that just failed.
         is JobDetailMutation.Loaded -> state.copy(userId = mutation.userId, job = mutation.job, loading = false)
+        is JobDetailMutation.Picture -> state.copy(pictures = state.pictures + (mutation.path to mutation.bytes))
+        is JobDetailMutation.Proof -> state.copy(proof = mutation.photo, error = null)
         JobDetailMutation.Working -> state.copy(busy = true, error = null)
         JobDetailMutation.Done -> state.copy(busy = false)
         is JobDetailMutation.Failed -> state.copy(busy = false, loading = false, error = mutation.error)

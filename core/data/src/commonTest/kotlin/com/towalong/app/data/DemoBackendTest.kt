@@ -1,5 +1,7 @@
 package com.towalong.app.data
 
+import com.towalong.app.model.DocumentFile
+import com.towalong.app.model.VehicleStatus
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.model.AppError
 import com.towalong.app.model.JobStatus
@@ -22,7 +24,7 @@ class DemoBackendTest {
     private val backend = DemoBackend()
     private val request = TowRequest(
         RoadNetwork.town("Salisbury"), RoadNetwork.town("Fredericton"),
-        Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, rolls = true),
+        Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, status = VehicleStatus.ROLLS),
     )
 
     private suspend fun <T> kotlinx.coroutines.flow.Flow<Outcome<T>>.value(): T =
@@ -64,7 +66,7 @@ class DemoBackendTest {
         assertEquals(Outcome.Failure(AppError.Conflict), backend.advance("demo-job", JobStatus.DELIVERED))
         backend.advance("demo-job", JobStatus.EN_ROUTE)
         backend.advance("demo-job", JobStatus.LOADED)
-        backend.advance("demo-job", JobStatus.DELIVERED)
+        backend.deliver("demo-job", DocumentFile("proof.jpg", byteArrayOf(1)))
         assertEquals(JobStatus.DELIVERED, backend.observeMyJobs().value().single().status)
     }
 

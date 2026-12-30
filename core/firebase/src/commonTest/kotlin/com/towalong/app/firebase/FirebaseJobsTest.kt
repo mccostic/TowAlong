@@ -3,6 +3,7 @@ package com.towalong.app.firebase
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TownPlaces
 import com.towalong.app.model.AppError
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
@@ -12,6 +13,8 @@ import com.towalong.app.model.TripDraft
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.Vehicle
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleSize
+import com.towalong.app.model.VehicleStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -27,12 +30,16 @@ class FirebaseJobsTest {
     private val clock = object : Clock {
         override fun now() = Instant.parse("2027-01-10T12:00:00Z")
     }
-    private val jobs = FirebaseJobRepository(auth, documents, Telemetry.None, clock)
+    private val files = FakeFiles()
+    private val jobs = FirebaseJobRepository(auth, documents, files, Telemetry.None, clock)
     private val trips = FirebaseTripRepository(auth, documents, Telemetry.None, TownPlaces, clock)
 
     private val request = TowRequest(
         RoadNetwork.town("Salisbury"), RoadNetwork.town("Fredericton"),
-        Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, rolls = true),
+        Vehicle(
+            "Honda", "Civic", "Flat battery", VehicleClass.CAR, 1324,
+            status = VehicleStatus.ROLLS, year = 2020, size = VehicleSize(463, 188, 142),
+        ),
         note = "Blue one", scheduledFor = Instant.parse("2027-01-11T09:00:00Z"),
     )
 
@@ -78,6 +85,29 @@ class FirebaseJobsTest {
         auth.userId.value = "customer"
         assertEquals("Bo Towing" to "506 555 0124", contact())
         assertEquals(JobStatus.ACCEPTED, mine().status)
+    }
+
+    @Test
+    fun aRequestsPicturesAreUploadedAndCanBeReadBack() = runTest {
+        seed()
+        jobs.request(request, null, listOf(DocumentFile("a.jpg", byteArrayOf(7))))
+        val path = mine().photos.single()
+        assertEquals("image/jpeg", files.uploaded[path])
+        assertEquals(7, (jobs.photo(path) as Outcome.Success).value.single())
+    }
+
+    @Test
+    fun deliveringTakesAPicture() = runTest {
+        seed()
+        jobs.request(request, null)
+        auth.userId.value = "truck"
+        val id = jobs.observeNearbyJobs().value().single().id
+        jobs.accept(id)
+        jobs.advance(id, JobStatus.EN_ROUTE)
+        jobs.advance(id, JobStatus.LOADED)
+        jobs.deliver(id, DocumentFile("proof.jpg", byteArrayOf(1)))
+        assertEquals(JobStatus.DELIVERED, mine().status)
+        assertEquals("proof/$id/truck", mine().deliveryPhoto)
     }
 
     @Test
