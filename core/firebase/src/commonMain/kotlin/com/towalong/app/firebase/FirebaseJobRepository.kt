@@ -78,7 +78,7 @@ internal class FirebaseJobRepository(
         return documents.observeWhere("jobs", unclaimed).map { found ->
             found.map { (id, data) -> jobOf(id, data) }
                 .filter { job ->
-                    job.customerId != me && provider.truck.canCarry(job.request.vehicle) &&
+                    job.customerId != me && provider.truck.canCarry(job.request.vehicles) &&
                         job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
                 }
                 .sortedByDescending { it.createdAt }

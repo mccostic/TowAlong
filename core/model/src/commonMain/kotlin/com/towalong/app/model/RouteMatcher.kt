@@ -31,7 +31,7 @@ object RouteMatcher {
     }
 
     fun match(trip: Trip, request: TowRequest, now: Instant): TripMatch? {
-        if (!trip.truck.canCarry(request.vehicle)) return null
+        if (!trip.truck.canCarry(request.vehicles)) return null
         val wanted = request.scheduledFor
         if (wanted != null && (trip.departure - wanted).absoluteValue > SCHEDULE_WINDOW) return null
 

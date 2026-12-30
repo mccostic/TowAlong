@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.model.VehicleClass
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.TripRepository
 import com.towalong.app.designsystem.typicalWeightKg
@@ -25,6 +26,9 @@ class RequestViewModel(
             is RequestIntent.Edit -> edit(intent.form)
             RequestIntent.Next -> next()
             RequestIntent.DismissError -> mutate(RequestMutation.ErrorSeen)
+            RequestIntent.AddVehicle -> addVehicle()
+            is RequestIntent.EditVehicle -> editVehicle(intent.index)
+            is RequestIntent.RemoveVehicle -> removeVehicle(intent.index)
             RequestIntent.Back -> RequestStep.entries.getOrNull(state.value.step.ordinal - 1)?.let(::show)
             is RequestIntent.GoTo -> if (intent.step < state.value.step) show(intent.step)
             is RequestIntent.AddPhotos -> addPhotos(intent.photos)
@@ -57,6 +61,10 @@ class RequestViewModel(
         val form = state.value.form
         fun RequestForm.lookedUp() = listOf(vehicleClass, make, model, year)
         if (form.lookedUp() == before.lookedUp()) return
+        lookUp(form)
+    }
+
+    private fun lookUp(form: RequestForm) {
         val year = form.year
         // Replaces any lookup still under way for the vehicle chosen before.
         launchLatest("specs") {
@@ -65,6 +73,64 @@ class RequestViewModel(
             // Without them the typical weight for the kind of vehicle is used, so a failure isn't worth an error.
             mutate(RequestMutation.Specs(catalog.specs(form.make, form.model, year).fold({ it }, { null })))
         }
+    }
+
+    private fun switchTo(form: RequestForm) {
+        mutate(RequestMutation.Switched(form))
+        lookUp(form)
+    }
+
+    private fun addVehicle() {
+        val form = state.value.form
+        if (!form.hasVehicle || !form.hasCondition || state.value.specsLoading) return
+        if (form.added.size >= TowRequest.MAX_VEHICLES - 1) return
+        switchTo(form.holding(null).copy(added = form.added + currentVehicle(form)))
+        show(RequestStep.VEHICLE)
+    }
+
+    private fun editVehicle(index: Int) {
+        val form = state.value.form
+        val chosen = form.added.getOrNull(index)
+        if (chosen != null) {
+            // The two change places, so one not yet finished is dropped.
+            val added = if (form.hasVehicle && form.hasCondition) {
+                form.added.toMutableList().also { it[index] = currentVehicle(form) }
+            } else {
+                form.added.filterIndexed { i, _ -> i != index }
+            }
+            switchTo(form.holding(chosen).copy(added = added))
+        }
+        show(RequestStep.VEHICLE)
+    }
+
+    private fun removeVehicle(index: Int) {
+        val form = state.value.form
+        if (index in form.added.indices) {
+            mutate(RequestMutation.Edited(form.copy(added = form.added.filterIndexed { i, _ -> i != index })))
+        } else if (form.added.isNotEmpty()) {
+            // The one in the fields goes, and the one before it takes its place.
+            switchTo(form.holding(form.added.last()).copy(added = form.added.dropLast(1)))
+            if (state.value.step == RequestStep.VEHICLE) show(RequestStep.CONDITION)
+        }
+    }
+
+    /** The form with [vehicle] in its fields, or with them empty. */
+    private fun RequestForm.holding(vehicle: Vehicle?) = copy(
+        vehicleClass = vehicle?.vehicleClass ?: VehicleClass.CAR,
+        make = vehicle?.make.orEmpty(),
+        model = vehicle?.model.orEmpty(),
+        year = vehicle?.year,
+        status = vehicle?.status,
+        problem = vehicle?.problem.orEmpty(),
+    )
+
+    private fun currentVehicle(form: RequestForm): Vehicle {
+        val specs = state.value.specs
+        return Vehicle(
+            form.make.trim(), form.model.trim(), form.problem.trim(), form.vehicleClass,
+            weightKg = specs?.weightKg ?: form.vehicleClass.typicalWeightKg,
+            status = form.status!!, year = form.year, size = specs?.size,
+        )
     }
 
     private fun addPhotos(photos: List<DocumentFile>) {
@@ -139,15 +205,12 @@ class RequestViewModel(
 
     private fun RequestForm.toRequest(): TowRequest? {
         if (!isComplete) return null
-        val specs = state.value.specs
+        val vehicles = added + currentVehicle(this)
         return TowRequest(
             pickup = pickup!!,
             dropoff = dropoff!!,
-            vehicle = Vehicle(
-                make.trim(), model.trim(), problem.trim(), vehicleClass,
-                weightKg = specs?.weightKg ?: vehicleClass.typicalWeightKg,
-                status = status!!, year = year, size = specs?.size,
-            ),
+            vehicle = vehicles.first(),
+            moreVehicles = vehicles.drop(1),
             note = note.trim(),
             scheduledFor = scheduledFor,
         )
@@ -155,6 +218,7 @@ class RequestViewModel(
 
     override fun reduce(state: RequestState, mutation: RequestMutation): RequestState = when (mutation) {
         is RequestMutation.Edited -> edited(state, mutation.form)
+        is RequestMutation.Switched -> RequestState(form = mutation.form, step = state.step)
         is RequestMutation.Stepped -> state.copy(step = mutation.step, error = null)
         RequestMutation.SpecsLoading -> state.copy(specsLoading = true)
         is RequestMutation.Specs -> state.copy(specs = mutation.specs, specsLoading = false)

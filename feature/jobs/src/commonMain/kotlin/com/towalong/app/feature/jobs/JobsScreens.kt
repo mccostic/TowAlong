@@ -156,12 +156,19 @@ private fun JobDetailSkeleton() {
 @Composable
 private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<String>) {
     TowAlongCard {
-        val vehicle = job.request.vehicle
-        TowAlongText("${vehicle.vehicleClass.label}: ${vehicle.name}")
-        TowAlongText("About ${vehicle.weightKg} kg", role = TextRole.BodySmall, muted = true)
-        vehicle.size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
-        TowAlongText(vehicle.status.label)
-        if (vehicle.problem.isNotBlank()) TowAlongText(vehicle.problem)
+        val vehicles = job.request.vehicles
+        vehicles.forEachIndexed { index, vehicle ->
+            if (index > 0) TowAlongDivider()
+            TowAlongText("${vehicle.vehicleClass.label}: ${vehicle.name}")
+            TowAlongText("About ${vehicle.weightKg} kg", role = TextRole.BodySmall, muted = true)
+            vehicle.size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
+            TowAlongText(vehicle.status.label)
+            if (vehicle.problem.isNotBlank()) TowAlongText(vehicle.problem)
+        }
+        if (vehicles.size > 1) {
+            TowAlongDivider()
+            TowAlongText("${vehicles.size} vehicles, ${vehicles.sumOf { it.weightKg }} kg altogether")
+        }
         TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible")
         RouteDistance(job.request.pickup, job.request.dropoff)
         if (job.request.note.isNotBlank()) TowAlongText(job.request.note)

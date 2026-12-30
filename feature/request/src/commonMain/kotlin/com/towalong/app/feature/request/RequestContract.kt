@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.model.Vehicle
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Place
@@ -20,6 +21,8 @@ enum class RequestStep(val title: String) {
 data class RequestForm(
     val pickup: Place? = null,
     val dropoff: Place? = null,
+    /** Vehicles already described. The fields below are the one being filled in, which is the last. */
+    val added: List<Vehicle> = emptyList(),
     val vehicleClass: VehicleClass = VehicleClass.CAR,
     val make: String = "",
     val model: String = "",
@@ -64,6 +67,11 @@ sealed interface RequestIntent {
     data class Edit(val form: RequestForm) : RequestIntent
     data object Next : RequestIntent
     data object DismissError : RequestIntent
+    /** Keeps the vehicle just described and starts on another. */
+    data object AddVehicle : RequestIntent
+    /** Vehicles are numbered as they are listed: those in [RequestForm.added], then the one in the fields. */
+    data class EditVehicle(val index: Int) : RequestIntent
+    data class RemoveVehicle(val index: Int) : RequestIntent
     data object Back : RequestIntent
     data class GoTo(val step: RequestStep) : RequestIntent
     data class AddPhotos(val photos: List<DocumentFile>) : RequestIntent
@@ -77,6 +85,8 @@ sealed interface RequestIntent {
 
 sealed interface RequestMutation {
     data class Edited(val form: RequestForm) : RequestMutation
+    /** Another vehicle is now in the fields, taken whole. */
+    data class Switched(val form: RequestForm) : RequestMutation
     data class Stepped(val step: RequestStep) : RequestMutation
     data object SpecsLoading : RequestMutation
     data class Specs(val specs: VehicleSpecs?) : RequestMutation

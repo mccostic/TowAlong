@@ -104,6 +104,34 @@ internal fun tripOf(providerId: String, data: Map<String, Any?>): Trip? {
     )
 }
 
+private fun Vehicle.fields(): Map<String, Any?> = mapOf(
+    "make" to make,
+    "model" to model,
+    "problem" to problem,
+    "vehicleClass" to vehicleClass.name,
+    "weightKg" to weightKg,
+    "rolls" to rolls,
+    "condition" to status.name,
+    "year" to (year ?: 0),
+    "lengthCm" to (size?.lengthCm ?: 0),
+    "widthCm" to (size?.widthCm ?: 0),
+    "heightCm" to (size?.heightCm ?: 0),
+)
+
+private fun vehicleOf(data: Map<String, Any?>) = Vehicle(
+    make = data.text("make"),
+    model = data.text("model"),
+    problem = data.text("problem"),
+    vehicleClass = VehicleClass.entries.find { it.name == data["vehicleClass"] } ?: VehicleClass.CAR,
+    weightKg = data.whole("weightKg").toInt(),
+    // Jobs from before there were three conditions only say whether it rolls.
+    status = VehicleStatus.entries.find { it.name == data["condition"] }
+        ?: if (data.flag("rolls")) VehicleStatus.ROLLS else VehicleStatus.IMMOBILE,
+    year = data.whole("year").toInt().takeIf { it > 0 },
+    size = data.whole("lengthCm").toInt().takeIf { it > 0 }
+        ?.let { VehicleSize(it, data.whole("widthCm").toInt(), data.whole("heightCm").toInt()) },
+)
+
 /** A new, unclaimed job. An empty string stands for "nobody", which a query can ask for. */
 internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
     val request = job.request
@@ -117,17 +145,9 @@ internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
     put("note", request.note)
     putAll(request.pickup.fields("pickup"))
     putAll(request.dropoff.fields("dropoff"))
-    put("make", request.vehicle.make)
-    put("model", request.vehicle.model)
-    put("problem", request.vehicle.problem)
-    put("vehicleClass", request.vehicle.vehicleClass.name)
-    put("weightKg", request.vehicle.weightKg)
-    put("rolls", request.vehicle.rolls)
-    put("condition", request.vehicle.status.name)
-    put("year", request.vehicle.year ?: 0)
-    put("lengthCm", request.vehicle.size?.lengthCm ?: 0)
-    put("widthCm", request.vehicle.size?.widthCm ?: 0)
-    put("heightCm", request.vehicle.size?.heightCm ?: 0)
+    putAll(request.vehicle.fields())
+    // Left out when there is only one.
+    if (request.moreVehicles.isNotEmpty()) put("moreVehicles", request.moreVehicles.map { it.fields() })
     put("photos", job.photos)
     put("deliveryPhoto", job.deliveryPhoto.orEmpty())
     put("rating", job.rating ?: 0)
@@ -139,19 +159,10 @@ internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
     request = TowRequest(
         pickup = data.place("pickup"),
         dropoff = data.place("dropoff"),
-        vehicle = Vehicle(
-            make = data.text("make"),
-            model = data.text("model"),
-            problem = data.text("problem"),
-            vehicleClass = VehicleClass.entries.find { it.name == data["vehicleClass"] } ?: VehicleClass.CAR,
-            weightKg = data.whole("weightKg").toInt(),
-            // Jobs from before there were three conditions only say whether it rolls.
-            status = VehicleStatus.entries.find { it.name == data["condition"] }
-                ?: if (data.flag("rolls")) VehicleStatus.ROLLS else VehicleStatus.IMMOBILE,
-            year = data.whole("year").toInt().takeIf { it > 0 },
-            size = data.whole("lengthCm").toInt().takeIf { it > 0 }
-                ?.let { VehicleSize(it, data.whole("widthCm").toInt(), data.whole("heightCm").toInt()) },
-        ),
+        vehicle = vehicleOf(data),
+        moreVehicles = (data["moreVehicles"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { found ->
+            vehicleOf(found.entries.associate { it.key.toString() to it.value })
+        },
         note = data.text("note"),
         scheduledFor = data.whole("scheduledFor").takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds),
     ),

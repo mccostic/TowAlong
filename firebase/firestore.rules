@@ -148,7 +148,10 @@ service cloud.firestore {
           ['customerId', 'providerId', 'offeredTo', 'tripId', 'status', 'createdAt', 'scheduledFor', 'note',
            'pickupName', 'pickupLat', 'pickupLng', 'dropoffName', 'dropoffLat', 'dropoffLng', 'make', 'model',
            'problem', 'vehicleClass', 'weightKg', 'rolls', 'rating', 'condition', 'year', 'lengthCm', 'widthCm',
-           'heightCm', 'photos', 'deliveryPhoto'])
+           'heightCm', 'photos', 'deliveryPhoto', 'moreVehicles'])
+        // Up to three besides the first.
+        && request.resource.data.get('moreVehicles', []) is list
+        && request.resource.data.get('moreVehicles', []).size() <= 3
         && request.resource.data.customerId == request.auth.uid
         && request.resource.data.status == 'OPEN'
         && request.resource.data.providerId == ''

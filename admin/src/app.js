@@ -233,7 +233,7 @@ function jobs() {
       h('div', { class: 'row' },
         h('div', { class: 'grow' },
           h('h2', {}, `${job.pickupName} → ${job.dropoffName}`),
-          h('p', { class: 'muted' }, `${job.make} ${job.model} · ${names.get(job.providerId || job.offeredTo) ?? 'No company yet'}`)),
+          h('p', { class: 'muted' }, `${job.make} ${job.model}${job.moreVehicles?.length ? ` and ${job.moreVehicles.length} more` : ''} · ${names.get(job.providerId || job.offeredTo) ?? 'No company yet'}`)),
         badge(job.status),
         button(open ? 'Hide' : 'Contacts', () => openJob(open ? null : job.id))),
       open && h('div', { class: 'details' }, !contacts ? h('p', { class: 'muted' }, 'Loading…') : contacts.map((line) => h('p', {}, line))),

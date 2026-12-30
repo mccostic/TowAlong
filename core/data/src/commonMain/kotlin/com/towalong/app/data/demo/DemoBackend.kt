@@ -181,7 +181,7 @@ class DemoBackend(
         val at = provider?.availableAt
         if (provider == null || at == null) emptyList() else db.jobs.filter { job ->
             job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me &&
-                provider.truck.canCarry(job.request.vehicle) &&
+                provider.truck.canCarry(job.request.vehicles) &&
                 job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
         }
     }

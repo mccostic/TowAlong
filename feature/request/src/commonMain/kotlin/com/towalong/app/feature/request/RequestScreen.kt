@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.model.VehicleSize
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
@@ -110,6 +111,12 @@ private fun StepActions(state: RequestState, onIntent: (RequestIntent) -> Unit) 
             RequestStep.CONDITION -> form.hasCondition
             else -> true
         }
+        if (state.step == RequestStep.CONDITION && form.added.size < TowRequest.MAX_VEHICLES - 1) {
+            TowAlongButton(
+                "Add another vehicle", { onIntent(RequestIntent.AddVehicle) }, Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Outline, enabled = ready && !state.specsLoading,
+            )
+        }
         TowAlongButton(
             "Continue", { onIntent(RequestIntent.Next) }, Modifier.fillMaxWidth(),
             size = ButtonSize.Large, enabled = ready,
@@ -146,6 +153,14 @@ private fun VehicleStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     // Next year's models are on sale before the year starts.
     val years = remember(now) { (now.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).year + 1 downTo 1980).toList() }
 
+    if (form.added.isNotEmpty()) {
+        TowAlongText("Vehicle ${form.added.size + 1}", role = TextRole.Subtitle)
+        TowAlongText("Already added: ${form.added.joinToString { it.name }}", muted = true)
+        TowAlongButton(
+            "Don't add another", { onIntent(RequestIntent.RemoveVehicle(form.added.size)) },
+            variant = ButtonVariant.Ghost, size = ButtonSize.Small,
+        )
+    }
     TowAlongScrollingChoices(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })
     TowAlongSelect(
         "Make", state.makes.items, form.make.ifEmpty { null }, { it }, { edit(form.copy(make = it)) },
@@ -257,19 +272,9 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
         TowAlongText("To: ${form.dropoff?.name.orEmpty()}")
         RouteDistance(form.pickup, form.dropoff)
     }
-    Section("Vehicle", { change(RequestStep.VEHICLE) }) {
-        TowAlongText("${form.year ?: ""} ${form.make} ${form.model}".trim())
-        val weight = state.specs?.weightKg
-        TowAlongText(
-            if (weight != null) "Net weight $weight kg" else "About ${form.vehicleClass.typicalWeightKg} kg",
-            role = TextRole.BodySmall, muted = true,
-        )
-        state.specs?.size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
-    }
-    Section("When and condition", { change(RequestStep.CONDITION) }) {
+    Vehicles(state, onIntent)
+    Section("When", { change(RequestStep.CONDITION) }) {
         TowAlongText(form.scheduledFor?.label() ?: "As soon as possible")
-        form.status?.let { TowAlongText(it.label) }
-        if (form.problem.isNotBlank()) TowAlongText(form.problem)
     }
     Section("Photos and notes", { change(RequestStep.EXTRAS) }) {
         if (form.photos.isEmpty() && form.note.isBlank()) TowAlongText("None added", muted = true)
@@ -279,6 +284,66 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
             }
         }
         if (form.note.isNotBlank()) TowAlongText(form.note)
+    }
+}
+
+/** Every vehicle on the request, each of which can be changed or taken off, and a way to add one. */
+@Composable
+private fun Vehicles(state: RequestState, onIntent: (RequestIntent) -> Unit) {
+    val form = state.form
+    val several = form.added.isNotEmpty()
+    val last = form.added.size
+    form.added.forEachIndexed { index, vehicle ->
+        VehicleCard(
+            "Vehicle ${index + 1}", vehicle.name, vehicle.weightKg, published = false, vehicle.size,
+            vehicle.status, vehicle.problem,
+            onEdit = { onIntent(RequestIntent.EditVehicle(index)) },
+            onRemove = { onIntent(RequestIntent.RemoveVehicle(index)) },
+        )
+    }
+    val weight = state.specs?.weightKg ?: form.vehicleClass.typicalWeightKg
+    VehicleCard(
+        if (several) "Vehicle ${last + 1}" else "Vehicle",
+        "${form.year ?: ""} ${form.make} ${form.model}".trim(), weight, published = state.specs != null,
+        state.specs?.size, form.status, form.problem,
+        onEdit = { onIntent(RequestIntent.EditVehicle(last)) },
+        onRemove = { onIntent(RequestIntent.RemoveVehicle(last)) }.takeIf { several },
+    )
+    if (several) {
+        TowAlongText(
+            "${form.added.sumOf { it.weightKg } + weight} kg altogether. Only a flatbed that can carry all of it can take this.",
+            muted = true,
+        )
+    }
+    if (form.added.size < TowRequest.MAX_VEHICLES - 1) {
+        TowAlongButton(
+            "Add another vehicle", { onIntent(RequestIntent.AddVehicle) }, Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline, icon = TowAlongIcons.Add, enabled = !state.busy && !state.specsLoading,
+        )
+    }
+}
+
+@Composable
+private fun VehicleCard(
+    title: String,
+    name: String,
+    weightKg: Int,
+    published: Boolean,
+    size: VehicleSize?,
+    status: VehicleStatus?,
+    problem: String,
+    onEdit: () -> Unit,
+    onRemove: (() -> Unit)?,
+) {
+    Section(title, onEdit) {
+        TowAlongText(name)
+        TowAlongText(if (published) "Net weight $weightKg kg" else "About $weightKg kg", role = TextRole.BodySmall, muted = true)
+        size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
+        status?.let { TowAlongText(it.label) }
+        if (problem.isNotBlank()) TowAlongText(problem)
+        if (onRemove != null) {
+            TowAlongButton("Remove", onRemove, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+        }
     }
 }
 

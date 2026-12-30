@@ -14,6 +14,7 @@ object TowAlongIcons {
     val ChevronDown = icon("ChevronDown", "M6 9l6 6 6-6")
     val ChevronLeft = icon("ChevronLeft", "M15 6l-6 6 6 6")
     val ChevronRight = icon("ChevronRight", "M9 6l6 6-6 6")
+    val Add = icon("Add", "M12 5v14 M5 12h14")
     val Check = icon("Check", "M5 13l4 4L19 7")
     val Search = icon("Search", "M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M21 21l-4.6-4.6")
     val Close = icon("Close", "M6 6l12 12 M18 6L6 18")
