@@ -15,7 +15,7 @@ import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongCodeField
 import com.towalong.app.designsystem.components.TowAlongIcons
-import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
@@ -33,7 +33,7 @@ internal fun AuthContent(state: AuthState, demoMode: Boolean, onIntent: (AuthInt
     TowAlongScaffold {
         TowAlongScreen(
             actions = {
-                AppErrorAlert(state.error)
+                AppErrorBanner(state.error)
                 if (sentTo == null) PhoneActions(state, onIntent) else CodeActions(state, onIntent)
             },
         ) {

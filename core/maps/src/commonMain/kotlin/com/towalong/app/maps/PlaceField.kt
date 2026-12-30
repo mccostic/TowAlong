@@ -1,5 +1,8 @@
 package com.towalong.app.maps
 
+import com.towalong.app.designsystem.patterns.message
+import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongAlert
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -26,7 +29,6 @@ import com.towalong.app.designsystem.components.TowAlongRouteCard
 import com.towalong.app.designsystem.components.TowAlongSheetHeader
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongText
-import com.towalong.app.designsystem.patterns.AppErrorAlert
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.Place
 import com.towalong.app.mvi.CollectEffects
@@ -158,7 +160,7 @@ private fun SearchScreen(
                         role = TextRole.BodySmall, muted = true,
                     )
                 }
-                AppErrorAlert(state.error)
+                state.error?.let { TowAlongAlert(it.message(), tone = Tone.Danger) }
                 // Earlier suggestions stay while more is typed; placeholders are only for having none to show.
                 if (state.searching && state.suggestions.isEmpty()) {
                     TowAlongLoading { repeat(6) { TowAlongSkeletonListItem(it, leading = true, supporting = true) } }

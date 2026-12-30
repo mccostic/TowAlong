@@ -17,6 +17,7 @@ import androidx.compose.ui.test.isDialog
 import com.towalong.app.designsystem.components.TowAlongBottomSheet
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongToast
+import com.towalong.app.designsystem.components.TowAlongBanner
 import kotlin.test.assertTrue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -155,6 +156,24 @@ class ComponentsTest {
             }
         }
         compose.onNodeWithText("Saved").assertIsDisplayed()
+    }
+
+    @Test
+    fun aBannerIsSeenBelowTheFoldAndLeavesByItself() {
+        var dismissed = false
+        compose.mainClock.autoAdvance = false
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Spacer(Modifier.height(2000.dp))
+                TowAlongBanner("No truck", { dismissed = true })
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("No truck").assertIsDisplayed()
+
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("No truck").assertDoesNotExist()
+        assertTrue(dismissed)
     }
 
     @Test

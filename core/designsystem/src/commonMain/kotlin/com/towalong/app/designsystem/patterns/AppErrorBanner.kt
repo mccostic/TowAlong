@@ -2,13 +2,16 @@ package com.towalong.app.designsystem.patterns
 
 import androidx.compose.runtime.Composable
 import com.towalong.app.designsystem.components.Tone
-import com.towalong.app.designsystem.components.TowAlongAlert
+import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.model.AppError
 
-/** Shows nothing when there is no error. */
+/**
+ * Says what went wrong in a banner at the top. Where the same error can come again without anything else
+ * changing, use [onDismiss] to clear it, or it will not be said twice.
+ */
 @Composable
-fun AppErrorAlert(error: AppError?) {
-    if (error != null) TowAlongAlert(error.message(), tone = Tone.Danger)
+fun AppErrorBanner(error: AppError?, onDismiss: () -> Unit = {}) {
+    TowAlongBanner(error?.message(), onDismiss, tone = Tone.Danger)
 }
 
 fun AppError.message(): String = when (this) {

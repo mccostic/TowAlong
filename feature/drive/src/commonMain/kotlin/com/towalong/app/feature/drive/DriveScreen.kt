@@ -36,7 +36,7 @@ import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
-import com.towalong.app.designsystem.patterns.AppErrorAlert
+import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.patterns.JobCard
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
@@ -77,7 +77,7 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
         }
         TowAlongScreen(actions = actions) {
             // Beside the button when there is one, otherwise at the top.
-            if (actions == null) AppErrorAlert(state.error)
+            if (actions == null) AppErrorBanner(state.error)
             if (state.loading) {
                 DriveSkeleton()
                 return@TowAlongScreen
@@ -108,7 +108,7 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
 
 @Composable
 private fun SubmitApplication(state: DriveState, onIntent: (DriveIntent) -> Unit) {
-    AppErrorAlert(state.error)
+    AppErrorBanner(state.error)
     TowAlongButton(
         "Submit for approval", { onIntent(DriveIntent.Apply) }, Modifier.fillMaxWidth(),
         size = ButtonSize.Large, loading = state.busy, enabled = state.application.isComplete,
@@ -117,7 +117,7 @@ private fun SubmitApplication(state: DriveState, onIntent: (DriveIntent) -> Unit
 
 @Composable
 private fun ListTrip(state: DriveState, onIntent: (DriveIntent) -> Unit) {
-    AppErrorAlert(state.error)
+    AppErrorBanner(state.error)
     TowAlongButton(
         "List me", { onIntent(DriveIntent.PostTrip) }, Modifier.fillMaxWidth(),
         size = ButtonSize.Large, loading = state.busy, enabled = state.tripForm.isComplete,

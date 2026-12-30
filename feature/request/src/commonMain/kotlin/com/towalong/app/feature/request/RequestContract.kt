@@ -63,6 +63,7 @@ data class RequestState(
 sealed interface RequestIntent {
     data class Edit(val form: RequestForm) : RequestIntent
     data object Next : RequestIntent
+    data object DismissError : RequestIntent
     data object Back : RequestIntent
     data class GoTo(val step: RequestStep) : RequestIntent
     data class AddPhotos(val photos: List<DocumentFile>) : RequestIntent
@@ -82,6 +83,7 @@ sealed interface RequestMutation {
     data class Makes(val choices: Choices) : RequestMutation
     data class Models(val choices: Choices) : RequestMutation
     data object Working : RequestMutation
+    data object ErrorSeen : RequestMutation
     data object Searching : RequestMutation
     data class Found(val matches: List<TripMatch>) : RequestMutation
     data object Sent : RequestMutation
