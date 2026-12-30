@@ -350,4 +350,10 @@
     <string name="tracking_channel">Position du camion</string>
     <string name="tracking_title">Partage de votre position</string>
     <string name="tracking_text">Votre client voit le camion jusqu'à la fin de la course.</string>
+    <string name="map">Carte</string>
+    <string name="full_screen_map">Carte en plein écran</string>
+    <string name="zoom_in">Zoom avant</string>
+    <string name="zoom_out">Zoom arrière</string>
+    <string name="show_whole_map">Voir toute la carte</string>
+    <string name="follow_truck">Suivre le camion</string>
 </resources>

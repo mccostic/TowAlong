@@ -38,7 +38,6 @@ import com.towalong.app.data.Router
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongText
-import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
@@ -80,10 +79,11 @@ fun RoutePreview(from: Place?, to: Place?) {
         // Zoomed out a little so the pins, which stand above their places, are not cut off.
         if (from != null && to != null) framed.copy(zoom = framed.zoom - 0.3) else framed
     }
-    NativeMap(
-        scene, {}, Modifier.fillMaxWidth().height(380.dp),
+    ControlledMap(
+        scene, Modifier.fillMaxWidth().height(380.dp),
         RouteDrawing(from?.location, to?.location, road.upTo(traced.value)),
         onReady = { ready = true },
+        fullScreenTitle = stringResource(Res.string.map),
     )
 }
 
@@ -132,22 +132,21 @@ internal fun MapChooser(
             TowAlongText(stringResource(Res.string.choose_on_map), role = TextRole.Title)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            NativeMap(
+            ControlledMap(
                 scene,
-                {
+                Modifier.fillMaxSize(),
+                onCenter = {
                     center = it
                     onMove(it)
                 },
-                Modifier.fillMaxSize(),
-            )
+                // There is nothing to frame: the person is choosing the spot.
+                canReframe = false,
+            ) {
+                MapButton(TowAlongIcons.MyLocation, stringResource(Res.string.go_to_my_location), onClick = findMe)
+            }
             // Lifted so that the point of the pin, not its middle, marks the spot.
             TowAlongIcon(
                 TowAlongIcons.Pin, null, Modifier.offset(y = -PIN / 2).size(PIN), tint = TowAlong.colors.danger,
-            )
-            TowAlongIconButton(
-                TowAlongIcons.MyLocation, stringResource(Res.string.go_to_my_location), findMe,
-                Modifier.align(Alignment.BottomEnd).padding(TowAlong.spacing.md),
-                variant = ButtonVariant.Outline,
             )
         }
         Column(Modifier.padding(TowAlong.spacing.lg), Arrangement.spacedBy(TowAlong.spacing.sm)) {

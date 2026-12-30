@@ -1,5 +1,8 @@
 package com.towalong.app.maps
 
+import towalong.core.designsystem.generated.resources.Res
+import towalong.core.designsystem.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -77,12 +80,13 @@ fun LiveTruckMap(pickup: Place, dropoff: Place, collecting: Boolean, truck: LatL
     }
     val here = shown
     val left = if (here == null) road else remaining(road, here.first)
-    NativeMap(
-        scene, {}, Modifier.fillMaxWidth().height(360.dp),
+    ControlledMap(
+        scene, Modifier.fillMaxWidth().height(360.dp),
         RouteDrawing(
             pickup = pickup.location, dropoff = dropoff.location.takeUnless { collecting }, line = left,
             truck = here?.first, truckHeading = here?.second ?: 0f,
         ),
+        fullScreenTitle = stringResource(Res.string.map),
     )
 }
 

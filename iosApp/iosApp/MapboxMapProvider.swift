@@ -9,11 +9,12 @@ final class MapboxMapProvider: MapViewProvider {
         style: String,
         onCenter: @escaping (KotlinDouble, KotlinDouble) -> Void,
         onReady: @escaping () -> Void,
-        onPin: @escaping (String) -> Void
+        onPin: @escaping (String) -> Void,
+        onDrag: @escaping () -> Void
     ) -> MapViewHandle {
         MapboxMapHandle(style: style, onCenter: { center in
             onCenter(KotlinDouble(value: center.latitude), KotlinDouble(value: center.longitude))
-        }, onReady: onReady, onPin: onPin)
+        }, onReady: onReady, onPin: onPin, onDrag: onDrag)
     }
 }
 
@@ -24,6 +25,7 @@ private final class MapboxMapHandle: MapViewHandle {
     private let labels: PointAnnotationManager
     private let trucks: PointAnnotationManager
     private let onPin: (String) -> Void
+    private let drags: DragWatcher
     private var cameraObserver: AnyCancelable?
     private var tapObserver: AnyCancelable?
     private var loadObserver: AnyCancelable?
@@ -35,9 +37,13 @@ private final class MapboxMapHandle: MapViewHandle {
         style: String,
         onCenter: @escaping (CLLocationCoordinate2D) -> Void,
         onReady: @escaping () -> Void,
-        onPin: @escaping (String) -> Void
+        onPin: @escaping (String) -> Void,
+        onDrag: @escaping () -> Void
     ) {
         self.onPin = onPin
+        // The map holds its delegate weakly, so it is kept here.
+        drags = DragWatcher(onDrag)
+        map.gestures.delegate = drags
         map.mapboxMap.styleJSON = style
         // Lines first, so pins are drawn above them.
         lines = map.annotations.makePolylineAnnotationManager()
@@ -60,6 +66,15 @@ private final class MapboxMapHandle: MapViewHandle {
 
     func moveCamera(center: LatLng, zoom: Double) {
         map.mapboxMap.setCamera(to: CameraOptions(center: center.coordinate, zoom: zoom))
+    }
+
+    func zoomBy(delta: Double) {
+        map.camera.ease(to: CameraOptions(zoom: map.mapboxMap.cameraState.zoom + delta), duration: 0.25)
+    }
+
+    func follow(center: LatLng, zoom: Double) {
+        let closer = max(map.mapboxMap.cameraState.zoom, zoom)
+        map.mapboxMap.setCamera(to: CameraOptions(center: center.coordinate, zoom: closer))
     }
 
     func draw(pickup: LatLng?, dropoff: LatLng?, line: [LatLng]) {
@@ -163,6 +178,22 @@ private final class MapboxMapHandle: MapViewHandle {
             text.draw(at: CGPoint(x: 16 - size.width / 2, y: 16 - size.height / 2))
         }
     }
+}
+
+private final class DragWatcher: NSObject, GestureManagerDelegate {
+    private let onDrag: () -> Void
+
+    init(_ onDrag: @escaping () -> Void) {
+        self.onDrag = onDrag
+    }
+
+    func gestureManager(_ gestureManager: GestureManager, didBegin gestureType: GestureType) {
+        if gestureType == .pan { onDrag() }
+    }
+
+    func gestureManager(_ gestureManager: GestureManager, didEnd gestureType: GestureType, willAnimate: Bool) {}
+
+    func gestureManager(_ gestureManager: GestureManager, didEndAnimatingFor gestureType: GestureType) {}
 }
 
 private extension UIColor {
