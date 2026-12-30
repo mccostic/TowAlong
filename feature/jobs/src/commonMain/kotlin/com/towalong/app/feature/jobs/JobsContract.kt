@@ -29,7 +29,7 @@ data class JobDetailState(
     val userId: String = "",
     val job: Job? = null,
     /** The request made to replace this one once it expired. */
-    val replacedBy: String? = null,
+    val replacement: Job? = null,
     val loading: Boolean = true,
     val busy: Boolean = false,
     val error: AppError? = null,
@@ -56,7 +56,7 @@ sealed interface JobDetailIntent {
 }
 
 sealed interface JobDetailMutation {
-    data class Loaded(val userId: String, val job: Job?, val replacedBy: String? = null) : JobDetailMutation
+    data class Loaded(val userId: String, val job: Job?, val replacement: Job? = null) : JobDetailMutation
     data class Picture(val path: String, val bytes: ByteArray) : JobDetailMutation
     data class PictureMissing(val path: String) : JobDetailMutation
     data class Proof(val photo: DocumentFile) : JobDetailMutation

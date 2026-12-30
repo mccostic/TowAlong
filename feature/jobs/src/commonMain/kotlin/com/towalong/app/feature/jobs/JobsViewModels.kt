@@ -77,7 +77,7 @@ class JobDetailViewModel(
                 } else {
                     // Whatever became of it: a request is asked again only once.
                     val replacement = (mine as? Outcome.Success)?.value?.firstOrNull { it.request.repeatOf == jobId }
-                    JobDetailMutation.Loaded(session.userId, job, replacement?.id)
+                    JobDetailMutation.Loaded(session.userId, job, replacement)
                 }
             }.collect { mutation ->
                 mutate(mutation)
@@ -131,7 +131,7 @@ class JobDetailViewModel(
     override fun reduce(state: JobDetailState, mutation: JobDetailMutation): JobDetailState = when (mutation) {
         // A reload must not wipe the error from the action that just failed.
         is JobDetailMutation.Loaded -> state.copy(
-            userId = mutation.userId, job = mutation.job, replacedBy = mutation.replacedBy, loading = false,
+            userId = mutation.userId, job = mutation.job, replacement = mutation.replacement, loading = false,
         )
         is JobDetailMutation.Picture ->
             state.copy(pictures = state.pictures + (mutation.path to mutation.bytes), missing = state.missing - mutation.path)

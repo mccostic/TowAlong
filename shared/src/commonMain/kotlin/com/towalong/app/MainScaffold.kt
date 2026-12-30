@@ -87,6 +87,13 @@ internal fun MainScaffold(isCompany: Boolean) {
                     onBack = { navigation.popBackStack() },
                     onRequestAgain = { navigation.navigate(RequestAgainRoute(it)) },
                     onOpenJob = openJob,
+                    // All the way back to the Request tab, leaving the old jobs behind.
+                    onNewRequest = {
+                        navigation.navigate(RequestRoute) {
+                            popUpTo(navigation.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
             composable<RequestAgainRoute> { entry ->
