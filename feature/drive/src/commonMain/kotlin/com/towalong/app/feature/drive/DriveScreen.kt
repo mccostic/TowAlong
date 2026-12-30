@@ -1,5 +1,6 @@
 package com.towalong.app.feature.drive
 
+import androidx.compose.ui.text.style.TextAlign
 import com.towalong.app.model.Availability
 import com.towalong.app.designsystem.patterns.TruckWeightChoice
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
@@ -192,9 +193,11 @@ private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     val availability = state.availability
     when (availability) {
         Availability.NOT_AVAILABLE -> {
+            OffDutyArtwork()
+            TowAlongText("Off duty", Modifier.fillMaxWidth(), role = TextRole.Subtitle, align = TextAlign.Center)
             TowAlongText(
                 "You're set to not available, so customers can't see or book you. Change that on the Settings tab.",
-                muted = true,
+                Modifier.fillMaxWidth(), muted = true, align = TextAlign.Center,
             )
             return
         }

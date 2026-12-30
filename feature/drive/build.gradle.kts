@@ -3,8 +3,13 @@ plugins {
 }
 
 kotlin {
+    // The off-duty animation is a file under composeResources.
+    android { androidResources.enable = true }
+
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.compottie)
+            implementation(libs.compose.components.resources)
             implementation(libs.filekit.dialogs.compose)
         }
     }
