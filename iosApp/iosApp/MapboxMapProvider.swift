@@ -21,7 +21,6 @@ private final class MapboxMapHandle: MapViewHandle {
     private let map = MapView(frame: .zero)
     private let lines: PolylineAnnotationManager
     private let pins: PointAnnotationManager
-    private let areaLines: PolylineAnnotationManager
     private let labels: PointAnnotationManager
     private let onPin: (String) -> Void
     private var cameraObserver: AnyCancelable?
@@ -44,7 +43,6 @@ private final class MapboxMapHandle: MapViewHandle {
         lines.lineCap = .round
         pins = map.annotations.makePointAnnotationManager()
         pins.iconAllowOverlap = true
-        areaLines = map.annotations.makePolylineAnnotationManager()
         labels = map.annotations.makePointAnnotationManager()
         labels.iconAllowOverlap = true
         // A press on the map itself, not on a car, puts away whatever was picked.
@@ -83,20 +81,11 @@ private final class MapboxMapHandle: MapViewHandle {
         ].compactMap { $0 }
     }
 
-    func drawArea(edge: [LatLng], pins: [MapPin]) {
-        // Looking around an area, the map stays north up, which keeps the vehicles on it pointing right.
-        if !edge.isEmpty {
+    func drawCars(pins: [MapPin], browsing: Bool) {
+        // Looking around for cars, the map stays north up, which keeps them pointing right.
+        if browsing {
             map.gestures.options.rotateEnabled = false
             map.gestures.options.pitchEnabled = false
-        }
-        if edge.count > 1 {
-            var ring = PolylineAnnotation(id: "area", lineCoordinates: edge.map(\.coordinate))
-            ring.lineColor = StyleColor(.brand)
-            ring.lineWidth = 2
-            ring.lineEmissiveStrength = 1
-            areaLines.annotations = [ring]
-        } else {
-            areaLines.annotations = []
         }
         labels.annotations = pins.map { item in
             var annotation = PointAnnotation(id: "label-\(item.id)", coordinate: item.at.coordinate)

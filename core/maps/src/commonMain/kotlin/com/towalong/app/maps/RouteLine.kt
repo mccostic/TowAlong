@@ -12,8 +12,8 @@ data class RouteDrawing(
     val pickup: LatLng? = null,
     val dropoff: LatLng? = null,
     val line: List<LatLng> = emptyList(),
-    /** The edge of the area being looked at. */
-    val area: List<LatLng> = emptyList(),
+    /** Looking around for cars, not at one route. */
+    val browsing: Boolean = false,
     val pins: List<MapPin> = emptyList(),
 )
 

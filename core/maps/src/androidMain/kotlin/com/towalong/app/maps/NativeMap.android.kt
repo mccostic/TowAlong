@@ -76,29 +76,21 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
     val ready = rememberUpdatedState(onReady)
     val ink: Color = TowAlong.colors.content
     val paper: Color = TowAlong.colors.background
-    // Looking around an area, the map stays north up, which keeps the vehicles on it pointing right.
-    val area = route.area.isNotEmpty()
+    // Looking around for cars, the map stays north up, which keeps the vehicles on it pointing right.
+    val browsing = route.browsing
     val mapState = rememberMapState {
-        if (area) gesturesSettings = GesturesSettings { rotateEnabled = false; pitchEnabled = false }
+        if (browsing) gesturesSettings = GesturesSettings { rotateEnabled = false; pitchEnabled = false }
     }
     MapboxMap(
         modifier, mapViewportState = viewport, mapState = mapState,
         style = { MapStyle(style = TOWALONG_MAP_STYLE) },
         // A press on the map itself, not on a car, puts away whatever was picked.
         onMapClickListener = {
-            if (area) onPin("")
+            if (browsing) onPin("")
             false
         },
     ) {
         MapEffect(Unit) { view -> view.mapboxMap.subscribeMapLoaded { ready.value() } }
-        if (route.area.size > 1) {
-            PolylineAnnotation(route.area.map { it.point() }) {
-                lineColor = accent
-                lineWidth = 2.0
-                lineEmissiveStrength = 1.0
-                lineJoin = LineJoin.ROUND
-            }
-        }
         route.pins.forEach { pin -> key(pin.id) { CarPin(pin, accent) { onPin(pin.id) } } }
         if (route.line.size > 1) {
             PolylineAnnotation(route.line.map { it.point() }) {

@@ -20,7 +20,7 @@ interface MapViewHandle {
     val view: UIView
     fun moveCamera(center: LatLng, zoom: Double)
     fun draw(pickup: LatLng?, dropoff: LatLng?, line: List<LatLng>)
-    fun drawArea(edge: List<LatLng>, pins: List<MapPin>)
+    fun drawCars(pins: List<MapPin>, browsing: Boolean)
 }
 
 interface MapViewProvider {
@@ -68,7 +68,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
             if (drawn[0] != route) {
                 drawn[0] = route
                 map.draw(route.pickup, route.dropoff, route.line)
-                map.drawArea(route.area, route.pins)
+                map.drawCars(route.pins, route.browsing)
             }
         },
     )
