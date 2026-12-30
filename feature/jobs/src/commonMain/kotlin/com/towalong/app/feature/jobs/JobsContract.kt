@@ -35,8 +35,6 @@ data class JobDetailState(
     val pictures: Map<String, ByteArray> = emptyMap(),
     /** Paths whose picture could not be fetched. */
     val missing: Set<String> = emptySet(),
-    /** The driver has said they are at the drop-off, which brings up the delivery picture. */
-    val arrived: Boolean = false,
     /** The driver's delivery picture, taken but not yet sent. */
     val proof: DocumentFile? = null,
 ) {
@@ -48,7 +46,6 @@ sealed interface JobDetailIntent {
     data object Accept : JobDetailIntent
     data object Decline : JobDetailIntent
     data object Advance : JobDetailIntent
-    data object Arrive : JobDetailIntent
     data object Cancel : JobDetailIntent
     data class Rate(val stars: Int) : JobDetailIntent
     data class TakeProof(val photo: DocumentFile) : JobDetailIntent
@@ -62,7 +59,6 @@ sealed interface JobDetailMutation {
     data class PictureMissing(val path: String) : JobDetailMutation
     data class Proof(val photo: DocumentFile) : JobDetailMutation
     data object Working : JobDetailMutation
-    data object Arrived : JobDetailMutation
     data object ErrorSeen : JobDetailMutation
     data object Done : JobDetailMutation
     data class Failed(val error: AppError) : JobDetailMutation

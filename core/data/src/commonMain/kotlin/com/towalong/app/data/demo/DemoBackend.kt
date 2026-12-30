@@ -253,7 +253,7 @@ class DemoBackend(
         photo.photoProblem?.let { return invalid(it) }
         val path = "proof/$jobId/$me"
         pictures[path] = photo.bytes
-        return onJob(jobId, { it.providerId == me && it.status == JobStatus.LOADED }) {
+        return onJob(jobId, { it.providerId == me && it.status == JobStatus.ARRIVED }) {
             it.copy(status = JobStatus.DELIVERED, deliveryPhoto = path)
         }
     }

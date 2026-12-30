@@ -150,6 +150,14 @@ test('each side can only take its own next step', async () => {
   await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { rating: 5 }))
   for (const status of ['EN_ROUTE', 'LOADED']) await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status }))
   await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { status: 'CANCELLED' }))
+  // Once loaded, the truck sets off and arrives before it can deliver, in that order.
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'ARRIVED' }))
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED', deliveryPhoto: 'proof/j/b' }))
+  for (const status of ['IN_TRANSIT', 'ARRIVED']) {
+    await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { status }))
+    await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status }))
+    await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { status: 'CANCELLED' }))
+  }
   // Delivering takes the driver's own picture.
   await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED' }))
   await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED', deliveryPhoto: 'proof/j/c' }))
@@ -229,10 +237,12 @@ test('pictures of a vehicle are for its owner and the trucks that could take it'
   await assertFails(getBytes(file('c', 'jobs/a/j/0')))
 })
 
-test('only the truck that has the vehicle loaded can add the delivery picture', async () => {
+test('only the truck that has arrived with the vehicle can add the delivery picture', async () => {
   await seed('jobs/j', { ...job, status: 'EN_ROUTE', providerId: 'b' })
   await assertFails(uploadBytes(file('b', 'proof/j/b'), picture, jpeg))
-  await seed('jobs/j', { ...job, status: 'LOADED', providerId: 'b' })
+  await seed('jobs/j', { ...job, status: 'IN_TRANSIT', providerId: 'b' })
+  await assertFails(uploadBytes(file('b', 'proof/j/b'), picture, jpeg))
+  await seed('jobs/j', { ...job, status: 'ARRIVED', providerId: 'b' })
   await assertFails(uploadBytes(file('c', 'proof/j/c'), picture, jpeg))
   await assertFails(uploadBytes(file('a', 'proof/j/a'), picture, jpeg))
   await assertSucceeds(uploadBytes(file('b', 'proof/j/b'), picture, jpeg))
@@ -373,7 +383,7 @@ test("the truck gets the customer's number only once the vehicle is loaded", asy
   await seed('companies/b', approved)
   await seed('jobs/n/contacts/customer', contact)
   await seed('jobs/n/contacts/customerName', { name: 'Cara' })
-  for (const [status, shared] of [['ACCEPTED', false], ['EN_ROUTE', false], ['LOADED', true], ['DELIVERED', true], ['CANCELLED', false]]) {
+  for (const [status, shared] of [['ACCEPTED', false], ['EN_ROUTE', false], ['LOADED', true], ['IN_TRANSIT', true], ['ARRIVED', true], ['DELIVERED', true], ['CANCELLED', false]]) {
     await seed('jobs/n', { ...job, status, providerId: 'b' })
     await assertSucceeds(getDoc(doc(as('b'), 'jobs/n/contacts/customerName')))
     await (shared ? assertSucceeds : assertFails)(getDoc(doc(as('b'), 'jobs/n/contacts/customer')))
