@@ -94,6 +94,9 @@ class AppFlowTest {
         val thisYear = java.time.Year.now().value.toString()
         compose.onNodeWithText(thisYear).performScrollTo().performClick()
         compose.waitForIdle()
+        press("Continue")
+
+        await("Condition")
         tap("Doesn't start, but rolls")
         type("What's wrong", "Dead battery")
         press("Continue")

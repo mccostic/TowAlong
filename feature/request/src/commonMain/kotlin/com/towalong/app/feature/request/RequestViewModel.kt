@@ -52,8 +52,9 @@ class RequestViewModel(
     private fun next() {
         val form = state.value.form
         when (state.value.step) {
-            RequestStep.ROUTE -> if (form.hasRoute && !hasPassed(form)) show(RequestStep.VEHICLE)
-            RequestStep.VEHICLE -> if (form.hasVehicle) show(RequestStep.EXTRAS)
+            RequestStep.ROUTE -> if (form.hasRoute) show(RequestStep.VEHICLE)
+            RequestStep.VEHICLE -> if (form.hasVehicle) show(RequestStep.CONDITION)
+            RequestStep.CONDITION -> if (form.hasCondition && !hasPassed(form)) show(RequestStep.EXTRAS)
             RequestStep.EXTRAS -> show(RequestStep.SUMMARY)
             RequestStep.SUMMARY -> Unit
         }

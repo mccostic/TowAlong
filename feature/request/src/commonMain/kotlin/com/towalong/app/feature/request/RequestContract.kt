@@ -13,6 +13,7 @@ import kotlin.time.Instant
 enum class RequestStep(val title: String) {
     ROUTE("Pick-up and drop-off"),
     VEHICLE("Vehicle details"),
+    CONDITION("When and condition"),
     EXTRAS("Photos and notes"),
     SUMMARY("Summary"),
 }
@@ -33,12 +34,12 @@ data class RequestForm(
 ) {
     val hasRoute: Boolean get() = pickup != null && dropoff != null && pickup != dropoff
 
-    /** A vehicle that runs may simply need moving, so only the others have to say what is wrong. */
-    val hasVehicle: Boolean
-        get() = make.isNotBlank() && model.isNotBlank() && year != null && status != null &&
-            (status == VehicleStatus.RUNS || problem.isNotBlank())
+    val hasVehicle: Boolean get() = make.isNotBlank() && model.isNotBlank() && year != null
 
-    val isComplete: Boolean get() = hasRoute && hasVehicle
+    /** A vehicle that runs may simply need moving, so only the others have to say what is wrong. */
+    val hasCondition: Boolean get() = status != null && (status == VehicleStatus.RUNS || problem.isNotBlank())
+
+    val isComplete: Boolean get() = hasRoute && hasVehicle && hasCondition
 }
 
 /** One list from the vehicle catalog, fetched when its picker is first opened. */
