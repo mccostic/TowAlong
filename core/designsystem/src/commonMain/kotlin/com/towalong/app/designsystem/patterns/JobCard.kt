@@ -20,7 +20,7 @@ val JobStatus.tone: Tone
         JobStatus.OPEN -> Tone.Warning
         JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.LOADED, JobStatus.IN_TRANSIT, JobStatus.ARRIVED -> Tone.Info
         JobStatus.DELIVERED -> Tone.Success
-        JobStatus.CANCELLED -> Tone.Neutral
+        JobStatus.CANCELLED, JobStatus.EXPIRED -> Tone.Neutral
     }
 
 /** [JobCard] while its job is loading. */

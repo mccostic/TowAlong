@@ -1,5 +1,6 @@
 package com.towalong.app.model
 
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /** A truck heading somewhere with room for a tow. A provider has at most one at a time. */
@@ -53,9 +54,11 @@ enum class JobStatus {
     IN_TRANSIT,
     /** At the drop-off, where the delivery picture is taken. */
     ARRIVED,
-    DELIVERED, CANCELLED;
+    DELIVERED, CANCELLED,
+    /** Nobody took it in time. Never stored: it is worked out from the times, see [Job.asOf]. */
+    EXPIRED;
 
-    val isFinished: Boolean get() = this == DELIVERED || this == CANCELLED
+    val isFinished: Boolean get() = this == DELIVERED || this == CANCELLED || this == EXPIRED
 
     /** The step the assigned provider takes next, if any. */
     val next: JobStatus?
@@ -65,7 +68,7 @@ enum class JobStatus {
             LOADED -> IN_TRANSIT
             IN_TRANSIT -> ARRIVED
             ARRIVED -> DELIVERED
-            OPEN, DELIVERED, CANCELLED -> null
+            OPEN, DELIVERED, CANCELLED, EXPIRED -> null
         }
 
     /** Once the vehicle is on the truck it has to be delivered. */
@@ -74,6 +77,9 @@ enum class JobStatus {
     /** The truck gets the customer's number only once the customer can no longer call the job off. */
     val sharesCustomerPhone: Boolean get() = this == LOADED || this == IN_TRANSIT || this == ARRIVED || this == DELIVERED
 }
+
+private val LATE_ACCEPTANCE = 1.hours
+private val ASAP_LIFETIME = 24.hours
 
 data class Job(
     val id: String,
@@ -94,6 +100,16 @@ data class Job(
     /** The driver's picture of the vehicle where they left it; there once it is delivered. */
     val deliveryPhoto: String? = null,
 ) {
+    /**
+     * Until when a truck may take it: a while past the time asked for, or a day after asking for one as soon as
+     * possible. firebase/firestore.rules has the same limits.
+     */
+    val expiresAt: Instant
+        get() = request.scheduledFor?.plus(LATE_ACCEPTANCE) ?: (createdAt + ASAP_LIFETIME)
+
+    /** The job as it stands at [now]: one still waiting for a truck past its time has expired. */
+    fun asOf(now: Instant): Job = if (status == JobStatus.OPEN && now >= expiresAt) copy(status = JobStatus.EXPIRED) else this
+
     /** Whether [provider] has taken this job and it is neither delivered nor cancelled. */
     fun keepsBusy(provider: String): Boolean = providerId == provider && status != JobStatus.OPEN && !status.isFinished
 

@@ -222,6 +222,10 @@ function companyActions(c) {
 
 // Jobs
 
+// Nobody took it in time; the apps and the rules work this out the same way.
+const statusOf = (job) => job.status === 'OPEN' &&
+  Date.now() >= (job.scheduledFor > 0 ? job.scheduledFor + 3600000 : job.createdAt + 86400000) ? 'EXPIRED' : job.status
+
 function jobs() {
   if (!state.jobs) return h('p', {}, 'Loading…')
   if (state.jobs.length === 0) return h('p', { class: 'muted' }, 'No jobs yet.')
@@ -234,10 +238,10 @@ function jobs() {
         h('div', { class: 'grow' },
           h('h2', {}, `${job.pickupName} → ${job.dropoffName}`),
           h('p', { class: 'muted' }, `${job.make} ${job.model}${job.moreVehicles?.length ? ` and ${job.moreVehicles.length} more` : ''} · ${names.get(job.providerId || job.offeredTo) ?? 'No company yet'}`)),
-        badge(job.status),
+        badge(statusOf(job)),
         button(open ? 'Hide' : 'Contacts', () => openJob(open ? null : job.id))),
       open && h('div', { class: 'details' }, !contacts ? h('p', { class: 'muted' }, 'Loading…') : contacts.map((line) => h('p', {}, line))),
-      can(state.role, 'cancelJobs') && ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'LOADED', 'IN_TRANSIT', 'ARRIVED'].includes(job.status) &&
+      can(state.role, 'cancelJobs') && ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'LOADED', 'IN_TRANSIT', 'ARRIVED'].includes(statusOf(job)) &&
         h('div', { class: 'actions' }, button('Cancel job', () => confirm('Cancel this job? Neither side can undo it.') &&
           act(() => updateDoc(doc(db, 'jobs', job.id), { status: 'CANCELLED' })), 'danger')))
   })]

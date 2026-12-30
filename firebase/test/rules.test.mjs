@@ -87,7 +87,7 @@ const trip = {
   route: [46.08, -64.77, 45.96, -66.64], departure: 1, truckType: 'FLATBED', maxWeightKg: 3500, maxDetourKm: 20,
 }
 const job = {
-  customerId: 'a', providerId: '', offeredTo: '', tripId: '', status: 'OPEN', createdAt: 1, scheduledFor: 0, note: '',
+  customerId: 'a', providerId: '', offeredTo: '', tripId: '', status: 'OPEN', createdAt: Date.now(), scheduledFor: 0, note: '',
   pickupName: '1 Main St, Moncton', pickupLat: 46.08, pickupLng: -64.77,
   dropoffName: '2 Queen St, Fredericton', dropoffLat: 45.96, dropoffLng: -66.64,
   make: 'Honda', model: 'Civic', problem: 'Flat battery', vehicleClass: 'CAR', weightKg: 1500, rolls: true, rating: 0,
@@ -399,4 +399,19 @@ test('a customer creates their name on its own, without the number in it', async
   batch.set(doc(db, 'jobs/m/contacts/customerName'), { name: 'Cara' })
   await assertSucceeds(batch.commit())
   await assertFails(setDoc(doc(db, 'jobs/m/contacts/other'), { name: 'Cara' }))
+})
+
+test('a request nobody took in time can no longer be accepted', async () => {
+  await companies()
+  const hours = (n) => n * 3600000
+  const take = () => updateDoc(doc(as('b'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' })
+  for (const [times, inTime] of [
+    [{ createdAt: Date.now() - hours(23) }, true],
+    [{ createdAt: Date.now() - hours(25) }, false],
+    [{ createdAt: Date.now() - hours(100), scheduledFor: Date.now() - hours(0.5) }, true],
+    [{ scheduledFor: Date.now() - hours(2) }, false],
+  ]) {
+    await seed('jobs/j', { ...job, ...times })
+    await (inTime ? assertSucceeds : assertFails)(take())
+  }
 })

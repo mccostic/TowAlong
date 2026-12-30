@@ -36,6 +36,7 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object GalleryRoute
 @Serializable internal data object RequestsMapRoute
 @Serializable internal data class JobRoute(val jobId: String)
+@Serializable internal data class RequestAgainRoute(val jobId: String)
 
 private class Tab(val route: Any, val label: StringResource, val icon: @Composable () -> ImageVector)
 
@@ -81,7 +82,19 @@ internal fun MainScaffold(isCompany: Boolean) {
                 )
             }
             composable<JobRoute> { entry ->
-                JobDetailScreen(entry.toRoute<JobRoute>().jobId, onBack = { navigation.popBackStack() })
+                JobDetailScreen(
+                    entry.toRoute<JobRoute>().jobId,
+                    onBack = { navigation.popBackStack() },
+                    onRequestAgain = { navigation.navigate(RequestAgainRoute(it)) },
+                )
+            }
+            composable<RequestAgainRoute> { entry ->
+                RequestScreen(
+                    // The new job takes this form's place, so that back doesn't return to it emptied.
+                    onOpenJob = { navigation.navigate(JobRoute(it)) { popUpTo<RequestAgainRoute> { inclusive = true } } },
+                    repeatJobId = entry.toRoute<RequestAgainRoute>().jobId,
+                    onLeave = { navigation.popBackStack() },
+                )
             }
             composable<GalleryRoute> { DesignSystemGallery(onBack = { navigation.popBackStack() }) }
         }

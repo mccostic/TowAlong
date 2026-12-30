@@ -88,6 +88,7 @@ val JobStatus.label: String
         JobStatus.ARRIVED -> Res.string.job_arrived
         JobStatus.DELIVERED -> Res.string.job_delivered
         JobStatus.CANCELLED -> Res.string.job_cancelled
+        JobStatus.EXPIRED -> Res.string.job_expired
     },
 )
 

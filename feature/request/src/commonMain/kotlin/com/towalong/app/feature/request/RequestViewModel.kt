@@ -1,5 +1,7 @@
 package com.towalong.app.feature.request
 
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.first
 import com.towalong.app.model.Problem
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.data.JobRepository
@@ -40,7 +42,39 @@ class RequestViewModel(
             RequestIntent.Search -> search()
             is RequestIntent.Book -> send(intent.match)
             RequestIntent.SendToNearby -> send(match = null)
+            is RequestIntent.Repeat -> repeat(intent.jobId)
         }
+    }
+
+    private var repeated = false
+
+    /** Everything as it was, except the time, which is why it is being asked again. */
+    private fun repeat(jobId: String) {
+        // Asked each time the screen appears; what has been changed since must stay.
+        if (repeated) return
+        repeated = true
+        launchOnce("repeat") {
+            mutate(RequestMutation.Working)
+            val job = jobs.observeMyJobs().mapNotNull { outcome ->
+                (outcome as? Outcome.Success)?.value?.find { it.id == jobId }
+            }.first()
+            val vehicles = job.request.vehicles.mapIndexed { index, vehicle ->
+                // A picture that can't be fetched is left out, and can be added again.
+                AddedVehicle(vehicle, job.photosOf(index).mapNotNull { (jobs.photo(it) as? Outcome.Success)?.value?.let(::picture) })
+            }
+            val form = RequestForm(
+                pickup = job.request.pickup, dropoff = job.request.dropoff, note = job.request.note,
+                added = vehicles.dropLast(1),
+            )
+            switchTo(form.holding(vehicles.last()))
+            // Where the time is chosen.
+            show(RequestStep.CONDITION)
+        }
+    }
+
+    private fun picture(bytes: ByteArray): DocumentFile {
+        val png = bytes.size > 1 && bytes[0] == 0x89.toByte() && bytes[1] == 'P'.code.toByte()
+        return DocumentFile(if (png) "photo.png" else "photo.jpg", bytes)
     }
 
     private fun show(step: RequestStep) = mutate(RequestMutation.Stepped(step))

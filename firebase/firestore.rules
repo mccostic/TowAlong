@@ -218,7 +218,14 @@ service cloud.firestore {
           && request.resource.data.providerId == request.auth.uid
           && request.resource.data.offeredTo == ''
           && changes(['status', 'providerId', 'offeredTo'])
-          && approved();
+          && approved()
+          && inTime();
+      }
+      // An hour past the time asked for, or a day after asking for one as soon as possible (see Job.expiresAt).
+      function inTime() {
+        return request.time.toMillis() < (resource.data.scheduledFor > 0
+          ? resource.data.scheduledFor + 3600000
+          : resource.data.createdAt + 86400000);
       }
       function declining() {
         return resource.data.status == 'OPEN'
