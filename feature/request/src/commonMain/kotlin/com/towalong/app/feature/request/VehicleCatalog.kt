@@ -36,7 +36,7 @@ data class VehicleSpecs(val weightKg: Int, val lightestKg: Int, val size: Vehicl
  */
 internal class VpicCatalog(private val http: HttpClient, private val logger: AppLogger) : VehicleCatalog {
     private val cache = mutableMapOf<String, List<String>>()
-    private val specCache = mutableMapOf<Pair<String, Int>, List<Map<String, String>>>()
+    private val specCache = mutableMapOf<Triple<String, Int, String?>, List<Map<String, String>>>()
 
     override suspend fun makes(vehicleClass: VehicleClass): Outcome<List<String>> =
         list(vehicleClass, { "GetMakesForVehicleType/$it" }) { it.makeName?.let(::readable) }
@@ -82,13 +82,9 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
      */
     override suspend fun specs(make: String, model: String, year: Int): Outcome<VehicleSpecs?> =
         safeApiCall("The vehicle specifications", logger) {
-            val rows = specCache[make to year]
-                ?: http.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetCanadianVehicleSpecifications/") {
-                    parameter("year", year)
-                    parameter("make", make)
-                    parameter("format", "json")
-                }.body<SpecAnswer>().results.map { row -> row.specs.associate { it.name to it.value.orEmpty() } }
-                    .also { specCache[make to year] = it }
+            // The service's own filter wants the exact spelling ("F-150", not "F150"), so when it finds
+            // nothing the whole make is asked for and matched here.
+            val rows = specRows(make, year, model).ifEmpty { specRows(make, year, null) }
             val wanted = words(model)
             val trims = rows.filter { words(it["Model"].orEmpty()).take(wanted.size) == wanted }
                 .mapNotNull { row -> row.number("CW")?.let { it to row } }
@@ -102,6 +98,18 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
                 )
             }
         }
+
+    private suspend fun specRows(make: String, year: Int, model: String?): List<Map<String, String>> {
+        val asked = Triple(make, year, model)
+        return specCache[asked]
+            ?: http.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetCanadianVehicleSpecifications/") {
+                parameter("year", year)
+                parameter("make", make)
+                if (model != null) parameter("model", model)
+                parameter("format", "json")
+            }.body<SpecAnswer>().results.map { row -> row.specs.associate { it.name to it.value.orEmpty() } }
+                .also { specCache[asked] = it }
+    }
 
     /** "F-150" and "F150" are the same model. */
     private fun words(name: String) = name.uppercase().replace("-", "").split(" ").filter { it.isNotEmpty() }

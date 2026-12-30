@@ -22,6 +22,7 @@ private object Quiet : AppLogger {
 
 class VpicCatalogTest {
     private val asked = mutableListOf<String>()
+    private val models = mutableListOf<String?>()
 
     private fun catalog(
         status: HttpStatusCode = HttpStatusCode.OK,
@@ -32,6 +33,7 @@ class VpicCatalogTest {
             MockEngine { request ->
                 val path = request.url.encodedPath
                 asked += path
+                models += request.url.parameters["model"]
                 respond(body(path), status, headersOf(HttpHeaders.ContentType, contentType))
             },
         ).let { VpicCatalog(it, Quiet) }
@@ -80,12 +82,17 @@ class VpicCatalogTest {
     fun theWeightIsTheHeaviestTrimOfTheModelAsked() = runTest {
         val rows = listOf(spec("CIVIC 4DR SEDAN", "1244"), spec("CIVIC 5DR HATCH", "1323"), spec("CR-V AWD", "1600"))
         val catalog = catalog { """{"Results":[${rows.joinToString(",")}]}""" }
-        assertEquals(
-            Outcome.Success(VehicleSpecs(1323, 1244, VehicleSize(463, 188, 142))),
-            catalog.specs("Honda", "Civic", 2018),
-        )
-        assertEquals(Outcome.Success(null), catalog.specs("Honda", "Pilot", 2018))
-        assertEquals(1, asked.size)
+        val expected = Outcome.Success(VehicleSpecs(1323, 1244, VehicleSize(463, 188, 142)))
+        assertEquals(expected, catalog.specs("Honda", "Civic", 2018))
+        assertEquals(expected, catalog.specs("Honda", "Civic", 2018))
+        assertEquals(listOf<String?>("Civic"), models)
+    }
+
+    @Test
+    fun aModelTheServiceSpellsDifferentlyIsLookedForAmongTheWholeMake() = runTest {
+        val catalog = catalog { """{"Results":[]}""" }
+        assertEquals(Outcome.Success(null), catalog.specs("Ford", "F150", 2015))
+        assertEquals(listOf("F150", null), models)
     }
 
     /** The service labels its specifications this way, unlike its other lists. */
