@@ -3,8 +3,10 @@ package com.towalong.app
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Session
+import com.towalong.app.data.TripRepository
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Profile
 import com.towalong.app.mvi.MviViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collectLatest
@@ -17,10 +19,23 @@ sealed interface RootState {
     data class NeedsProfile(val userId: String) : RootState
     /** A towing company and a customer get different apps. */
     data class Ready(val userId: String, val isCompany: Boolean) : RootState
+    /** A towing company that has been suspended is shut out of the app until that is lifted. */
+    data class Suspended(val userId: String) : RootState
     data class Unavailable(val error: AppError) : RootState
 }
 
-class RootViewModel(private val auth: AuthRepository, profiles: ProfileRepository) :
+/** Where someone signed in with [profile] belongs. */
+internal fun rootFor(userId: String, profile: Profile): RootState = when {
+    profile.isSuspended -> RootState.Suspended(userId)
+    profile.isComplete -> RootState.Ready(userId, profile.isCompany)
+    else -> RootState.NeedsProfile(userId)
+}
+
+class RootViewModel(
+    private val auth: AuthRepository,
+    profiles: ProfileRepository,
+    private val trips: TripRepository,
+) :
     MviViewModel<Nothing, RootState, RootState, Nothing>(RootState.Loading) {
 
     init {
@@ -31,17 +46,13 @@ class RootViewModel(private val auth: AuthRepository, profiles: ProfileRepositor
                     Session.Loading -> mutate(RootState.Loading)
                     Session.SignedOut -> mutate(RootState.SignedOut)
                     is Session.SignedIn -> profiles.observeProfile().collect { outcome ->
-                        mutate(
-                            when (outcome) {
-                                is Outcome.Failure -> RootState.Unavailable(outcome.error)
-                                is Outcome.Success ->
-                                    if (outcome.value.isComplete) {
-                                        RootState.Ready(session.userId, outcome.value.isCompany)
-                                    } else {
-                                        RootState.NeedsProfile(session.userId)
-                                    }
-                            },
-                        )
+                        val root = when (outcome) {
+                            is Outcome.Failure -> RootState.Unavailable(outcome.error)
+                            is Outcome.Success -> rootFor(session.userId, outcome.value)
+                        }
+                        mutate(root)
+                        // Customers must stop seeing a suspended truck. A listing has its company's id.
+                        if (root is RootState.Suspended) launchOnce("withdraw") { trips.withdraw(root.userId) }
                     }
                 }
             }

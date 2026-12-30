@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import com.towalong.app.data.Router
 import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.TowAlongLoading
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
@@ -12,18 +14,30 @@ import com.towalong.app.model.distanceKmTo
 import kotlin.math.roundToInt
 import org.koin.compose.koinInject
 
-/** "About 180 km by road". Nothing until the road is known. */
+/** "About 180 km by road". A placeholder while the road is found, and nothing if it can't be. */
 @Composable
 fun RouteDistance(from: Place?, to: Place?) {
     val router: Router = koinInject()
-    val km by produceState<Int?>(null, from, to) {
+    val distance by produceState<Distance?>(null, from, to) {
         value = null
         if (from != null && to != null) {
             val road = router.route(from, to)
-            if (road is Outcome.Success) {
-                value = road.value.zipWithNext { a, b -> a.distanceKmTo(b) }.sum().roundToInt()
-            }
+            value = Distance(
+                if (road is Outcome.Success) {
+                    road.value.zipWithNext { a, b -> a.distanceKmTo(b) }.sum().roundToInt()
+                } else {
+                    null
+                },
+            )
         }
     }
-    km?.let { TowAlongText("About $it km by road", role = TextRole.BodySmall, muted = true) }
+    val found = distance
+    if (found == null) {
+        if (from != null && to != null) TowAlongLoading { TowAlongSkeletonText(0.45f, TextRole.BodySmall) }
+    } else {
+        found.km?.let { TowAlongText("About $it km by road", role = TextRole.BodySmall, muted = true) }
+    }
 }
+
+/** An answer, which may be that there is none. */
+private class Distance(val km: Int?)

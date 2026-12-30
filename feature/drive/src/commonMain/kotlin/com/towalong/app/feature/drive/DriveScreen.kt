@@ -23,7 +23,6 @@ import com.towalong.app.designsystem.components.TowAlongActionRow
 import com.towalong.app.designsystem.components.TowAlongBottomSheet
 import com.towalong.app.designsystem.components.TowAlongIcon
 import com.towalong.app.designsystem.components.TowAlongAlert
-import com.towalong.app.designsystem.components.TowAlongAvatar
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCard
 import com.towalong.app.designsystem.components.TowAlongChoiceGroup
@@ -89,11 +88,6 @@ internal fun DriveContent(state: DriveState, onOpenJob: (String) -> Unit, onBack
                 ApplicationForm(state, onIntent)
                 return@TowAlongScreen
             }
-            TowAlongListItem(
-                provider.businessName,
-                supporting = "${provider.truck.type.label}, up to ${provider.truck.maxWeightKg} kg",
-                leading = { TowAlongAvatar(provider.businessName) },
-            )
             if (provider.status == ProviderStatus.APPROVED) {
                 Dashboard(state, provider, onOpenJob, onIntent)
             } else {
@@ -124,11 +118,10 @@ private fun ListTrip(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     )
 }
 
-/** The company's header, then the first section of the dashboard. */
+/** The first section of the dashboard. */
 @Composable
 private fun DriveSkeleton() {
     TowAlongLoading {
-        TowAlongSkeletonListItem(leading = true, supporting = true)
         TowAlongSkeletonText(0.35f, TextRole.Subtitle)
         TowAlongSkeletonText(0.85f)
         TowAlongSkeletonField()
@@ -197,6 +190,45 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
     }
 }
 
+private val RADII = listOf(25, 50, 100, 150)
+
+/** Far enough for any run in the province and its neighbours. */
+private const val MAX_RADIUS_KM = 1000
+
+/** How far around to be offered jobs: one of the usual distances, or one typed in. */
+@Composable
+private fun RadiusChoice(radiusKm: Int, onChoose: (Int) -> Unit) {
+    var typing by remember { mutableStateOf(false) }
+    val custom = radiusKm !in RADII
+    // Null stands for "Custom", which shows the distance once one is in use.
+    TowAlongChoiceGroup(
+        RADII + null,
+        radiusKm.takeIf { !custom && !typing },
+        { it?.let { km -> "$km km" } ?: if (custom) "Custom: $radiusKm km" else "Custom" },
+        { km ->
+            typing = km == null
+            if (km != null) onChoose(km)
+        },
+    )
+    if (typing) {
+        var typed by remember { mutableStateOf(if (custom) radiusKm.toString() else "") }
+        val km = typed.toIntOrNull()?.takeIf { it in 1..MAX_RADIUS_KM }
+        TowAlongTextField(
+            typed, { typed = it.take(4) }, "Radius in km",
+            helper = "From 1 to $MAX_RADIUS_KM km", keyboardType = KeyboardType.Number, digitsOnly = true,
+        )
+        // Saved on the button, not on each digit typed.
+        TowAlongButton(
+            "Use this radius",
+            {
+                typing = false
+                onChoose(km!!)
+            },
+            variant = ButtonVariant.Outline, size = ButtonSize.Small, enabled = km != null,
+        )
+    }
+}
+
 @Composable
 private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (String) -> Unit, onIntent: (DriveIntent) -> Unit) {
     val at = provider.availableAt
@@ -206,7 +238,7 @@ private fun Dashboard(state: DriveState, provider: ProviderDetails, onOpenJob: (
     TowAlongText("Say where you are to be offered jobs around there.", muted = true)
     PlaceField("Take jobs near", "Choose where you are", at) { onIntent(DriveIntent.SetAvailability(it, radius)) }
     if (at != null) {
-        TowAlongChoiceGroup(listOf(25, 50, 100), radius, { "$it km" }, { onIntent(DriveIntent.SetAvailability(at, it)) })
+        RadiusChoice(radius) { onIntent(DriveIntent.SetAvailability(at, it)) }
         val nearby = state.nearby
         if (nearby == null) {
             TowAlongLoading { repeat(2) { JobCardSkeleton() } }

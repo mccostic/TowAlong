@@ -110,6 +110,15 @@ rules stop the app from setting `status` to anything but `PENDING`, and stop an 
 replacing its documents. To make a company hand them in again, set `status` back to `PENDING` and delete its
 `documents` field.
 
+## Suspending a towing company
+
+In **Firestore → companies → (its id)**, change `status` to `SUSPENDED`. The app shows the company an
+"Account suspended" screen at once, and the rules stop it listing, taking or working jobs, or applying again.
+Set `status` back to `APPROVED` to lift it.
+
+Also delete its document under **Firestore → trips**, if there is one: the app only removes the listing itself
+once the company next opens it. A job it had already accepted stays with it, so tell that customer to cancel.
+
 ## What is stored
 
 | Where | Fields |

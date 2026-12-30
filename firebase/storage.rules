@@ -31,19 +31,26 @@ service firebase.storage {
     match /proof/{job}/{provider} {
       function theJob() { return firestore.get(/databases/(default)/documents/jobs/$(job)).data; }
 
+      // A missing company must not be read: that fails the whole rule.
+      function suspended() {
+        return firestore.exists(/databases/(default)/documents/companies/$(request.auth.uid))
+          && firestore.get(/databases/(default)/documents/companies/$(request.auth.uid)).data.status == 'SUSPENDED';
+      }
+
       allow get: if request.auth != null
         && (request.auth.uid == provider || theJob().customerId == request.auth.uid);
       allow create, update: if request.auth != null && request.auth.uid == provider
         && picture()
         && theJob().providerId == request.auth.uid
-        && theJob().status == 'LOADED';
+        && theJob().status == 'LOADED'
+        && !suspended();
     }
 
     match /companies/{uid}/{kind} {
-      // Once approved, what was checked cannot be swapped for something else.
-      function approved() {
+      // Once approved, what was checked cannot be swapped for something else; nor while suspended.
+      function closed() {
         return firestore.exists(/databases/(default)/documents/companies/$(uid))
-          && firestore.get(/databases/(default)/documents/companies/$(uid)).data.status == 'APPROVED';
+          && firestore.get(/databases/(default)/documents/companies/$(uid)).data.status in ['APPROVED', 'SUSPENDED'];
       }
 
       allow get: if request.auth != null && request.auth.uid == uid;
@@ -51,7 +58,7 @@ service firebase.storage {
         && kind in ['DRIVER_LICENCE', 'VEHICLE_REGISTRATION', 'INSURANCE']
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('application/pdf|image/(jpeg|png|heic|webp)')
-        && !approved();
+        && !closed();
     }
   }
 }

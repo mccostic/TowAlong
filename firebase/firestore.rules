@@ -29,7 +29,13 @@ service cloud.firestore {
         && request.resource.data.platform in ['ANDROID', 'IOS'];
     }
 
-    // A towing company. Approval is set by an administrator in the console, never by the app. Until then it
+    // An administrator has shut this company out. Customers have no company, so they never are.
+    function suspended(uid) {
+      return exists(/databases/$(database)/documents/companies/$(uid))
+        && get(/databases/$(database)/documents/companies/$(uid)).data.status == 'SUSPENDED';
+    }
+
+    // A towing company. Approval and suspension are set by an administrator in the console, never by the app. Until then it
     // can only send its application, complete with documents, or send it again.
     match /companies/{uid} {
       function application(data) {
@@ -52,7 +58,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(uid)).data.role == 'TOWING_COMPANY'
         && application(request.resource.data);
       allow update: if isMe(uid) && (
-        (resource.data.status != 'APPROVED' && application(request.resource.data)
+        (resource.data.status in ['PENDING', 'REJECTED'] && application(request.resource.data)
           // The name is chosen once.
           && request.resource.data.businessName == resource.data.businessName)
         // Only an approved company may change where it is taking jobs.
@@ -102,6 +108,9 @@ service cloud.firestore {
         && request.resource.data.providerId == ''
         && request.resource.data.rating == 0
         && request.resource.data.offeredTo is string
+        // Neither a suspended account asking, nor a suspended truck being booked.
+        && !suspended(request.auth.uid)
+        && (request.resource.data.offeredTo == '' || !suspended(request.resource.data.offeredTo))
         && request.resource.data.note is string && request.resource.data.note.size() <= 1000
         && request.resource.data.problem is string && request.resource.data.problem.size() <= 1000
         && text(request.resource.data.make) && text(request.resource.data.model)
@@ -145,10 +154,12 @@ service cloud.firestore {
           && resource.data.offeredTo == request.auth.uid
           && request.resource.data.offeredTo == ''
           && request.resource.data.tripId == ''
-          && changes(['offeredTo', 'tripId']);
+          && changes(['offeredTo', 'tripId'])
+          && !suspended(request.auth.uid);
       }
       function advancing() {
         return resource.data.providerId == request.auth.uid
+          && !suspended(request.auth.uid)
           && ((changes(['status'])
               && ((resource.data.status == 'ACCEPTED' && request.resource.data.status == 'EN_ROUTE')
                 || (resource.data.status == 'EN_ROUTE' && request.resource.data.status == 'LOADED')))
