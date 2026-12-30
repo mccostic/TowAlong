@@ -123,14 +123,20 @@ private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit, onOpenMap:
 fun JobDetailScreen(
     jobId: String,
     onBack: () -> Unit,
+    onRequestAgain: (String) -> Unit,
     viewModel: JobDetailViewModel = koinViewModel(key = jobId) { parametersOf(jobId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    JobDetailContent(state, onBack, viewModel::onIntent)
+    JobDetailContent(state, onBack, onRequestAgain, viewModel::onIntent)
 }
 
 @Composable
-internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onIntent: (JobDetailIntent) -> Unit) {
+internal fun JobDetailContent(
+    state: JobDetailState,
+    onBack: () -> Unit,
+    onRequestAgain: (String) -> Unit,
+    onIntent: (JobDetailIntent) -> Unit,
+) {
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.job_title), onBack = onBack) }) {
         // The driver's next step stays at the bottom, in view however long the job is.
         val step: (@Composable ColumnScope.() -> Unit)? =
@@ -152,6 +158,10 @@ internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onInten
             TowAlongText(job.routeLabel, role = TextRole.Headline)
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
             Details(job, state.pictures, state.missing)
+            if (state.isCustomer && job.status == JobStatus.EXPIRED) {
+                TowAlongText(stringResource(Res.string.request_again_help), muted = true)
+                TowAlongButton(stringResource(Res.string.request_again), { onRequestAgain(job.id) }, Modifier.fillMaxWidth())
+            }
             Actions(state, job, onIntent)
         }
     }

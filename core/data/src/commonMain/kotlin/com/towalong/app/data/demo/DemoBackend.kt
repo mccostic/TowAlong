@@ -1,5 +1,6 @@
 package com.towalong.app.data.demo
 
+import com.towalong.app.data.expiring
 import com.towalong.app.model.Problem
 import com.towalong.app.model.Availability
 import com.towalong.app.data.AuthRepository
@@ -193,13 +194,13 @@ class DemoBackend(
     override suspend fun findMatches(request: TowRequest): Outcome<List<TripMatch>> =
         Outcome.Success(RouteMatcher.rank(db.value.trips.filter { it.providerId != db.value.me }, request, clock.now()))
 
-    override fun observeMyJobs(): Flow<Outcome<List<Job>>> = watch { db ->
+    override fun observeMyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
         db.jobs.filter { it.customerId == db.me || it.providerId == db.me || it.offeredTo == db.me }
             .sortedByDescending { it.createdAt }
             .map { it.withContact(db.me) }
-    }
+    }.expiring(clock).map { Outcome.Success(it) }.distinctUntilChanged()
 
-    override fun observeNearbyJobs(): Flow<Outcome<List<Job>>> = watch { db ->
+    override fun observeNearbyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
         val provider = db.profile.provider
         val at = provider?.availableAt
         val free = provider?.availability(db.me, db.jobs) == Availability.AVAILABLE
@@ -208,7 +209,7 @@ class DemoBackend(
                 provider.truck.canCarry(job.request.vehicles) &&
                 job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
         }
-    }
+    }.expiring(clock).map { jobs -> Outcome.Success(jobs.filter { it.status == JobStatus.OPEN }) }.distinctUntilChanged()
 
     private val pictures = mutableMapOf<String, ByteArray>()
 
@@ -235,7 +236,7 @@ class DemoBackend(
 
     override suspend fun accept(jobId: String): Outcome<Unit> {
         if (approvedProvider() == null) return fail(AppError.NotAllowed)
-        val accepted = onJob(jobId, { it.status == JobStatus.OPEN && it.customerId != me && (it.offeredTo ?: me) == me }) {
+        val accepted = onJob(jobId, { it.asOf(clock.now()).status == JobStatus.OPEN && it.customerId != me && (it.offeredTo ?: me) == me }) {
             it.copy(status = JobStatus.ACCEPTED, providerId = me, offeredTo = null)
         }
         // Having taken a job, the truck stops being listed.

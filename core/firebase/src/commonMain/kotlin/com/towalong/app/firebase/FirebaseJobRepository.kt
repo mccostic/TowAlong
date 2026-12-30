@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.data.expiring
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.delay
@@ -57,7 +58,7 @@ internal class FirebaseJobRepository(
         fun where(field: String) = documents.observeWhere("jobs", mapOf(field to uid))
         combine(where("customerId"), where("providerId"), where("offeredTo")) { asked, taken, offered ->
             (asked + taken + offered).map { (id, data) -> jobOf(id, data) }.sortedByDescending { it.createdAt }
-        }.flatMapLatest { jobs ->
+        }.expiring(clock).flatMapLatest { jobs ->
             if (jobs.isEmpty()) flowOf(emptyList()) else combine(jobs.map { withContact(it, uid) }) { it.toList() }
         }
     }
@@ -101,7 +102,7 @@ internal class FirebaseJobRepository(
                         job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
                 }
                 .sortedByDescending { it.createdAt }
-        }
+        }.expiring(clock).map { jobs -> jobs.filter { it.status == JobStatus.OPEN } }
     }
 
     override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>>): Outcome<Job> {

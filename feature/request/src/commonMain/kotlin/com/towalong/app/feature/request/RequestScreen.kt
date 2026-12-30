@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import androidx.compose.runtime.LaunchedEffect
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
@@ -65,18 +66,27 @@ import com.towalong.app.mvi.CollectEffects
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun RequestScreen(onOpenJob: (String) -> Unit, viewModel: RequestViewModel = koinViewModel()) {
+fun RequestScreen(
+    onOpenJob: (String) -> Unit,
+    /** An earlier job to start from, and the way back to it. */
+    repeatJobId: String? = null,
+    onLeave: (() -> Unit)? = null,
+    viewModel: RequestViewModel = koinViewModel(),
+) {
+    LaunchedEffect(repeatJobId) {
+        if (repeatJobId != null) viewModel.onIntent(RequestIntent.Repeat(repeatJobId))
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is RequestEffect.OpenJob -> onOpenJob(effect.jobId)
         }
     }
-    RequestContent(state, viewModel::onIntent)
+    RequestContent(state, onLeave, viewModel::onIntent)
 }
 
 @Composable
-internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Unit) {
+internal fun RequestContent(state: RequestState, onLeave: (() -> Unit)?, onIntent: (RequestIntent) -> Unit) {
     val step = state.step
     val back = { onIntent(RequestIntent.Back) }
     // The system's back gesture goes back a step, not out of the form.
@@ -86,7 +96,7 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
         onBackCompleted = back,
     )
 
-    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(step.title), onBack = back.takeIf { step != RequestStep.ROUTE }) }) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(step.title), onBack = back.takeIf { step != RequestStep.ROUTE } ?: onLeave) }) {
         TowAlongSteps(step.ordinal, RequestStep.entries.map { stringResource(it.title) }, actions = { StepActions(state, onIntent) }) {
             when (RequestStep.entries[it]) {
                 RequestStep.ROUTE -> RouteStep(state, onIntent)

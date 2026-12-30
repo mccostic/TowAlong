@@ -20,11 +20,13 @@ interface MapViewHandle {
     val view: UIView
     fun moveCamera(center: LatLng, zoom: Double)
     fun draw(pickup: LatLng?, dropoff: LatLng?, line: List<LatLng>)
-    fun drawArea(edge: List<LatLng>, pins: List<MapPin>)
+    fun drawCars(pins: List<MapPin>, browsing: Boolean)
 }
 
 interface MapViewProvider {
+    /** [style] is the map's style, as JSON. */
     fun makeMap(
+        style: String,
         onCenter: (latitude: Double, longitude: Double) -> Unit,
         onReady: () -> Unit,
         onPin: (id: String) -> Unit,
@@ -46,6 +48,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
     val pressed = rememberUpdatedState(onPin)
     val map = remember {
         provider.makeMap(
+            style = TOWALONG_MAP_STYLE,
             onCenter = { latitude, longitude -> report.value(LatLng(latitude, longitude)) },
             onReady = { ready.value() },
             onPin = { pressed.value(it) },
@@ -65,7 +68,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
             if (drawn[0] != route) {
                 drawn[0] = route
                 map.draw(route.pickup, route.dropoff, route.line)
-                map.drawArea(route.area, route.pins)
+                map.drawCars(route.pins, route.browsing)
             }
         },
     )

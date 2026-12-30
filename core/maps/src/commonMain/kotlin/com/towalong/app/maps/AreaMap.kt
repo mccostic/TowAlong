@@ -5,7 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.towalong.app.model.LatLng
 
-/** [pins] around [center], with the edge of [radiusKm] drawn. [fallback] stands in where there is no map. */
+/** [pins] around [center], framed to take in [radiusKm] without drawing it. [fallback] stands in where there is no map. */
 @Composable
 fun AreaMap(
     center: LatLng,
@@ -19,5 +19,5 @@ fun AreaMap(
     val area = remember(center, radiusKm) { circleAround(center, radiusKm.toDouble()) }
     // Only a new place or distance moves the camera, not the pins coming and going.
     val scene = remember(area) { sceneFor(emptyList(), area) }
-    NativeMap(scene, {}, modifier, RouteDrawing(area = area, pins = pins), onPin = onPin)
+    NativeMap(scene, {}, modifier, RouteDrawing(browsing = true, pins = pins), onPin = onPin)
 }

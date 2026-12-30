@@ -339,5 +339,7 @@
     <string name="see_on_map">Voir sur la carte</string>
     <string name="looking_for_requests">Recherche de demandes…</string>
     <string name="requests_found">%1$s en attente à moins de %2$s km que votre camion peut transporter</string>
-    <string name="you_are_here">Vous</string>
+    <string name="job_expired">Expirée : aucun camion ne l'a prise</string>
+    <string name="request_again">Redemander</string>
+    <string name="request_again_help">Tout est conservé. Choisissez seulement une nouvelle heure.</string>
 </resources>

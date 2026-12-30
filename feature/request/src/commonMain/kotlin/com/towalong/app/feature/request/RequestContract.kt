@@ -88,6 +88,8 @@ sealed interface RequestIntent {
     data object Search : RequestIntent
     data class Book(val match: TripMatch) : RequestIntent
     data object SendToNearby : RequestIntent
+    /** Fills the form from an earlier job, to be asked for again at a new time. */
+    data class Repeat(val jobId: String) : RequestIntent
 }
 
 sealed interface RequestMutation {

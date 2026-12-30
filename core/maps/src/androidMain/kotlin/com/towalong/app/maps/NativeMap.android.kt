@@ -1,13 +1,15 @@
 package com.towalong.app.maps
 
-import com.towalong.app.designsystem.components.TowAlongIcons
-import com.towalong.app.designsystem.components.TowAlongIcon
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
+import towalong.core.designsystem.generated.resources.map_car
+import towalong.core.designsystem.generated.resources.Res
+import org.jetbrains.compose.resources.painterResource
+import com.mapbox.maps.plugin.gestures.generated.GesturesSettings
+import com.mapbox.maps.extension.compose.style.MapStyle
+import com.mapbox.maps.extension.compose.rememberMapState
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.key
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,17 +76,22 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
     val ready = rememberUpdatedState(onReady)
     val ink: Color = TowAlong.colors.content
     val paper: Color = TowAlong.colors.background
-    MapboxMap(modifier, mapViewportState = viewport) {
+    // Looking around for cars, the map stays north up, which keeps the vehicles on it pointing right.
+    val browsing = route.browsing
+    val mapState = rememberMapState {
+        if (browsing) gesturesSettings = GesturesSettings { rotateEnabled = false; pitchEnabled = false }
+    }
+    MapboxMap(
+        modifier, mapViewportState = viewport, mapState = mapState,
+        style = { MapStyle(style = TOWALONG_MAP_STYLE) },
+        // A press on the map itself, not on a car, puts away whatever was picked.
+        onMapClickListener = {
+            if (browsing) onPin("")
+            false
+        },
+    ) {
         MapEffect(Unit) { view -> view.mapboxMap.subscribeMapLoaded { ready.value() } }
-        if (route.area.size > 1) {
-            PolylineAnnotation(route.area.map { it.point() }) {
-                lineColor = accent
-                lineWidth = 2.0
-                lineEmissiveStrength = 1.0
-                lineJoin = LineJoin.ROUND
-            }
-        }
-        route.pins.forEach { pin -> key(pin.id) { LabelPin(pin, accent, ink, paper) { onPin(pin.id) } } }
+        route.pins.forEach { pin -> key(pin.id) { CarPin(pin, accent) { onPin(pin.id) } } }
         if (route.line.size > 1) {
             PolylineAnnotation(route.line.map { it.point() }) {
                 lineColor = accent
@@ -129,46 +136,28 @@ private fun Pin(at: LatLng, letter: String, fill: Color, onFill: Color) {
     }
 }
 
-/** A car with where it is, standing on the spot; or "you", hanging below yours. */
+/** A car centred on its spot and turned to its heading. The one picked has a glow under it. */
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
 @MapboxMapComposable
-private fun LabelPin(pin: MapPin, accent: Color, ink: Color, paper: Color, onClick: () -> Unit) {
-    val mine = pin.id.isEmpty()
-    val fill = when {
-        mine -> ink
-        pin.selected -> accent
-        else -> paper
-    }
-    val onFill = when {
-        mine -> paper
-        pin.selected -> Color.White
-        else -> ink
-    }
-    val shape = RoundedCornerShape(18.dp)
+private fun CarPin(pin: MapPin, accent: Color, onClick: () -> Unit) {
     ViewAnnotation(
         viewAnnotationOptions {
             geometry(pin.at.point())
-            annotationAnchor { anchor(if (mine) ViewAnnotationAnchor.TOP else ViewAnnotationAnchor.BOTTOM) }
+            annotationAnchor { anchor(ViewAnnotationAnchor.CENTER) }
             allowOverlap(true)
             selected(pin.selected)
         },
     ) {
-        Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-            val stem = @Composable { Box(Modifier.size(width = 3.dp, height = 8.dp).background(accent)) }
-            if (mine) stem()
-            Row(
-                Modifier.background(fill, shape).border(2.dp, accent, shape).padding(horizontal = 10.dp, vertical = 6.dp),
-                Arrangement.spacedBy(6.dp),
-                Alignment.CenterVertically,
-            ) {
-                if (!mine) TowAlongIcon(TowAlongIcons.Car, null, size = 20.dp, tint = onFill)
-                Column {
-                    TowAlongText(pin.label, Modifier.widthIn(max = 160.dp), role = TextRole.Label, color = onFill, maxLines = 1)
-                    if (pin.detail.isNotEmpty()) TowAlongText(pin.detail, role = TextRole.Caption, color = onFill)
-                }
-            }
-            if (!mine) stem()
+        // A square, so that the car has room to turn.
+        Box(
+            Modifier.size(62.dp)
+                .background(if (pin.selected) accent.copy(alpha = 0.3f) else Color.Transparent, CircleShape)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = pin.label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(Res.drawable.map_car), null, Modifier.size(width = 32.dp, height = 59.dp).rotate(pin.heading))
         }
     }
 }
