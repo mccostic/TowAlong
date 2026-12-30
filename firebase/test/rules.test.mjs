@@ -75,6 +75,8 @@ test('people register and remove only their own phones', async () => {
   const phone = 'users/a/devices/token-1'
   await assertSucceeds(setDoc(doc(as('a'), phone), { platform: 'IOS' }))
   await assertFails(setDoc(doc(as('b'), 'users/a/devices/token-2'), { platform: 'IOS' }))
+  await assertSucceeds(setDoc(doc(as('a'), 'users/a/devices/token-3'), { platform: 'IOS', language: 'fr' }))
+  await assertFails(setDoc(doc(as('a'), 'users/a/devices/token-4'), { platform: 'IOS', language: 'xx' }))
   await assertFails(setDoc(doc(as('a'), phone), { platform: 'IOS', admin: true }))
   await assertFails(deleteDoc(doc(as('b'), phone)))
   await assertSucceeds(deleteDoc(doc(as('a'), phone)))
@@ -148,7 +150,7 @@ test('each side can only take its own next step', async () => {
   await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DELIVERED' }))
   await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { status: 'EN_ROUTE' }))
   await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { rating: 5 }))
-  for (const status of ['EN_ROUTE', 'LOADED']) await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status }))
+  for (const status of ['EN_ROUTE', 'AT_PICKUP', 'LOADED']) await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status }))
   await assertFails(updateDoc(doc(as('a'), 'jobs/j'), { status: 'CANCELLED' }))
   // Once loaded, the truck sets off and arrives before it can deliver, in that order.
   await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'ARRIVED' }))
@@ -383,7 +385,7 @@ test("the truck gets the customer's number only once the vehicle is loaded", asy
   await seed('companies/b', approved)
   await seed('jobs/n/contacts/customer', contact)
   await seed('jobs/n/contacts/customerName', { name: 'Cara' })
-  for (const [status, shared] of [['ACCEPTED', false], ['EN_ROUTE', false], ['LOADED', true], ['IN_TRANSIT', true], ['ARRIVED', true], ['DELIVERED', true], ['CANCELLED', false]]) {
+  for (const [status, shared] of [['ACCEPTED', false], ['EN_ROUTE', false], ['AT_PICKUP', false], ['LOADED', true], ['IN_TRANSIT', true], ['ARRIVED', true], ['DELIVERED', true], ['CANCELLED', false]]) {
     await seed('jobs/n', { ...job, status, providerId: 'b' })
     await assertSucceeds(getDoc(doc(as('b'), 'jobs/n/contacts/customerName')))
     await (shared ? assertSucceeds : assertFails)(getDoc(doc(as('b'), 'jobs/n/contacts/customer')))
@@ -449,7 +451,7 @@ test("the truck's position is shared by its driver with the job's two sides, onl
   await companies()
   const at = { lat: 46.09, lng: -64.78 }
   const truck = (uid) => doc(as(uid), 'jobs/j/tracking/truck')
-  for (const [status, shared] of [['ACCEPTED', false], ['EN_ROUTE', true], ['LOADED', true], ['IN_TRANSIT', true], ['ARRIVED', true], ['DELIVERED', false]]) {
+  for (const [status, shared] of [['ACCEPTED', false], ['EN_ROUTE', true], ['AT_PICKUP', true], ['LOADED', true], ['IN_TRANSIT', true], ['ARRIVED', true], ['DELIVERED', false]]) {
     await seed('jobs/j', { ...job, status, providerId: 'b' })
     await (shared ? assertSucceeds : assertFails)(setDoc(truck('b'), at))
     await (shared ? assertSucceeds : assertFails)(getDoc(truck('a')))

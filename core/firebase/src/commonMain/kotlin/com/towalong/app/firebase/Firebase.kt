@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import kotlinx.coroutines.flow.Flow
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
@@ -24,5 +25,5 @@ class FirebaseBackend(router: Router, clock: Clock) {
     val jobs: JobRepository = FirebaseJobRepository(authSdk, documents, fileSdk(), telemetry, clock)
 
     /** Keeps this phone's push token on the signed-in account. Never returns. */
-    suspend fun keepDeviceRegistered() = devices.keepRegistered()
+    suspend fun keepDeviceRegistered(language: Flow<String>) = devices.keepRegistered(language)
 }

@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.maps.RoutePreview
 import com.towalong.app.maps.LiveTruckMap
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
@@ -163,10 +164,13 @@ internal fun JobDetailContent(
             TowAlongText(job.routeLabel, role = TextRole.Headline)
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
             if (job.status.isTracked) {
-                val collecting = job.status == JobStatus.EN_ROUTE
-                val moving = collecting || job.status == JobStatus.IN_TRANSIT
+                val collecting = job.status == JobStatus.EN_ROUTE || job.status == JobStatus.AT_PICKUP
+                val moving = job.status == JobStatus.EN_ROUTE || job.status == JobStatus.IN_TRANSIT
                 LiveTruckMap(job.request.pickup, job.request.dropoff, collecting, moving, state.truck)
                 if (state.truck == null && state.isCustomer) TowAlongText(stringResource(Res.string.waiting_for_truck), muted = true)
+            } else if (!job.status.isFinished) {
+                // Nobody on the road yet: where it starts and where it is going.
+                RoutePreview(job.request.pickup, job.request.dropoff)
             }
             Details(job, state.pictures, state.missing)
             if (state.isCustomer && job.status == JobStatus.EXPIRED) {

@@ -87,6 +87,7 @@ class FirebaseJobsTest {
         assertEquals("Cara" to null, contact())
         jobs.advance(id, JobStatus.EN_ROUTE)
         assertEquals("Cara" to null, contact())
+        jobs.advance(id, JobStatus.AT_PICKUP)
         jobs.advance(id, JobStatus.LOADED)
         assertEquals("Cara" to "506 555 0123", contact())
         // The customer has the truck's number as soon as it is theirs.
@@ -119,6 +120,7 @@ class FirebaseJobsTest {
         val id = jobs.observeNearbyJobs().value().single().id
         jobs.accept(id)
         jobs.advance(id, JobStatus.EN_ROUTE)
+        jobs.advance(id, JobStatus.AT_PICKUP)
         jobs.advance(id, JobStatus.LOADED)
         jobs.advance(id, JobStatus.IN_TRANSIT)
         jobs.advance(id, JobStatus.ARRIVED)
