@@ -1,10 +1,7 @@
 package com.towalong.app.feature.drive
 
 import com.towalong.app.model.Availability
-import com.towalong.app.designsystem.components.TowAlongSwitch
-import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.patterns.TruckWeightChoice
-import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
@@ -193,15 +190,12 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
 @Composable
 private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     val availability = state.availability
-    TowAlongSwitch(
-        "Available for jobs",
-        checked = state.provider?.takingWork != false,
-        onCheckedChange = { onIntent(DriveIntent.SetTakingWork(it)) },
-        enabled = !state.busy,
-    )
     when (availability) {
         Availability.NOT_AVAILABLE -> {
-            TowAlongText("Customers can't see or book you, and nearby jobs aren't offered to you.", muted = true)
+            TowAlongText(
+                "You're set to not available, so customers can't see or book you. Change that on the Settings tab.",
+                muted = true,
+            )
             return
         }
         Availability.ON_JOB -> {
@@ -213,7 +207,6 @@ private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
         }
         Availability.AVAILABLE -> Unit
     }
-    TowAlongDivider()
     TowAlongText("Heading somewhere?", role = TextRole.Subtitle)
     val trips = state.trips
     val listed = trips?.firstOrNull()

@@ -44,7 +44,6 @@ class DriveViewModel(
             DriveIntent.Apply -> apply()
             DriveIntent.PostTrip -> postTrip()
             is DriveIntent.Attach -> attach(intent)
-            is DriveIntent.SetTakingWork -> act { profiles.setTakingWork(intent.taking) }
             is DriveIntent.WithdrawTrip -> act { trips.withdraw(intent.tripId) }
         }
     }

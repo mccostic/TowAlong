@@ -101,10 +101,10 @@ private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit) {
     val nearby = state.nearby
     when {
         state.availability == Availability.NOT_AVAILABLE ->
-            TowAlongText("You're set to not available. Change that on the Drive tab to be offered jobs.", muted = true)
+            TowAlongText("You're set to not available. Change that on the Settings tab to be offered jobs.", muted = true)
         state.availability == Availability.ON_JOB ->
             TowAlongText("New jobs are paused while you're on one.", muted = true)
-        at == null -> TowAlongText("Set where you are on the Account tab to be offered jobs around there.", muted = true)
+        at == null -> TowAlongText("Set where you are on the Settings tab to be offered jobs around there.", muted = true)
         nearby == null -> TowAlongLoading { JobCardSkeleton() }
         nearby.isEmpty() -> TowAlongText("No open jobs near ${at.name} yet.", muted = true)
         else -> nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }

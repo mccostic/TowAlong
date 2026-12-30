@@ -7,6 +7,7 @@ import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TripRepository
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.feature.account.accountModule
+import com.towalong.app.feature.settings.settingsModule
 import com.towalong.app.feature.auth.authModule
 import com.towalong.app.feature.drive.driveModule
 import com.towalong.app.feature.jobs.jobsModule
@@ -65,7 +66,7 @@ internal fun initKoin(firebase: Boolean, mapboxToken: String?, debugging: Boolea
     startKoin {
         modules(
             appModule, networkModule(debugging), mapsModule(mapboxToken), if (firebase) firebaseModule else demoModule,
-            authModule, accountModule, requestModule, jobsModule, driveModule,
+            authModule, accountModule, requestModule, jobsModule, driveModule, settingsModule,
         )
     }
 }

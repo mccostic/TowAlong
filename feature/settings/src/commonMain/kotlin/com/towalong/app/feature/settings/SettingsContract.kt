@@ -1,0 +1,38 @@
+package com.towalong.app.feature.settings
+
+import com.towalong.app.model.AppError
+import com.towalong.app.model.Place
+import com.towalong.app.model.ProviderDetails
+import com.towalong.app.model.Truck
+
+data class SettingsState(
+    /** The registered company; null if it hasn't applied yet. */
+    val company: ProviderDetails? = null,
+    /** The truck as it stands in the form, until saved. */
+    val truck: Truck? = null,
+    /** Until the saved details arrive. */
+    val loading: Boolean = true,
+    val busy: Boolean = false,
+    val saved: Boolean = false,
+    val error: AppError? = null,
+) {
+    val canSave: Boolean
+        get() = truck != null && truck != company?.truck && truck.maxWeightKg in Truck.WEIGHT_KG
+}
+
+sealed interface SettingsIntent {
+    data class TruckChanged(val value: Truck) : SettingsIntent
+    data object SaveTruck : SettingsIntent
+    /** Saved as soon as switched. */
+    data class SetTakingWork(val taking: Boolean) : SettingsIntent
+    /** Where a company is taking "nearby now" jobs; a null town goes off duty. Saved as soon as chosen. */
+    data class SetAvailability(val at: Place?, val radiusKm: Int) : SettingsIntent
+}
+
+sealed interface SettingsMutation {
+    data class Loaded(val company: ProviderDetails?) : SettingsMutation
+    data class TruckPicked(val value: Truck) : SettingsMutation
+    data object Working : SettingsMutation
+    data object Saved : SettingsMutation
+    data class Failed(val error: AppError) : SettingsMutation
+}
