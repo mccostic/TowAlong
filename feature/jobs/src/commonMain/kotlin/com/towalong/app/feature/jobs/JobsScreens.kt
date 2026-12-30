@@ -1,5 +1,7 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.designsystem.styles.ButtonSize
+import androidx.compose.foundation.layout.ColumnScope
 import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import kotlinx.coroutines.delay
@@ -117,7 +119,12 @@ fun JobDetailScreen(
 @Composable
 internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onIntent: (JobDetailIntent) -> Unit) {
     TowAlongScaffold(topBar = { TowAlongTopBar("Job", onBack = onBack) }) {
-        TowAlongScreen {
+        // The driver's next step stays at the bottom, in view however long the job is.
+        val step: (@Composable ColumnScope.() -> Unit)? =
+            state.job?.takeIf { state.isAssignedProvider && it.status.next != null }?.let { job ->
+                { NextStep(state, job, onIntent) }
+            }
+        TowAlongScreen(actions = step) {
             AppErrorBanner(state.error) { onIntent(JobDetailIntent.DismissError) }
             val job = state.job
             if (job == null) {
@@ -213,6 +220,23 @@ private fun Contact(job: Job) {
 
 private val CONTACT_WAIT = 10.seconds
 
+/** The one thing that moves the job on. Delivery needs its photo first. */
+@Composable
+private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
+    val next = job.status.next ?: return
+    if (next == JobStatus.DELIVERED) {
+        TowAlongButton(
+            "Confirm delivery", { onIntent(JobDetailIntent.Deliver) }, Modifier.fillMaxWidth(),
+            size = ButtonSize.Large, loading = state.busy, enabled = state.proof != null,
+        )
+    } else {
+        TowAlongButton(
+            "Mark: ${next.label}", { onIntent(JobDetailIntent.Advance) }, Modifier.fillMaxWidth(),
+            size = ButtonSize.Large, loading = state.busy,
+        )
+    }
+}
+
 @Composable
 private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
     var confirmingCancel by remember { mutableStateOf(false) }
@@ -225,23 +249,21 @@ private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent)
             )
         }
     }
-    val next = job.status.next
     val takeProof = rememberPhotoPicker("Where you left the vehicle") { onIntent(JobDetailIntent.TakeProof(it.first())) }
-    if (state.isAssignedProvider && next == JobStatus.DELIVERED) {
+    if (state.isAssignedProvider && job.status.next == JobStatus.DELIVERED) {
+        val several = job.request.vehicles.size > 1
         TowAlongText("Delivery", role = TextRole.Subtitle)
-        TowAlongText("Add a photo of the vehicle where you left it to finish the job.", muted = true)
+        TowAlongText(
+            "To finish the job, add a photo of the ${if (several) "vehicles" else "vehicle"} where you left " +
+                "${if (several) "them" else "it"}, then confirm the delivery.",
+            muted = true,
+        )
         val proof = state.proof
-        if (proof == null) {
-            TowAlongButton("Add delivery photo", takeProof, Modifier.fillMaxWidth(), icon = TowAlongIcons.Upload)
-        } else {
-            TowAlongPhoto(proof.bytes, "Delivery photo")
-            TowAlongButton(
-                "Confirm delivery", { onIntent(JobDetailIntent.Deliver) }, Modifier.fillMaxWidth(), loading = state.busy,
-            )
-            TowAlongButton("Choose another", takeProof, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost, enabled = !state.busy)
-        }
-    } else if (state.isAssignedProvider && next != null) {
-        TowAlongButton("Mark: ${next.label}", { onIntent(JobDetailIntent.Advance) }, Modifier.fillMaxWidth(), loading = state.busy)
+        if (proof != null) TowAlongPhoto(proof.bytes, "Delivery photo")
+        TowAlongButton(
+            if (proof == null) "Add delivery photo" else "Choose another", takeProof, Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline, icon = TowAlongIcons.Upload, enabled = !state.busy,
+        )
     }
     if (state.isCustomer && job.status.customerCanCancel) {
         TowAlongButton(
