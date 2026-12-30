@@ -22,6 +22,11 @@ object TowAlongIcons {
     val List = icon("List", "M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01")
     val Truck = icon("Truck", "M2 6h11v10H2z M13 10h5l3 3v3h-8 M5 17.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0 M15.5 17.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0")
     val Person = icon("Person", "M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M4 21c0-4 3.6-6 8-6s8 2 8 6")
+    val Settings = icon(
+        "Settings",
+        "M4 6h8 M16 6h4 M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M4 12h2 M10 12h10 M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0 " +
+            "M4 18h10 M18 18h2 M14 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+    )
     val Phone = icon("Phone", "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z")
     val Upload = icon("Upload", "M12 16V4 M7 9l5-5 5 5 M4 17v3h16v-3")
     val Navigation = icon("Navigation", "M21 3L3 10.5l7.5 3 3 7.5z")

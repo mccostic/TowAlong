@@ -28,7 +28,7 @@ trucks and tows are then stored in Firebase and shared between phones. For stree
 ```
 androidApp/  iosApp/     Platform entry points
 shared/                  Composition root: DI, navigation, iOS framework
-feature/                 auth, request, jobs, drive, account
+feature/                 auth, request, jobs, drive, account, settings
 core/model               Domain types and route matching (pure Kotlin)
 core/mvi                 MviViewModel and effect collection
 core/data                Repository interfaces and the demo backend

@@ -52,7 +52,6 @@ sealed interface DriveIntent {
     data class Attach(val kind: DocumentKind, val file: DocumentFile) : DriveIntent
     data class EditTrip(val form: TripForm) : DriveIntent
     data object PostTrip : DriveIntent
-    data class SetTakingWork(val taking: Boolean) : DriveIntent
     data class WithdrawTrip(val tripId: String) : DriveIntent
 }
 

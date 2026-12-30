@@ -1,13 +1,6 @@
 package com.towalong.app.feature.account
 
-import com.towalong.app.designsystem.patterns.TruckWeightChoice
-import com.towalong.app.model.TruckType
-import com.towalong.app.model.Truck
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import com.towalong.app.maps.PlaceField
-import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
@@ -94,7 +87,7 @@ internal fun AccountContent(
                     { onIntent(AccountIntent.RoleChanged(it)) },
                 )
             } else if (isCompany) {
-                Company(state.company, state.truck, onIntent)
+                Company(state.company)
             } else {
                 TowAlongBadge("Customer", tone = Tone.Info)
             }
@@ -123,9 +116,9 @@ internal fun AccountContent(
     }
 }
 
-/** What the company registered. None of it is edited here; the name never changes. */
+/** What the company registered. What it can change about its work is on the Settings tab. */
 @Composable
-private fun Company(company: ProviderDetails?, truck: Truck?, onIntent: (AccountIntent) -> Unit) {
+private fun Company(company: ProviderDetails?) {
     if (company == null) {
         TowAlongAlert("Register your company on the Drive tab.")
         return
@@ -143,19 +136,6 @@ private fun Company(company: ProviderDetails?, truck: Truck?, onIntent: (Account
             else -> TowAlongBadge("In review", tone = Tone.Warning)
         }
     }
-    // One turned down sends the whole application again, on the Drive tab.
-    if (truck != null && company.status in listOf(ProviderStatus.APPROVED, ProviderStatus.PENDING)) {
-        fun change(changed: Truck) = onIntent(AccountIntent.TruckChanged(changed))
-        TowAlongText("Truck", role = TextRole.Subtitle)
-        TowAlongScrollingChoices(TruckType.entries, truck.type, { it.label }, { change(truck.copy(type = it)) })
-        TowAlongText("Heaviest vehicle you can carry", muted = true)
-        TruckWeightChoice(truck.maxWeightKg) { change(truck.copy(maxWeightKg = it)) }
-        TowAlongDivider()
-    }
-    if (company.status == ProviderStatus.APPROVED) {
-        NearbyNow(company, onIntent)
-        TowAlongDivider()
-    }
     TowAlongText("Documents", role = TextRole.Subtitle)
     DocumentKind.entries.forEach { kind ->
         val onFile = kind in company.documents
@@ -166,56 +146,6 @@ private fun Company(company: ProviderDetails?, truck: Truck?, onIntent: (Account
         )
     }
     TowAlongDivider()
-}
-
-private val RADII = listOf(25, 50, 100, 150)
-
-/** Far enough for any run in the province and its neighbours. */
-private const val MAX_RADIUS_KM = 1000
-
-/** How far around to be offered jobs: one of the usual distances, or one typed in. */
-@Composable
-private fun RadiusChoice(radiusKm: Int, onChoose: (Int) -> Unit) {
-    var typing by remember { mutableStateOf(false) }
-    val custom = radiusKm !in RADII
-    // Null stands for "Custom", which shows the distance once one is in use.
-    TowAlongScrollingChoices(
-        RADII + null,
-        radiusKm.takeIf { !custom && !typing },
-        { it?.let { km -> "$km km" } ?: if (custom) "Custom: $radiusKm km" else "Custom" },
-        { km ->
-            typing = km == null
-            if (km != null) onChoose(km)
-        },
-    )
-    if (typing) {
-        var typed by remember { mutableStateOf(if (custom) radiusKm.toString() else "") }
-        val km = typed.toIntOrNull()?.takeIf { it in 1..MAX_RADIUS_KM }
-        TowAlongTextField(
-            typed, { typed = it.take(4) }, "Radius in km",
-            helper = "From 1 to $MAX_RADIUS_KM km", keyboardType = KeyboardType.Number, digitsOnly = true,
-        )
-        // Saved on the button, not on each digit typed.
-        TowAlongButton(
-            "Use this radius",
-            {
-                typing = false
-                onChoose(km!!)
-            },
-            variant = ButtonVariant.Outline, size = ButtonSize.Small, enabled = km != null,
-        )
-    }
-}
-
-/** Where to be offered jobs from. The jobs themselves are on the Jobs tab. */
-@Composable
-private fun NearbyNow(company: ProviderDetails, onIntent: (AccountIntent) -> Unit) {
-    val at = company.availableAt
-    val radius = company.availableRadiusKm
-    TowAlongText("Nearby now", role = TextRole.Subtitle)
-    TowAlongText("Say where you are to be offered jobs around there. They show under Jobs.", muted = true)
-    PlaceField("Take jobs near", "Choose where you are", at) { onIntent(AccountIntent.SetAvailability(it, radius)) }
-    if (at != null) RadiusChoice(radius) { onIntent(AccountIntent.SetAvailability(at, it)) }
 }
 
 /** The role badge, the note about the phone number, the two fields and the button. */

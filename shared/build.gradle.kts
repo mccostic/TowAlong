@@ -31,6 +31,7 @@ kotlin {
                 implementation(project(":feature:jobs"))
                 implementation(project(":feature:drive"))
                 implementation(project(":feature:account"))
+                implementation(project(":feature:settings"))
                 implementation(libs.androidx.lifecycle.viewmodelCompose)
                 implementation(libs.androidx.lifecycle.runtimeCompose)
                 implementation(libs.androidx.navigation.compose)

@@ -15,6 +15,7 @@ import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.gallery.DesignSystemGallery
 import com.towalong.app.feature.account.AccountScreen
+import com.towalong.app.feature.settings.SettingsScreen
 import com.towalong.app.feature.drive.DriveScreen
 import com.towalong.app.feature.jobs.JobDetailScreen
 import com.towalong.app.feature.jobs.JobsScreen
@@ -24,6 +25,7 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object RequestRoute
 @Serializable internal data object JobsRoute
 @Serializable internal data object DriveRoute
+@Serializable internal data object SettingsRoute
 @Serializable internal data object AccountRoute
 @Serializable internal data object GalleryRoute
 @Serializable internal data class JobRoute(val jobId: String)
@@ -33,7 +35,12 @@ private class Tab(val route: Any, val item: BottomBarItem)
 private val jobs = Tab(JobsRoute, BottomBarItem("Jobs", TowAlongIcons.List))
 private val account = Tab(AccountRoute, BottomBarItem("Account", TowAlongIcons.Person))
 private val customerTabs = listOf(Tab(RequestRoute, BottomBarItem("Request", TowAlongIcons.Pin)), jobs, account)
-private val companyTabs = listOf(Tab(DriveRoute, BottomBarItem("Drive", TowAlongIcons.Truck)), jobs, account)
+private val companyTabs = listOf(
+    Tab(DriveRoute, BottomBarItem("Drive", TowAlongIcons.Truck)),
+    jobs,
+    Tab(SettingsRoute, BottomBarItem("Settings", TowAlongIcons.Settings)),
+    account,
+)
 
 @Composable
 internal fun MainScaffold(isCompany: Boolean) {
@@ -61,6 +68,7 @@ internal fun MainScaffold(isCompany: Boolean) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob) }
             composable<DriveRoute> { DriveScreen() }
+            composable<SettingsRoute> { SettingsScreen() }
             composable<AccountRoute> {
                 // The component gallery is a development aid, so only demo builds link to it.
                 AccountScreen(
