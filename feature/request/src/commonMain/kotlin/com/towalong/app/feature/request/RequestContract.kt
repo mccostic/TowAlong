@@ -40,6 +40,8 @@ data class RequestForm(
     val photos: List<DocumentFile> = emptyList(),
     /** Null means as soon as possible. */
     val scheduledFor: Instant? = null,
+    /** The expired job being asked again. */
+    val repeatOf: String? = null,
 ) {
     val hasRoute: Boolean get() = pickup != null && dropoff != null && pickup != dropoff
 

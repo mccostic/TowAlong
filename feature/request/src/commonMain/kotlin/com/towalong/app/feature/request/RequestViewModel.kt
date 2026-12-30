@@ -59,6 +59,8 @@ class RequestViewModel(
             val job = jobs.observeMyJobs().mapNotNull { outcome ->
                 (outcome as? Outcome.Success)?.value?.find { it.id == jobId }
             }.first()
+            // Only a first request can be asked again.
+            if (job.request.repeatOf != null) return@launchOnce mutate(RequestMutation.Sent)
             // Stored, so that the old request doesn't stay open. On the side: the new one needn't wait for it.
             if (job.status == JobStatus.EXPIRED) launch { jobs.expire(job.id) }
             val vehicles = job.request.vehicles.mapIndexed { index, vehicle ->
@@ -67,7 +69,7 @@ class RequestViewModel(
             }
             val form = RequestForm(
                 pickup = job.request.pickup, dropoff = job.request.dropoff, note = job.request.note,
-                added = vehicles.dropLast(1),
+                added = vehicles.dropLast(1), repeatOf = job.id,
             )
             switchTo(form.holding(vehicles.last()))
             // Where the time is chosen.
@@ -257,6 +259,7 @@ class RequestViewModel(
             moreVehicles = vehicles.drop(1),
             note = note.trim(),
             scheduledFor = scheduledFor,
+            repeatOf = repeatOf,
         )
     }
 
