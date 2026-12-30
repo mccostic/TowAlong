@@ -53,13 +53,12 @@ fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel
                 }
             }
             if (at == null) return@Column
-            val you = stringResource(Res.string.you_are_here)
             val pins = requests.map { job ->
                 val weight = stringResource(Res.string.kg, job.request.vehicles.sumOf { it.weightKg })
                 // Each car points the way it is to be taken.
                 val heading = job.request.pickup.location.headingTo(job.request.dropoff.location)
                 MapPin(job.id, job.request.pickup.location, job.request.pickup.name, weight, heading, job.id == state.selectedId)
-            } + MapPin("", at.location, you)
+            }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 AreaMap(at.location, state.radiusKm, pins, { onIntent(RequestsMapIntent.Select(it)) }, Modifier.fillMaxSize()) {
                     // Without a map the requests are still here to be read.

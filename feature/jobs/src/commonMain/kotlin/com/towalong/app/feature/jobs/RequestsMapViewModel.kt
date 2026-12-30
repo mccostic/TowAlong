@@ -16,7 +16,7 @@ data class RequestsMapState(
     val located: Boolean = false,
     /** Null while loading. */
     val requests: List<Job>? = null,
-    /** The request whose pin was pressed. Pressing one's own marker, with no id, puts it away. */
+    /** The request whose car was pressed. Pressing it again, or the map, puts it away. */
     val selectedId: String? = null,
     val error: AppError? = null,
 ) {
@@ -70,7 +70,7 @@ class RequestsMapViewModel(
     override fun reduce(state: RequestsMapState, mutation: RequestsMapMutation): RequestsMapState = when (mutation) {
         is RequestsMapMutation.Located -> state.copy(at = mutation.at, radiusKm = mutation.radiusKm, located = true, error = null)
         is RequestsMapMutation.Loaded -> state.copy(requests = mutation.requests)
-        is RequestsMapMutation.Selected -> state.copy(selectedId = mutation.jobId)
+        is RequestsMapMutation.Selected -> state.copy(selectedId = mutation.jobId.takeIf { it != state.selectedId })
         is RequestsMapMutation.Failed -> state.copy(error = mutation.error)
     }
 }

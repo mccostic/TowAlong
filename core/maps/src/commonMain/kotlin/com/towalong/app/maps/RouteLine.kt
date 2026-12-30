@@ -17,10 +17,7 @@ data class RouteDrawing(
     val pins: List<MapPin> = emptyList(),
 )
 
-/**
- * A vehicle on the map, seen from above, with a few words about it. One with an [id] is a car to be fetched, its
- * words below it; one without is the tow truck looking, its words above so the two don't collide.
- */
+/** A car to be fetched, seen from above on the map, with a few words about it below. */
 data class MapPin(
     val id: String,
     val at: LatLng,

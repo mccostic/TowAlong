@@ -1,6 +1,5 @@
 package com.towalong.app.maps
 
-import towalong.core.designsystem.generated.resources.map_tow_truck
 import towalong.core.designsystem.generated.resources.map_car
 import towalong.core.designsystem.generated.resources.Res
 import org.jetbrains.compose.resources.painterResource
@@ -88,6 +87,11 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
     MapboxMap(
         modifier, mapViewportState = viewport, mapState = mapState,
         style = { MapStyle(style = TOWALONG_MAP_STYLE) },
+        // A press on the map itself, not on a car, puts away whatever was picked.
+        onMapClickListener = {
+            if (area) onPin("")
+            false
+        },
     ) {
         MapEffect(Unit) { view -> view.mapboxMap.subscribeMapLoaded { ready.value() } }
         if (route.area.size > 1) {
@@ -98,7 +102,7 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
                 lineJoin = LineJoin.ROUND
             }
         }
-        route.pins.forEach { pin -> key(pin.id) { VehiclePin(pin, accent, ink, paper) { onPin(pin.id) } } }
+        route.pins.forEach { pin -> key(pin.id) { CarPin(pin, accent, ink, paper) { onPin(pin.id) } } }
         if (route.line.size > 1) {
             PolylineAnnotation(route.line.map { it.point() }) {
                 lineColor = accent
@@ -143,22 +147,13 @@ private fun Pin(at: LatLng, letter: String, fill: Color, onFill: Color) {
     }
 }
 
-/** A vehicle centred on its spot, with its words in a small plate below a car or above the truck. */
+/** A car centred on its spot and turned to its heading, with its words in a small plate below. */
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
 @MapboxMapComposable
-private fun VehiclePin(pin: MapPin, accent: Color, ink: Color, paper: Color, onClick: () -> Unit) {
-    val mine = pin.id.isEmpty()
-    val fill = when {
-        mine -> ink
-        pin.selected -> accent
-        else -> paper
-    }
-    val onFill = when {
-        mine -> paper
-        pin.selected -> Color.White
-        else -> ink
-    }
+private fun CarPin(pin: MapPin, accent: Color, ink: Color, paper: Color, onClick: () -> Unit) {
+    val fill = if (pin.selected) accent else paper
+    val onFill = if (pin.selected) Color.White else ink
     ViewAnnotation(
         viewAnnotationOptions {
             geometry(pin.at.point())
@@ -177,19 +172,14 @@ private fun VehiclePin(pin: MapPin, accent: Color, ink: Color, paper: Color, onC
                 if (pin.detail.isNotEmpty()) TowAlongText(pin.detail, role = TextRole.Caption, color = onFill)
             }
         }
-        // The words are laid out unseen on the other side too, which leaves the vehicle in the middle, on its spot.
-        val unseen = Modifier.alpha(0f)
         Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-            words(if (mine) Modifier else unseen)
-            // A square, so that the vehicle has room to turn.
-            Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-                Image(
-                    painterResource(if (mine) Res.drawable.map_tow_truck else Res.drawable.map_car),
-                    null,
-                    Modifier.size(width = 30.dp, height = 52.dp).rotate(pin.heading),
-                )
+            // The words are laid out unseen above too, which leaves the car in the middle, on its spot.
+            words(Modifier.alpha(0f))
+            // A square, so that the car has room to turn.
+            Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
+                Image(painterResource(Res.drawable.map_car), null, Modifier.size(width = 32.dp, height = 59.dp).rotate(pin.heading))
             }
-            words(if (mine) unseen else Modifier)
+            words(Modifier)
         }
     }
 }

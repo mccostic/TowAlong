@@ -25,6 +25,7 @@ private final class MapboxMapHandle: MapViewHandle {
     private let labels: PointAnnotationManager
     private let onPin: (String) -> Void
     private var cameraObserver: AnyCancelable?
+    private var tapObserver: AnyCancelable?
     private var loadObserver: AnyCancelable?
     private var drawnEnds: [CLLocationCoordinate2D?] = [nil, nil]
 
@@ -46,6 +47,8 @@ private final class MapboxMapHandle: MapViewHandle {
         areaLines = map.annotations.makePolylineAnnotationManager()
         labels = map.annotations.makePointAnnotationManager()
         labels.iconAllowOverlap = true
+        // A press on the map itself, not on a car, puts away whatever was picked.
+        tapObserver = map.gestures.onMapTap.observe { _ in onPin("") }
         loadObserver = map.mapboxMap.onMapLoaded.observeNext { _ in onReady() }
         cameraObserver = map.mapboxMap.onCameraChanged.observe { [weak map] _ in
             if let center = map?.mapboxMap.cameraState.center { onCenter(center) }
@@ -98,8 +101,8 @@ private final class MapboxMapHandle: MapViewHandle {
         labels.annotations = pins.map { item in
             var annotation = PointAnnotation(id: "label-\(item.id)", coordinate: item.at.coordinate)
             annotation.image = .init(
-                image: vehicleImage(item),
-                name: "vehicle-\(item.id)-\(item.label)-\(item.detail)-\(item.heading)-\(item.selected)"
+                image: carImage(item),
+                name: "car-\(item.id)-\(item.label)-\(item.detail)-\(item.heading)-\(item.selected)"
             )
             annotation.iconAnchor = .center
             annotation.symbolSortKey = item.selected ? 1 : 0
@@ -111,30 +114,29 @@ private final class MapboxMapHandle: MapViewHandle {
         }
     }
 
-    /// A vehicle seen from above, turned to its heading, with its words in a small plate below a car or above the
-    /// truck, as on Android. The vehicle is in the middle of the picture, which is what sits on the spot.
-    private func vehicleImage(_ item: MapPin) -> UIImage {
-        let mine = item.id.isEmpty
-        let fill: UIColor = mine ? .black : item.selected ? .brand : .white
-        let text: UIColor = mine || item.selected ? .white : .black
+    /// A car seen from above, turned to its heading, with its words in a small plate below, as on Android. The
+    /// car is in the middle of the picture, which is what sits on the spot.
+    private func carImage(_ item: MapPin) -> UIImage {
+        let fill: UIColor = item.selected ? .brand : .white
+        let text: UIColor = item.selected ? .white : .black
         let style: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: text]
         let cut = item.label.count > 24 ? String(item.label.prefix(23)) + "…" : item.label
         let lines = [cut, item.detail].filter { !$0.isEmpty }.map { NSAttributedString(string: $0, attributes: style) }
         let lineHeight = ceil(lines.first?.size().height ?? 0)
         let plateWidth = ceil(lines.map { $0.size().width }.max() ?? 0) + 16
         let plateHeight = lineHeight * CGFloat(lines.count) + 6
-        // Room for the vehicle to turn in.
-        let box: CGFloat = 58
+        // Room for the car to turn in.
+        let box: CGFloat = 62
         let size = CGSize(width: max(plateWidth, box), height: box + plateHeight * 2)
         return UIGraphicsImageRenderer(size: size).image { renderer in
             let context = renderer.cgContext
             context.saveGState()
             context.translateBy(x: size.width / 2, y: size.height / 2)
             context.rotate(by: CGFloat(item.heading) * .pi / 180)
-            UIImage(named: mine ? "map_tow_truck" : "map_car")?.draw(in: CGRect(x: -15, y: -26, width: 30, height: 52))
+            UIImage(named: "map_car")?.draw(in: CGRect(x: -16, y: -29.5, width: 32, height: 59))
             context.restoreGState()
 
-            let top = mine ? 0 : plateHeight + box
+            let top = plateHeight + box
             fill.setFill()
             UIBezierPath(
                 roundedRect: CGRect(x: (size.width - plateWidth) / 2, y: top, width: plateWidth, height: plateHeight),
