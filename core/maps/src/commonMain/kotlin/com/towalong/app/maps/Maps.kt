@@ -74,11 +74,7 @@ fun RoutePreview(from: Place?, to: Place?) {
         }
     }
     // Framed for the whole road from the start, so the camera holds still while it is traced.
-    val scene = remember(from, to, road) {
-        val framed = sceneFor(listOfNotNull(from?.location, to?.location), road)
-        // Zoomed out a little so the pins, which stand above their places, are not cut off.
-        if (from != null && to != null) framed.copy(zoom = framed.zoom - 0.3) else framed
-    }
+    val scene = remember(from, to, road) { sceneFor(listOfNotNull(from?.location, to?.location), road) }
     ControlledMap(
         scene, Modifier.fillMaxWidth().height(380.dp),
         RouteDrawing(from?.location, to?.location, road.upTo(traced.value)),

@@ -19,6 +19,8 @@ import platform.UIKit.UIView
 interface MapViewHandle {
     val view: UIView
     fun moveCamera(center: LatLng, zoom: Double)
+    /** Shows all of [points], keeping clear the margins given, and going no closer than [maxZoom]. */
+    fun fit(points: List<LatLng>, top: Double, left: Double, bottom: Double, right: Double, maxZoom: Double)
     fun zoomBy(delta: Double)
     /** Puts [center] in the middle, closing in to at least [zoom] when it is given. */
     fun follow(center: LatLng, zoom: Double)
@@ -73,7 +75,14 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
         update = {
             if (shown[0] != scene) {
                 shown[0] = scene
-                map.moveCamera(scene.center, scene.zoom)
+                if (scene.fit.size > 1) {
+                    map.fit(
+                        scene.fit, FIT_TOP.toDouble(), FIT_LEFT.toDouble(), FIT_BOTTOM.toDouble(), FIT_RIGHT.toDouble(),
+                        CLOSEST_FIT_ZOOM,
+                    )
+                } else {
+                    map.moveCamera(scene.center, scene.zoom)
+                }
             }
             if (drawn[0] != route) {
                 drawn[0] = route

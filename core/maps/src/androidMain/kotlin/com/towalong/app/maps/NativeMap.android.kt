@@ -1,5 +1,9 @@
 package com.towalong.app.maps
 
+import com.mapbox.maps.plugin.viewport.data.OverviewViewportStateOptions
+import com.mapbox.maps.EdgeInsets
+import com.mapbox.geojson.LineString
+import androidx.compose.ui.platform.LocalDensity
 import com.mapbox.maps.plugin.gestures.gestures
 import com.mapbox.maps.plugin.gestures.OnMoveListener
 import com.mapbox.maps.plugin.animation.MapAnimationOptions
@@ -67,10 +71,28 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
             zoom(scene.zoom)
         }
     }
-    LaunchedEffect(scene.center, scene.zoom, scene.request) {
-        viewport.setCameraOptions {
-            center(scene.center.point())
-            zoom(scene.zoom)
+    val density = LocalDensity.current
+    LaunchedEffect(scene.center, scene.zoom, scene.fit, scene.request) {
+        if (scene.fit.size > 1) {
+            // The overview works the zoom out from the size of the map, once it has one.
+            val padding = with(density) {
+                EdgeInsets(
+                    FIT_TOP.dp.toPx().toDouble(), FIT_LEFT.dp.toPx().toDouble(),
+                    FIT_BOTTOM.dp.toPx().toDouble(), FIT_RIGHT.dp.toPx().toDouble(),
+                )
+            }
+            viewport.transitionToOverviewState(
+                OverviewViewportStateOptions.Builder()
+                    .geometry(LineString.fromLngLats(scene.fit.map { it.point() }))
+                    .geometryPadding(padding)
+                    .maxZoom(CLOSEST_FIT_ZOOM)
+                    .build(),
+            )
+        } else {
+            viewport.setCameraOptions {
+                center(scene.center.point())
+                zoom(scene.zoom)
+            }
         }
     }
     // Only the presses not yet acted on.

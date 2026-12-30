@@ -16,4 +16,11 @@ class CameraTest {
 
     @Test
     fun aSinglePointIsShownClose() = assertEquals(14.0, sceneFor(listOf(LatLng(46.0, -64.0))).zoom)
+
+    @Test
+    fun twoPlacesAreFittedToTheMapAndOneIsNot() {
+        val places = listOf(LatLng(46.09, -64.78), LatLng(45.96, -66.64))
+        assertEquals(places, sceneFor(places).fit)
+        assertEquals(emptyList(), sceneFor(places.take(1)).fit)
+    }
 }

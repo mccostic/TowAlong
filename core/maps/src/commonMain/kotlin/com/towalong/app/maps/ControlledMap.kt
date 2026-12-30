@@ -1,5 +1,6 @@
 package com.towalong.app.maps
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,8 @@ internal fun ControlledMap(
     var reframes by remember { mutableStateOf(0) }
     var following by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
+    // A new picture to show, a new leg or an arrival, ends following.
+    LaunchedEffect(scene.fit) { following = false }
     Box(modifier) {
         NativeMap(
             scene.copy(request = scene.request + reframes), onCenter, Modifier.fillMaxSize(), route, onReady, onPin,
