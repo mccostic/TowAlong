@@ -27,12 +27,13 @@ class HttpClientFactory(private val logger: AppLogger, private val logRequests: 
         expectSuccess = true
         defaultRequest { accept(ContentType.Application.Json) }
         install(ContentNegotiation) {
-            json(
-                Json {
-                    ignoreUnknownKeys = true
-                    explicitNulls = false
-                },
-            )
+            val format = Json {
+                ignoreUnknownKeys = true
+                explicitNulls = false
+            }
+            json(format)
+            // Some services, vPIC's vehicle specifications among them, still label JSON the old way.
+            json(format, ContentType("text", "json"))
         }
         install(HttpTimeout) {
             connectTimeoutMillis = 15_000
