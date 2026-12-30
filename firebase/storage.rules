@@ -42,7 +42,7 @@ service firebase.storage {
       allow create, update: if request.auth != null && request.auth.uid == provider
         && picture()
         && theJob().providerId == request.auth.uid
-        && theJob().status == 'LOADED'
+        && theJob().status == 'ARRIVED'
         && !suspended();
     }
 

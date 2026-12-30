@@ -45,7 +45,15 @@ data class TowRequest(
 }
 
 enum class JobStatus {
-    OPEN, ACCEPTED, EN_ROUTE, LOADED, DELIVERED, CANCELLED;
+    OPEN, ACCEPTED,
+    /** On the way to the pick-up. */
+    EN_ROUTE,
+    LOADED,
+    /** Loaded and on the way to the drop-off. */
+    IN_TRANSIT,
+    /** At the drop-off, where the delivery picture is taken. */
+    ARRIVED,
+    DELIVERED, CANCELLED;
 
     val isFinished: Boolean get() = this == DELIVERED || this == CANCELLED
 
@@ -54,7 +62,9 @@ enum class JobStatus {
         get() = when (this) {
             ACCEPTED -> EN_ROUTE
             EN_ROUTE -> LOADED
-            LOADED -> DELIVERED
+            LOADED -> IN_TRANSIT
+            IN_TRANSIT -> ARRIVED
+            ARRIVED -> DELIVERED
             OPEN, DELIVERED, CANCELLED -> null
         }
 
@@ -62,7 +72,7 @@ enum class JobStatus {
     val customerCanCancel: Boolean get() = this == OPEN || this == ACCEPTED || this == EN_ROUTE
 
     /** The truck gets the customer's number only once the customer can no longer call the job off. */
-    val sharesCustomerPhone: Boolean get() = this == LOADED || this == DELIVERED
+    val sharesCustomerPhone: Boolean get() = this == LOADED || this == IN_TRANSIT || this == ARRIVED || this == DELIVERED
 }
 
 data class Job(

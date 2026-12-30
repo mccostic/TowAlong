@@ -80,6 +80,8 @@
     <string name="job_accepted">Camion confirmé</string>
     <string name="job_en_route">Camion en route</string>
     <string name="job_loaded">Véhicule chargé</string>
+    <string name="job_in_transit">En route vers la destination</string>
+    <string name="job_arrived">Arrivé à destination</string>
     <string name="job_delivered">Livré</string>
     <string name="job_cancelled">Annulé</string>
     <string name="availability_available">Disponible</string>
@@ -211,6 +213,7 @@
     <string name="delivery_photo">Photo de livraison</string>
     <string name="contact">Contact</string>
     <string name="arrived">Arrivé à destination</string>
+    <string name="head_to_dropoff">Partir vers la destination</string>
     <string name="confirm_delivery">Confirmer la livraison</string>
     <string name="mark_as">Marquer : %1$s</string>
     <string name="accept_job">Accepter le travail</string>
@@ -331,5 +334,4 @@
         <item>V</item>
         <item>S</item>
     </string-array>
-    <string name="phone_after_loading">Le numéro s'affiche une fois le véhicule chargé</string>
 </resources>

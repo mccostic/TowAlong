@@ -66,6 +66,8 @@ class DemoBackendTest {
         assertEquals(Outcome.Failure(AppError.Conflict), backend.advance("demo-job", JobStatus.DELIVERED))
         backend.advance("demo-job", JobStatus.EN_ROUTE)
         backend.advance("demo-job", JobStatus.LOADED)
+        backend.advance("demo-job", JobStatus.IN_TRANSIT)
+        backend.advance("demo-job", JobStatus.ARRIVED)
         backend.deliver("demo-job", DocumentFile("proof.jpg", byteArrayOf(1)))
         assertEquals(JobStatus.DELIVERED, backend.observeMyJobs().value().single().status)
     }

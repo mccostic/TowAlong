@@ -153,7 +153,7 @@ service cloud.firestore {
 
       allow read: if staff(['OWNER', 'MANAGER', 'SUPPORT']);
       allow update: if staff(['OWNER', 'MANAGER', 'SUPPORT'])
-        && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'LOADED']
+        && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
         && request.resource.data.status == 'CANCELLED'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
 
@@ -233,9 +233,11 @@ service cloud.firestore {
           && !suspended(request.auth.uid)
           && ((changes(['status'])
               && ((resource.data.status == 'ACCEPTED' && request.resource.data.status == 'EN_ROUTE')
-                || (resource.data.status == 'EN_ROUTE' && request.resource.data.status == 'LOADED')))
+                || (resource.data.status == 'EN_ROUTE' && request.resource.data.status == 'LOADED')
+                || (resource.data.status == 'LOADED' && request.resource.data.status == 'IN_TRANSIT')
+                || (resource.data.status == 'IN_TRANSIT' && request.resource.data.status == 'ARRIVED')))
             // Delivering takes a picture; storage.rules decides who may put it there.
-            || (resource.data.status == 'LOADED' && request.resource.data.status == 'DELIVERED'
+            || (resource.data.status == 'ARRIVED' && request.resource.data.status == 'DELIVERED'
               && changes(['status', 'deliveryPhoto'])
               && request.resource.data.deliveryPhoto == 'proof/' + job + '/' + request.auth.uid));
       }
@@ -263,7 +265,7 @@ service cloud.firestore {
         allow read: if request.auth != null
           && (parent().customerId == request.auth.uid
             || (parent().providerId == request.auth.uid
-              && (side != 'customer' || parent().status in ['LOADED', 'DELIVERED'])));
+              && (side != 'customer' || parent().status in ['LOADED', 'IN_TRANSIT', 'ARRIVED', 'DELIVERED'])));
         allow create: if request.auth != null
           && text(request.resource.data.name)
           && ((side == 'customerName' && request.resource.data.keys().hasOnly(['name'])

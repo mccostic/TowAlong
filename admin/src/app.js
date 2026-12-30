@@ -237,7 +237,7 @@ function jobs() {
         badge(job.status),
         button(open ? 'Hide' : 'Contacts', () => openJob(open ? null : job.id))),
       open && h('div', { class: 'details' }, !contacts ? h('p', { class: 'muted' }, 'Loading…') : contacts.map((line) => h('p', {}, line))),
-      can(state.role, 'cancelJobs') && ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'LOADED'].includes(job.status) &&
+      can(state.role, 'cancelJobs') && ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'LOADED', 'IN_TRANSIT', 'ARRIVED'].includes(job.status) &&
         h('div', { class: 'actions' }, button('Cancel job', () => confirm('Cancel this job? Neither side can undo it.') &&
           act(() => updateDoc(doc(db, 'jobs', job.id), { status: 'CANCELLED' })), 'danger')))
   })]

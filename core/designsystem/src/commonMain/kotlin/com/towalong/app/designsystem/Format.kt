@@ -84,6 +84,8 @@ val JobStatus.label: String
         JobStatus.ACCEPTED -> Res.string.job_accepted
         JobStatus.EN_ROUTE -> Res.string.job_en_route
         JobStatus.LOADED -> Res.string.job_loaded
+        JobStatus.IN_TRANSIT -> Res.string.job_in_transit
+        JobStatus.ARRIVED -> Res.string.job_arrived
         JobStatus.DELIVERED -> Res.string.job_delivered
         JobStatus.CANCELLED -> Res.string.job_cancelled
     },

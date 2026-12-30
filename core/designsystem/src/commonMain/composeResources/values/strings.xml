@@ -80,6 +80,8 @@
     <string name="job_accepted">Truck confirmed</string>
     <string name="job_en_route">Truck on the way</string>
     <string name="job_loaded">Vehicle loaded</string>
+    <string name="job_in_transit">On the way to drop-off</string>
+    <string name="job_arrived">At drop-off</string>
     <string name="job_delivered">Delivered</string>
     <string name="job_cancelled">Cancelled</string>
     <string name="availability_available">Available</string>
@@ -211,6 +213,7 @@
     <string name="delivery_photo">Delivery photo</string>
     <string name="contact">Contact</string>
     <string name="arrived">Arrived at drop-off</string>
+    <string name="head_to_dropoff">Head to drop-off</string>
     <string name="confirm_delivery">Confirm delivery</string>
     <string name="mark_as">Mark: %1$s</string>
     <string name="accept_job">Accept job</string>
@@ -331,5 +334,4 @@
         <item>F</item>
         <item>S</item>
     </string-array>
-    <string name="phone_after_loading">Phone number shows once the vehicle is loaded</string>
 </resources>

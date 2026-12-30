@@ -111,6 +111,8 @@ class FirebaseJobsTest {
         jobs.accept(id)
         jobs.advance(id, JobStatus.EN_ROUTE)
         jobs.advance(id, JobStatus.LOADED)
+        jobs.advance(id, JobStatus.IN_TRANSIT)
+        jobs.advance(id, JobStatus.ARRIVED)
         jobs.deliver(id, DocumentFile("proof.jpg", byteArrayOf(1)))
         assertEquals(JobStatus.DELIVERED, mine().status)
         assertEquals("proof/$id/truck", mine().deliveryPhoto)
