@@ -1,5 +1,7 @@
 package com.towalong.app.feature.jobs
 
+import kotlinx.coroutines.flow.filterNotNull
+import com.towalong.app.model.Availability
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.AuthRepository
@@ -27,13 +29,17 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) : MviViewM
             }
         }
         launch {
-            profiles.observeProfile().collect { outcome ->
-                if (outcome is Outcome.Success) {
-                    val profile = outcome.value
-                    val approved = profile.providerStatus == ProviderStatus.APPROVED
-                    mutate(JobsMutation.Located(profile.provider?.availableAt, approved))
-                }
-            }
+            // Where the company is and what it is doing decide what, if anything, it is offered.
+            combine(profiles.observeProfile(), jobs.observeMyJobs()) { profile, mine ->
+                if (profile !is Outcome.Success) return@combine null
+                val provider = profile.value.provider
+                val found = (mine as? Outcome.Success)?.value.orEmpty()
+                JobsMutation.Located(
+                    provider?.availableAt,
+                    approved = provider?.status == ProviderStatus.APPROVED,
+                    availability = provider?.availability(profile.value.userId, found) ?: Availability.AVAILABLE,
+                )
+            }.filterNotNull().collect { mutate(it) }
         }
     }
 
@@ -42,7 +48,7 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) : MviViewM
     override fun reduce(state: JobsState, mutation: JobsMutation): JobsState = when (mutation) {
         is JobsMutation.Loaded -> state.copy(jobs = mutation.jobs, error = null)
         is JobsMutation.NearbyLoaded -> state.copy(nearby = mutation.jobs)
-        is JobsMutation.Located -> state.copy(at = mutation.at, approved = mutation.approved)
+        is JobsMutation.Located -> state.copy(at = mutation.at, approved = mutation.approved, availability = mutation.availability)
         // Keep showing the last good list.
         is JobsMutation.Failed -> state.copy(error = mutation.error)
     }

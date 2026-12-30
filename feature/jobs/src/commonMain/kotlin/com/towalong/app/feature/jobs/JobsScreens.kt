@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.model.Availability
 import com.towalong.app.designsystem.styles.ButtonSize
 import androidx.compose.foundation.layout.ColumnScope
 import com.towalong.app.designsystem.components.TowAlongDivider
@@ -99,6 +100,10 @@ private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit) {
     val at = state.at
     val nearby = state.nearby
     when {
+        state.availability == Availability.NOT_AVAILABLE ->
+            TowAlongText("You're set to not available. Change that on the Drive tab to be offered jobs.", muted = true)
+        state.availability == Availability.ON_JOB ->
+            TowAlongText("New jobs are paused while you're on one.", muted = true)
         at == null -> TowAlongText("Set where you are on the Account tab to be offered jobs around there.", muted = true)
         nearby == null -> TowAlongLoading { JobCardSkeleton() }
         nearby.isEmpty() -> TowAlongText("No open jobs near ${at.name} yet.", muted = true)

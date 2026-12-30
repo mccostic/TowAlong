@@ -1,5 +1,7 @@
 package com.towalong.app.feature.drive
 
+import com.towalong.app.model.Job
+import com.towalong.app.model.Availability
 import com.towalong.app.model.Truck
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
@@ -33,11 +35,16 @@ data class DriveState(
     val provider: ProviderDetails? = null,
     val application: Application = Application(),
     val tripForm: TripForm = TripForm(),
+    val userId: String = "",
+    /** The company's jobs, which say whether it is on one. */
+    val jobs: List<Job> = emptyList(),
     /** Null while loading. */
     val trips: List<Trip>? = null,
     val busy: Boolean = false,
     val error: AppError? = null,
-)
+) {
+    val availability: Availability get() = provider?.availability(userId, jobs) ?: Availability.AVAILABLE
+}
 
 sealed interface DriveIntent {
     data class EditApplication(val application: Application) : DriveIntent
@@ -45,11 +52,13 @@ sealed interface DriveIntent {
     data class Attach(val kind: DocumentKind, val file: DocumentFile) : DriveIntent
     data class EditTrip(val form: TripForm) : DriveIntent
     data object PostTrip : DriveIntent
+    data class SetTakingWork(val taking: Boolean) : DriveIntent
     data class WithdrawTrip(val tripId: String) : DriveIntent
 }
 
 sealed interface DriveMutation {
-    data class ProviderLoaded(val provider: ProviderDetails?) : DriveMutation
+    data class ProviderLoaded(val provider: ProviderDetails?, val userId: String = "") : DriveMutation
+    data class JobsLoaded(val jobs: List<Job>) : DriveMutation
     data class TripsLoaded(val trips: List<Trip>) : DriveMutation
     data class ApplicationEdited(val application: Application) : DriveMutation
     data class TripEdited(val form: TripForm) : DriveMutation

@@ -1,5 +1,7 @@
 package com.towalong.app.data.demo
 
+import com.towalong.app.data.BUSY
+import com.towalong.app.model.Availability
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
@@ -130,6 +132,16 @@ class DemoBackend(
             }
         }
 
+    override suspend fun setTakingWork(taking: Boolean): Outcome<Unit> {
+        val provider = approvedProvider() ?: return fail(AppError.NotAllowed)
+        return change { db ->
+            db.copy(
+                profile = db.profile.copy(provider = provider.copy(takingWork = taking)),
+                trips = if (taking) db.trips else db.trips.filterNot { it.providerId == db.me },
+            )
+        }
+    }
+
     override suspend fun setTruck(truck: Truck): Outcome<Unit> {
         val provider = db.value.profile.provider ?: return fail(AppError.NotAllowed)
         return change { db ->
@@ -153,8 +165,9 @@ class DemoBackend(
     private fun Trip.isUnderWay() = RouteMatcher.progress(this, clock.now()) < 1.0
 
     override suspend fun post(draft: TripDraft): Outcome<Unit> {
-        val provider = approvedProvider() ?: return fail(AppError.NotAllowed)
+        val provider = approvedProvider()?.takeIf { it.takingWork } ?: return fail(AppError.NotAllowed)
         if (draft.origin == draft.destination) return invalid("Pick two different places")
+        if (db.value.jobs.any { it.keepsBusy(me) }) return invalid(BUSY)
         // A straight line would match the wrong people, so no road means no listing.
         val route = when (val found = router.route(draft.origin, draft.destination)) {
             is Outcome.Success -> found.value
@@ -189,7 +202,8 @@ class DemoBackend(
     override fun observeNearbyJobs(): Flow<Outcome<List<Job>>> = watch { db ->
         val provider = db.profile.provider
         val at = provider?.availableAt
-        if (provider == null || at == null) emptyList() else db.jobs.filter { job ->
+        val free = provider?.availability(db.me, db.jobs) == Availability.AVAILABLE
+        if (provider == null || at == null || !free) emptyList() else db.jobs.filter { job ->
             job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me &&
                 provider.truck.canCarry(job.request.vehicles) &&
                 job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
@@ -221,9 +235,12 @@ class DemoBackend(
 
     override suspend fun accept(jobId: String): Outcome<Unit> {
         if (approvedProvider() == null) return fail(AppError.NotAllowed)
-        return onJob(jobId, { it.status == JobStatus.OPEN && it.customerId != me && (it.offeredTo ?: me) == me }) {
+        val accepted = onJob(jobId, { it.status == JobStatus.OPEN && it.customerId != me && (it.offeredTo ?: me) == me }) {
             it.copy(status = JobStatus.ACCEPTED, providerId = me, offeredTo = null)
         }
+        // Having taken a job, the truck stops being listed.
+        if (accepted is Outcome.Success) change { db -> db.copy(trips = db.trips.filterNot { it.providerId == db.me }) }
+        return accepted
     }
 
     override suspend fun decline(jobId: String) =

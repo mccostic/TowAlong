@@ -1,5 +1,6 @@
 package com.towalong.app.feature.drive
 
+import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.TripRepository
 import com.towalong.app.model.AppError
@@ -13,12 +14,18 @@ import com.towalong.app.mvi.MviViewModel
 class DriveViewModel(
     private val profiles: ProfileRepository,
     private val trips: TripRepository,
+    jobs: JobRepository,
 ) : MviViewModel<DriveIntent, DriveMutation, DriveState, Nothing>(DriveState()) {
 
     init {
         launch {
             profiles.observeProfile().collect { outcome ->
-                mutate(outcome.fold({ DriveMutation.ProviderLoaded(it.provider) }, DriveMutation::Failed))
+                mutate(outcome.fold({ DriveMutation.ProviderLoaded(it.provider, it.userId) }, DriveMutation::Failed))
+            }
+        }
+        launch {
+            jobs.observeMyJobs().collect { outcome ->
+                if (outcome is Outcome.Success) mutate(DriveMutation.JobsLoaded(outcome.value))
             }
         }
         launch {
@@ -37,6 +44,7 @@ class DriveViewModel(
             DriveIntent.Apply -> apply()
             DriveIntent.PostTrip -> postTrip()
             is DriveIntent.Attach -> attach(intent)
+            is DriveIntent.SetTakingWork -> act { profiles.setTakingWork(intent.taking) }
             is DriveIntent.WithdrawTrip -> act { trips.withdraw(intent.tripId) }
         }
     }
@@ -76,8 +84,10 @@ class DriveViewModel(
         is DriveMutation.ProviderLoaded -> state.copy(
             loading = false,
             provider = mutation.provider,
+            userId = mutation.userId,
             application = prefilled(state.application, mutation.provider),
         )
+        is DriveMutation.JobsLoaded -> state.copy(jobs = mutation.jobs)
         is DriveMutation.TripsLoaded -> state.copy(trips = mutation.trips)
         is DriveMutation.ApplicationEdited -> state.copy(application = mutation.application, error = null)
         is DriveMutation.TripEdited -> state.copy(tripForm = mutation.form, error = null)

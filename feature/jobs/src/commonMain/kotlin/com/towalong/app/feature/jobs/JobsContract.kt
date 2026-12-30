@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.model.Availability
 import com.towalong.app.model.Place
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
@@ -9,6 +10,7 @@ data class JobsState(
     val jobs: List<Job>? = null,
     /** Whether the company may take jobs; until then there are none to offer it. */
     val approved: Boolean = false,
+    val availability: Availability = Availability.AVAILABLE,
     /** Open jobs around where a company said it is. Null while loading. */
     val nearby: List<Job>? = null,
     /** Where that is; null if it hasn't said. */
@@ -19,7 +21,7 @@ data class JobsState(
 sealed interface JobsMutation {
     data class Loaded(val jobs: List<Job>) : JobsMutation
     data class NearbyLoaded(val jobs: List<Job>) : JobsMutation
-    data class Located(val at: Place?, val approved: Boolean) : JobsMutation
+    data class Located(val at: Place?, val approved: Boolean, val availability: Availability) : JobsMutation
     data class Failed(val error: AppError) : JobsMutation
 }
 

@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.model.Availability
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.Telemetry
 import com.towalong.app.model.AppError
@@ -75,7 +76,11 @@ internal class FirebaseJobRepository(
         val at = provider?.availableAt
         if (at == null || provider.status != ProviderStatus.APPROVED) return flowOf(emptyList())
         val unclaimed = mapOf("status" to JobStatus.OPEN.name, "offeredTo" to "")
-        return documents.observeWhere("jobs", unclaimed).map { found ->
+        val taken = documents.observeWhere("jobs", mapOf("providerId" to me))
+        return combine(documents.observeWhere("jobs", unclaimed), taken) { found, mine ->
+            // Nothing is offered to a truck that is switched off or has a job to do.
+            val free = provider.availability(me, mine.map { (id, data) -> jobOf(id, data) })
+            if (free != Availability.AVAILABLE) return@combine emptyList()
             found.map { (id, data) -> jobOf(id, data) }
                 .filter { job ->
                     job.customerId != me && provider.truck.canCarry(job.request.vehicles) &&
@@ -129,6 +134,12 @@ internal class FirebaseJobRepository(
             ),
         )
         telemetry.event("job_accepted")
+        // Having taken a job, the truck stops being listed. The job is taken whether or not this works.
+        try {
+            documents.delete("trips/$uid")
+        } catch (e: FirebaseFailure) {
+            telemetry.event("listing_not_removed")
+        }
     }
 
     override suspend fun decline(jobId: String): Outcome<Unit> = update(jobId, mapOf("offeredTo" to "", "tripId" to ""))

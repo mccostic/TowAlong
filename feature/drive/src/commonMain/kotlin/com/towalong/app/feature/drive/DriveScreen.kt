@@ -1,5 +1,8 @@
 package com.towalong.app.feature.drive
 
+import com.towalong.app.model.Availability
+import com.towalong.app.designsystem.components.TowAlongDivider
+import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.patterns.TruckWeightChoice
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
@@ -67,7 +70,8 @@ internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (D
         val actions: (@Composable ColumnScope.() -> Unit)? = when {
             state.loading -> null
             applying -> { { SubmitApplication(state, onIntent) } }
-            provider.status == ProviderStatus.APPROVED && state.trips?.isEmpty() == true -> { { ListTrip(state, onIntent) } }
+            provider.status == ProviderStatus.APPROVED && state.availability == Availability.AVAILABLE &&
+                state.trips?.isEmpty() == true -> { { ListTrip(state, onIntent) } }
             else -> null
         }
         TowAlongScreen(actions = actions) {
@@ -188,6 +192,28 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
 
 @Composable
 private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
+    val availability = state.availability
+    TowAlongText("Availability", role = TextRole.Subtitle)
+    TowAlongSegmentedControl(
+        listOf(true, false), state.provider?.takingWork != false,
+        { (if (it) Availability.AVAILABLE else Availability.NOT_AVAILABLE).label },
+        { onIntent(DriveIntent.SetTakingWork(it)) },
+    )
+    when (availability) {
+        Availability.NOT_AVAILABLE -> {
+            TowAlongText("Customers can't see or book you, and nearby jobs aren't offered to you.", muted = true)
+            return
+        }
+        Availability.ON_JOB -> {
+            TowAlongAlert(
+                "You're on a job, so your listing has stopped and no new jobs are offered until it's done.",
+                tone = Tone.Info,
+            )
+            return
+        }
+        Availability.AVAILABLE -> Unit
+    }
+    TowAlongDivider()
     TowAlongText("Heading somewhere?", role = TextRole.Subtitle)
     val trips = state.trips
     val listed = trips?.firstOrNull()
