@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.model.JobStatus
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.first
 import com.towalong.app.model.Problem
@@ -58,6 +59,8 @@ class RequestViewModel(
             val job = jobs.observeMyJobs().mapNotNull { outcome ->
                 (outcome as? Outcome.Success)?.value?.find { it.id == jobId }
             }.first()
+            // Stored, so that the old request doesn't stay open. On the side: the new one needn't wait for it.
+            if (job.status == JobStatus.EXPIRED) launch { jobs.expire(job.id) }
             val vehicles = job.request.vehicles.mapIndexed { index, vehicle ->
                 // A picture that can't be fetched is left out, and can be added again.
                 AddedVehicle(vehicle, job.photosOf(index).mapNotNull { (jobs.photo(it) as? Outcome.Success)?.value?.let(::picture) })
