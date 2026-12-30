@@ -363,4 +363,5 @@
     <string name="eta_detail">Arrives about %1$s · %2$s left</string>
     <string name="distance_km">%1$s km</string>
     <string name="distance_m">%1$s m</string>
+    <string name="tap_a_truck">Tap a truck on the map to see it and book.</string>
 </resources>

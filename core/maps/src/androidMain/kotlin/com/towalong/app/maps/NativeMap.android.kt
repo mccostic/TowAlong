@@ -197,7 +197,11 @@ private fun CarPin(pin: MapPin, accent: Color, onClick: () -> Unit) {
                 .semantics { contentDescription = pin.label },
             contentAlignment = Alignment.Center,
         ) {
-            Image(painterResource(Res.drawable.map_car), null, Modifier.size(width = 32.dp, height = 59.dp).rotate(pin.heading))
+            if (pin.tow) {
+                Image(painterResource(Res.drawable.map_tow_truck), null, Modifier.size(width = 24.dp, height = 44.dp).rotate(pin.heading))
+            } else {
+                Image(painterResource(Res.drawable.map_car), null, Modifier.size(width = 32.dp, height = 59.dp).rotate(pin.heading))
+            }
         }
     }
 }

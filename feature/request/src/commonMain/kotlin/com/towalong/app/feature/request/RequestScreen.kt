@@ -1,5 +1,10 @@
 package com.towalong.app.feature.request
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.towalong.app.maps.isTrucksMapShown
+import com.towalong.app.maps.TruckMark
+import com.towalong.app.maps.TrucksMap
 import androidx.compose.runtime.LaunchedEffect
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
@@ -284,7 +289,27 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     if (state.searching) TowAlongLoading { repeat(2) { MatchCardSkeleton() } }
     state.matches?.let { matches ->
         if (matches.isNotEmpty()) TowAlongText(stringResource(Res.string.trucks_that_way), role = TextRole.Subtitle)
-        matches.forEach { MatchCard(it, state.busy, onIntent) }
+        val pickup = form.pickup
+        val dropoff = form.dropoff
+        if (matches.isNotEmpty() && pickup != null && dropoff != null) {
+            // The one pressed on the map; gone from here as soon as it is gone from there.
+            var pickedId by remember { mutableStateOf<String?>(null) }
+            val trucks = matches.map {
+                TruckMark(it.trip.id, it.trip.origin.location, it.trip.destination.location, it.trip.providerName)
+            }
+            TrucksMap(pickup, dropoff, trucks, pickedId, { pickedId = it }) {
+                // Without a map they are all listed instead.
+                matches.forEach { MatchCard(it, state.busy, onIntent) }
+            }
+            if (isTrucksMapShown()) {
+                val picked = matches.find { it.trip.id == pickedId }
+                if (picked == null) {
+                    TowAlongText(stringResource(Res.string.tap_a_truck), muted = true)
+                } else {
+                    MatchCard(picked, state.busy, onIntent)
+                }
+            }
+        }
     }
 
     Section(stringResource(Res.string.step_route), { change(RequestStep.ROUTE) }) {

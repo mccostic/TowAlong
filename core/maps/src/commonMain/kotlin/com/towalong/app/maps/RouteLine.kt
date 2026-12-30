@@ -29,6 +29,8 @@ data class MapPin(
     /** Which way the car is drawn pointing, in degrees clockwise from north. */
     val heading: Float = 0f,
     val selected: Boolean = false,
+    /** Drawn as a tow truck rather than a car. */
+    val tow: Boolean = false,
 )
 
 /** The points [radiusKm] from [center], all the way round and back to the first. */

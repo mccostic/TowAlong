@@ -88,7 +88,15 @@ internal fun ControlledMap(
                 TowAlongIconButton(TowAlongIcons.Back, stringResource(Res.string.back), { expanded = false })
                 TowAlongText(fullScreenTitle, role = TextRole.Title)
             }
-            ControlledMap(scene, Modifier.weight(1f).fillMaxWidth(), route, onPin = onPin, banner = banner)
+            ControlledMap(
+                scene, Modifier.weight(1f).fillMaxWidth(), route,
+                // Whatever a press picks is shown under the small map, so go back to it.
+                onPin = {
+                    onPin(it)
+                    if (it.isNotEmpty()) expanded = false
+                },
+                banner = banner,
+            )
         }
     }
 }
