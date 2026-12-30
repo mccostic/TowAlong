@@ -23,10 +23,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FirebaseJobsTest {
     private val auth = FakeAuth("customer")
     private val documents = FakeDocuments()
@@ -169,8 +173,23 @@ class FirebaseJobsTest {
         assertEquals(1, trips.observeMyTrips().value().size)
 
         auth.userId.value = "customer"
-        val found = trips.findMatches(request.copy(scheduledFor = null)) as Outcome.Success<List<TripMatch>>
+        val found = trips.observeMatches(request.copy(scheduledFor = null)).first() as Outcome.Success<List<TripMatch>>
         assertEquals("Bo Towing" to 180, found.value.single().trip.let { it.providerName to it.priceCad })
+    }
+
+    @Test
+    fun aStoppedListingLeavesTheCustomersListAtOnce() = runTest {
+        seed()
+        auth.userId.value = "truck"
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+
+        auth.userId.value = "customer"
+        val seen = mutableListOf<Int>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            trips.observeMatches(request.copy(scheduledFor = null)).collect { seen += (it as Outcome.Success).value.size }
+        }
+        documents.delete("trips/truck")
+        assertEquals(listOf(1, 0), seen)
     }
 
     @Test

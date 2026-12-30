@@ -173,6 +173,9 @@ service cloud.firestore {
         && request.resource.data.providerId == ''
         && request.resource.data.rating == 0
         && request.resource.data.offeredTo is string
+        // A truck can only be booked while it is still listed.
+        && (request.resource.data.offeredTo == ''
+          || exists(/databases/$(database)/documents/trips/$(request.resource.data.offeredTo)))
         // Neither a suspended account asking, nor a suspended truck being booked.
         && !suspended(request.auth.uid)
         && (request.resource.data.offeredTo == ''

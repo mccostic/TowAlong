@@ -191,8 +191,9 @@ class DemoBackend(
         db.copy(trips = db.trips.filterNot { it.id == tripId && it.providerId == db.me })
     }
 
-    override suspend fun findMatches(request: TowRequest): Outcome<List<TripMatch>> =
-        Outcome.Success(RouteMatcher.rank(db.value.trips.filter { it.providerId != db.value.me }, request))
+    override fun observeMatches(request: TowRequest): Flow<Outcome<List<TripMatch>>> = db.map { db ->
+        Outcome.Success(RouteMatcher.rank(db.trips.filter { it.providerId != db.me }, request))
+    }.distinctUntilChanged()
 
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
         db.jobs.filter { it.customerId == db.me || it.providerId == db.me || it.offeredTo == db.me }

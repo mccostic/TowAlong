@@ -221,10 +221,12 @@ class RequestViewModel(
         launchLatest("search") {
             mutate(RequestMutation.Searching)
             val form = state.value.form
-            val outcome = trips.findMatches(request)
-            // The form may have been edited while we waited; stale results would be booked against it.
-            if (form == state.value.form) {
-                mutate(outcome.fold(RequestMutation::Found, RequestMutation::Failed))
+            // Watched, not asked once: a truck that stops its listing must not stay here to be booked.
+            trips.observeMatches(request).collect { outcome ->
+                // The form may have been edited while we waited; stale results would be booked against it.
+                if (form == state.value.form) {
+                    mutate(outcome.fold(RequestMutation::Found, RequestMutation::Failed))
+                }
             }
         }
     }
@@ -274,7 +276,9 @@ class RequestViewModel(
         RequestMutation.Working -> state.copy(busy = true, error = null)
         RequestMutation.ErrorSeen -> state.copy(error = null)
         RequestMutation.Searching -> state.copy(busy = true, searching = true, error = null)
-        is RequestMutation.Found -> state.copy(busy = false, searching = false, matches = mutation.matches)
+        // A later change to the list must not end the wait for a request being sent.
+        is RequestMutation.Found ->
+            state.copy(busy = state.busy && !state.searching, searching = false, matches = mutation.matches)
         RequestMutation.Sent -> RequestState()
         is RequestMutation.Failed -> state.copy(busy = false, searching = false, error = mutation.error)
     }
