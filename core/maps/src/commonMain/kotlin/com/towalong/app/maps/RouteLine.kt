@@ -16,8 +16,18 @@ data class RouteDrawing(
     val pins: List<MapPin> = emptyList(),
 )
 
-/** Something on the map with a few words to show for it. One with no [id] can't be pressed. */
-data class MapPin(val id: String, val at: LatLng, val label: String, val selected: Boolean = false)
+/**
+ * Something on the map with a few words to show for it. One with an [id] is a car to be fetched; one without is
+ * the person looking, whose marker hangs below its spot so that it doesn't cover a car there.
+ */
+data class MapPin(
+    val id: String,
+    val at: LatLng,
+    val label: String,
+    /** A second, smaller line. */
+    val detail: String = "",
+    val selected: Boolean = false,
+)
 
 /** The points [radiusKm] from [center], all the way round and back to the first. */
 internal fun circleAround(center: LatLng, radiusKm: Double, points: Int = 72): List<LatLng> {

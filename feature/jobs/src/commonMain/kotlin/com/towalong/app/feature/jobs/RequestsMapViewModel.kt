@@ -16,7 +16,7 @@ data class RequestsMapState(
     val located: Boolean = false,
     /** Null while loading. */
     val requests: List<Job>? = null,
-    /** The request whose pin was pressed. */
+    /** The request whose pin was pressed. Pressing one's own marker, with no id, puts it away. */
     val selectedId: String? = null,
     val error: AppError? = null,
 ) {

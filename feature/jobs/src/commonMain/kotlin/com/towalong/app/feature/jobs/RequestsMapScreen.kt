@@ -55,7 +55,7 @@ fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel
             val you = stringResource(Res.string.you_are_here)
             val pins = requests.map { job ->
                 val weight = stringResource(Res.string.kg, job.request.vehicles.sumOf { it.weightKg })
-                MapPin(job.id, job.request.pickup.location, weight, selected = job.id == state.selectedId)
+                MapPin(job.id, job.request.pickup.location, job.request.pickup.name, weight, selected = job.id == state.selectedId)
             } + MapPin("", at.location, you)
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 AreaMap(at.location, state.radiusKm, pins, { onIntent(RequestsMapIntent.Select(it)) }, Modifier.fillMaxSize()) {
