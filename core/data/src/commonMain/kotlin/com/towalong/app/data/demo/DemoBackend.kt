@@ -176,6 +176,8 @@ class DemoBackend(
         }
         return change { db ->
             db.copy(
+                // Setting off from somewhere says where the truck is, so jobs are offered around there.
+                profile = db.profile.copy(provider = provider.copy(availableAt = draft.origin)),
                 trips = db.trips.filterNot { it.providerId == db.me } + Trip(
                     id = "trip-${db.nextId}", providerId = db.me, providerName = provider.businessName,
                     origin = draft.origin, destination = draft.destination,

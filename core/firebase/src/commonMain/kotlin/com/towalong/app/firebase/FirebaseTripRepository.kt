@@ -61,7 +61,13 @@ internal class FirebaseTripRepository(
                 departure = clock.now(), truck = provider.truck,
                 maxDetourKm = RouteMatcher.MAX_DETOUR_KM, priceCad = draft.priceCad,
             )
-            documents.set(path(uid), tripFields(trip))
+            // Setting off from somewhere says where the truck is, so jobs are offered around there.
+            val here = mapOf(
+                "availableName" to draft.origin.name,
+                "availableLat" to draft.origin.location.lat,
+                "availableLng" to draft.origin.location.lng,
+            )
+            documents.write(listOf(Write.Set(path(uid), tripFields(trip)), Write.Update("companies/$uid", here)))
             telemetry.event("trip_posted")
         }
     }
