@@ -6,6 +6,16 @@ package com.towalong.app.model
  */
 enum class ProviderStatus { NONE, PENDING, APPROVED, REJECTED, SUSPENDED }
 
+/** Whether a truck can be given work right now. */
+enum class Availability {
+    /** Can be listed, booked and offered jobs nearby. */
+    AVAILABLE,
+    /** Has a job to do; comes back by itself when that is delivered or cancelled. */
+    ON_JOB,
+    /** Switched off by the company. */
+    NOT_AVAILABLE,
+}
+
 data class ProviderDetails(
     val businessName: String,
     val truck: Truck,
@@ -14,7 +24,16 @@ data class ProviderDetails(
     /** Set while the provider is taking "nearby now" jobs. */
     val availableAt: Place? = null,
     val availableRadiusKm: Int = 50,
+    /** False once the company has said it is not available. */
+    val takingWork: Boolean = true,
 ) {
+    /** [jobs] are any that may be this company's; [me] is its id. */
+    fun availability(me: String, jobs: List<Job>): Availability = when {
+        !takingWork -> Availability.NOT_AVAILABLE
+        jobs.any { it.keepsBusy(me) } -> Availability.ON_JOB
+        else -> Availability.AVAILABLE
+    }
+
     /** Nothing to review yet, or turned down: the company has to send its application (again). */
     val mustApply: Boolean
         get() = status == ProviderStatus.REJECTED ||

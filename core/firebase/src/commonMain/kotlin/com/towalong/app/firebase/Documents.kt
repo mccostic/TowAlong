@@ -53,6 +53,7 @@ private fun providerOf(data: Map<String, Any?>): ProviderDetails {
         documents = DocumentKind.entries.filter { (data["documents"] as? Map<*, *>)?.containsKey(it.name) == true }.toSet(),
         availableAt = if (name != null && lat != null && lng != null) Place(name, LatLng(lat, lng)) else null,
         availableRadiusKm = (data["availableRadiusKm"] as? Number)?.toInt() ?: 50,
+        takingWork = data["takingWork"] != false,
     )
 }
 

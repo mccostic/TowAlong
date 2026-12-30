@@ -1,5 +1,7 @@
 package com.towalong.app.firebase
 
+import kotlin.test.assertIs
+import com.towalong.app.data.BUSY
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TownPlaces
 import com.towalong.app.model.AppError
@@ -116,6 +118,25 @@ class FirebaseJobsTest {
         documents.refusesWrites = true
         auth.userId.value = "truck"
         assertEquals(Outcome.Failure(AppError.Conflict), jobs.accept("gone"))
+    }
+
+    @Test
+    fun takingAJobEndsTheListingAndBlocksAnother() = runTest {
+        seed()
+        jobs.request(request, null)
+        auth.userId.value = "truck"
+        val draft = TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null)
+        trips.post(draft)
+        val id = jobs.observeNearbyJobs().value().single().id
+        jobs.accept(id)
+        assertEquals(0, trips.observeMyTrips().value().size)
+        // Booked for tomorrow, and it still counts.
+        assertEquals(Outcome.Failure(AppError.Invalid(BUSY)), trips.post(draft))
+
+        auth.userId.value = "customer"
+        jobs.cancel(id)
+        auth.userId.value = "truck"
+        assertIs<Outcome.Success<Unit>>(trips.post(draft))
     }
 
     @Test

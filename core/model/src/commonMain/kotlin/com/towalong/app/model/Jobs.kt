@@ -81,6 +81,9 @@ data class Job(
     /** The driver's picture of the vehicle where they left it; there once it is delivered. */
     val deliveryPhoto: String? = null,
 ) {
+    /** Whether [provider] has taken this job and it is neither delivered nor cancelled. */
+    fun keepsBusy(provider: String): Boolean = providerId == provider && status != JobStatus.OPEN && !status.isFinished
+
     fun photosOf(vehicle: Int): List<String> = photos.getOrElse(vehicle) { emptyList() }
 
     companion object {

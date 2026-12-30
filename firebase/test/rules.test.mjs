@@ -357,3 +357,13 @@ test('a company in good standing can change its truck, and nothing else with it'
   await assertFails(updateDoc(doc(as('b'), 'companies/b'), { maxWeightKg: 5000, status: 'PENDING' }))
   await assertSucceeds(updateDoc(doc(as('b'), 'trips/b'), { truckType: 'WHEEL_LIFT', maxWeightKg: 5000 }))
 })
+
+test('a company that is not available cannot be listed or booked', async () => {
+  await seed('companies/b', approved)
+  await assertSucceeds(updateDoc(doc(as('b'), 'companies/b'), { takingWork: false }))
+  await assertFails(updateDoc(doc(as('b'), 'companies/b'), { takingWork: 'no' }))
+  await assertFails(setDoc(doc(as('b'), 'trips/b'), trip))
+  await assertFails(setDoc(doc(as('a'), 'jobs/k'), { ...job, offeredTo: 'b', tripId: 'b' }))
+  await assertSucceeds(updateDoc(doc(as('b'), 'companies/b'), { takingWork: true }))
+  await assertSucceeds(setDoc(doc(as('b'), 'trips/b'), trip))
+})

@@ -58,6 +58,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/companies/$(uid)).data.status == 'SUSPENDED';
     }
 
+    // The company has switched itself to not available.
+    function switchedOff(uid) {
+      return exists(/databases/$(database)/documents/companies/$(uid))
+        && get(/databases/$(database)/documents/companies/$(uid)).data.get('takingWork', true) == false;
+    }
+
     // A towing company. Approval and suspension are set by the admin panel or the console, never by the app. Until then it
     // can only send its application, complete with documents, or send it again.
     match /companies/{uid} {
@@ -111,7 +117,8 @@ service cloud.firestore {
         // Only an approved company may change where it is taking jobs.
         || (resource.data.status == 'APPROVED'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-            ['availableName', 'availableLat', 'availableLng', 'availableRadiusKm'])));
+            ['availableName', 'availableLat', 'availableLng', 'availableRadiusKm', 'takingWork'])
+          && request.resource.data.get('takingWork', true) is bool));
     }
 
     function approved() {
@@ -125,7 +132,7 @@ service cloud.firestore {
     // A truck listing where it is heading. Any signed-in person can see who is heading where.
     match /trips/{uid} {
       allow read: if request.auth != null;
-      allow create, update: if isMe(uid) && approved()
+      allow create, update: if isMe(uid) && approved() && !switchedOff(uid)
         && request.resource.data.keys().hasOnly(
           ['providerName', 'originName', 'originLat', 'originLng', 'destinationName', 'destinationLat',
            'destinationLng', 'route', 'departure', 'truckType', 'maxWeightKg', 'maxDetourKm', 'priceCad'])
@@ -166,7 +173,8 @@ service cloud.firestore {
         && request.resource.data.offeredTo is string
         // Neither a suspended account asking, nor a suspended truck being booked.
         && !suspended(request.auth.uid)
-        && (request.resource.data.offeredTo == '' || !suspended(request.resource.data.offeredTo))
+        && (request.resource.data.offeredTo == ''
+          || (!suspended(request.resource.data.offeredTo) && !switchedOff(request.resource.data.offeredTo)))
         && request.resource.data.note is string && request.resource.data.note.size() <= 1000
         && request.resource.data.problem is string && request.resource.data.problem.size() <= 1000
         && text(request.resource.data.make) && text(request.resource.data.model)

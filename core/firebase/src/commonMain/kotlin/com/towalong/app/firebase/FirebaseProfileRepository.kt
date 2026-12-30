@@ -83,6 +83,13 @@ internal class FirebaseProfileRepository(
         }
     }
 
+    override suspend fun setTakingWork(taking: Boolean): Outcome<Unit> = telemetry.attempt {
+        val uid = userId()
+        // The listing first: if the second write fails, the truck is hidden rather than wrongly shown.
+        if (!taking) documents.delete("trips/$uid")
+        documents.update(company(uid), mapOf("takingWork" to taking))
+    }
+
     override suspend fun setTruck(truck: Truck): Outcome<Unit> = telemetry.attempt {
         val uid = userId()
         val fields = mapOf("truckType" to truck.type.name, "maxWeightKg" to truck.maxWeightKg)

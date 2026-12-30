@@ -1,5 +1,6 @@
 package com.towalong.app.designsystem
 
+import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
@@ -66,3 +67,10 @@ val JobStatus.label: String
     }
 
 val Job.routeLabel: String get() = "${request.pickup.name} → ${request.dropoff.name}"
+
+val Availability.label: String
+    get() = when (this) {
+        Availability.AVAILABLE -> "Available"
+        Availability.ON_JOB -> "On a job"
+        Availability.NOT_AVAILABLE -> "Not available"
+    }
