@@ -37,7 +37,8 @@ android {
         applicationId = "com.towalong.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
+        // Given by scripts/distribute-android.sh, so that testers can tell one build from the next.
+        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
         versionName = "1.0"
     }
     packaging {

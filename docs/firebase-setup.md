@@ -169,3 +169,16 @@ including its addresses.
 - On iOS, without push set up (section 6), phone sign-in first shows a short browser check.
 - Google's branding rules expect its logo on the "Continue with Google" button. Add the official asset
   before releasing.
+
+## Sending test builds (Android)
+
+[App Distribution](https://firebase.google.com/docs/app-distribution) emails testers a link to install the app.
+
+1. In the Firebase console, open **App Distribution** and click **Get started** for the Android app.
+2. Under **Testers & Groups**, add a group whose name (alias) is `testers` and put their email addresses in it.
+3. Once per computer: `npm install -g firebase-tools`, then `firebase login`.
+4. Each time: `scripts/distribute-android.sh "What to try"`.
+
+The build is a debug build, signed with the debug key of the computer that makes it. Phone and Google sign-in work only if
+that key's SHA-1 and SHA-256 are on the Android app in **Project settings** (`./gradlew :androidApp:signingReport`
+prints them). A build made on another computer has another key, and testers must uninstall before installing it.
