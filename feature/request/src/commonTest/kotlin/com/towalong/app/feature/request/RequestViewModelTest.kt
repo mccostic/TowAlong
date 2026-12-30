@@ -190,6 +190,50 @@ class RequestViewModelTest {
     }
 
     @Test
+    fun moreVehiclesCanBeAddedChangedAndTakenOff() {
+        val viewModel = viewModel()
+        fun names() = viewModel.state.value.form.let { form -> form.added.map { it.model } + form.model }
+        viewModel.onIntent(RequestIntent.Edit(form))
+        viewModel.onIntent(RequestIntent.AddVehicle)
+        assertEquals(RequestStep.VEHICLE, viewModel.state.value.step)
+        assertEquals(listOf("Civic", ""), names())
+        // The published weight went with it.
+        assertEquals(1324, viewModel.state.value.form.added.single().weightKg)
+        assertEquals(form.pickup, viewModel.state.value.form.pickup)
+
+        val second = viewModel.state.value.form.copy(make = "Honda", model = "CR-V", year = 2020, status = VehicleStatus.RUNS)
+        viewModel.onIntent(RequestIntent.Edit(second))
+        viewModel.onIntent(RequestIntent.EditVehicle(0))
+        assertEquals(listOf("CR-V", "Civic"), names())
+        assertEquals("Flat battery", viewModel.state.value.form.problem)
+        assertEquals(1324, viewModel.state.value.specs?.weightKg)
+
+        viewModel.onIntent(RequestIntent.RemoveVehicle(1))
+        assertEquals(listOf("CR-V"), names())
+        assertEquals(VehicleStatus.RUNS, viewModel.state.value.form.status)
+    }
+
+    @Test
+    fun startingAnotherVehicleCanBeCalledOff() {
+        val viewModel = viewModel()
+        viewModel.onIntent(RequestIntent.Edit(form))
+        viewModel.onIntent(RequestIntent.AddVehicle)
+        viewModel.onIntent(RequestIntent.RemoveVehicle(1))
+        assertEquals(form, viewModel.state.value.form)
+        assertEquals(RequestStep.CONDITION, viewModel.state.value.step)
+    }
+
+    @Test
+    fun noMoreThanFourVehiclesGoOnOneRequest() {
+        val viewModel = viewModel()
+        repeat(6) {
+            viewModel.onIntent(RequestIntent.Edit(form.copy(added = viewModel.state.value.form.added)))
+            viewModel.onIntent(RequestIntent.AddVehicle)
+        }
+        assertEquals(3, viewModel.state.value.form.added.size)
+    }
+
+    @Test
     fun theReducerAloneDecidesState() {
         val busy = viewModel().reduce(RequestState(form), RequestMutation.Working)
         assertEquals(RequestState(form, busy = true), busy)

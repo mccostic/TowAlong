@@ -31,8 +31,13 @@ data class TowRequest(
     val note: String = "",
     /** Null means "as soon as possible". */
     val scheduledFor: Instant? = null,
+    /** Any further vehicles going on the same trip. */
+    val moreVehicles: List<Vehicle> = emptyList(),
 ) {
+    val vehicles: List<Vehicle> get() = listOf(vehicle) + moreVehicles
+
     companion object {
+        const val MAX_VEHICLES = 4
         const val MAX_PHOTOS = 4
         const val MAX_NOTE = 1000
     }

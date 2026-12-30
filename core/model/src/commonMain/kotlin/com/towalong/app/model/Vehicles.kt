@@ -36,9 +36,12 @@ data class Vehicle(
 enum class TruckType { FLATBED, WHEEL_LIFT }
 
 data class Truck(val type: TruckType, val maxWeightKg: Int) {
-    fun canCarry(vehicle: Vehicle): Boolean {
-        if (vehicle.weightKg > maxWeightKg) return false
-        val needsFlatbed = !vehicle.rolls || vehicle.vehicleClass == VehicleClass.MOTORCYCLE
+    /** All of [vehicles] at once: together they must be light enough, and only a flatbed takes more than one. */
+    fun canCarry(vehicles: List<Vehicle>): Boolean {
+        if (vehicles.sumOf { it.weightKg } > maxWeightKg) return false
+        val needsFlatbed = vehicles.size > 1 || vehicles.any { !it.rolls || it.vehicleClass == VehicleClass.MOTORCYCLE }
         return !needsFlatbed || type == TruckType.FLATBED
     }
+
+    fun canCarry(vehicle: Vehicle): Boolean = canCarry(listOf(vehicle))
 }

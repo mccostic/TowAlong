@@ -37,7 +37,14 @@ fun JobCard(job: Job, onClick: () -> Unit) {
         TowAlongBadge(job.status.label, tone = job.status.tone)
         TowAlongText(job.routeLabel, role = TextRole.Subtitle)
         val vehicle = job.request.vehicle
-        TowAlongText(if (vehicle.problem.isBlank()) vehicle.name else "${vehicle.name} · ${vehicle.problem}")
+        val others = job.request.moreVehicles.size
+        TowAlongText(
+            when {
+                others > 0 -> "${vehicle.name} and $others more"
+                vehicle.problem.isBlank() -> vehicle.name
+                else -> "${vehicle.name} · ${vehicle.problem}"
+            },
+        )
         TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible", role = TextRole.BodySmall, muted = true)
     }
 }

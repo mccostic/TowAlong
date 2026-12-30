@@ -326,3 +326,10 @@ test('admins move a company only along the allowed steps', async () => {
   await assertFails(updateDoc(doc(db, 'jobs/done'), { status: 'CANCELLED' }))
 })
 
+
+test('a request carries at most four vehicles', async () => {
+  const extra = { make: 'Honda', model: 'Fit' }
+  await assertSucceeds(setDoc(doc(as('a'), 'jobs/two'), { ...job, moreVehicles: [extra] }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/five'), { ...job, moreVehicles: [extra, extra, extra, extra] }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/odd'), { ...job, moreVehicles: 'many' }))
+})
