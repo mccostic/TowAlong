@@ -73,7 +73,7 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
                 }
                 return@TowAlongScreen
             }
-            if (isCompany) {
+            if (isCompany && state.approved) {
                 OpenNearby(state, onOpenJob)
                 TowAlongDivider()
                 TowAlongText("Your jobs", role = TextRole.Subtitle)
