@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.model.ProviderStatus
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
@@ -27,7 +28,11 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) : MviViewM
         }
         launch {
             profiles.observeProfile().collect { outcome ->
-                if (outcome is Outcome.Success) mutate(JobsMutation.Located(outcome.value.provider?.availableAt))
+                if (outcome is Outcome.Success) {
+                    val profile = outcome.value
+                    val approved = profile.providerStatus == ProviderStatus.APPROVED
+                    mutate(JobsMutation.Located(profile.provider?.availableAt, approved))
+                }
             }
         }
     }
@@ -37,7 +42,7 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) : MviViewM
     override fun reduce(state: JobsState, mutation: JobsMutation): JobsState = when (mutation) {
         is JobsMutation.Loaded -> state.copy(jobs = mutation.jobs, error = null)
         is JobsMutation.NearbyLoaded -> state.copy(nearby = mutation.jobs)
-        is JobsMutation.Located -> state.copy(at = mutation.at)
+        is JobsMutation.Located -> state.copy(at = mutation.at, approved = mutation.approved)
         // Keep showing the last good list.
         is JobsMutation.Failed -> state.copy(error = mutation.error)
     }
