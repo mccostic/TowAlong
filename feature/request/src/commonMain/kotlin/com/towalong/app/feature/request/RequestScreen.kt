@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.towalong.app.maps.isTrucksMapShown
@@ -285,6 +286,10 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     val form = state.form
     fun change(step: RequestStep) = onIntent(RequestIntent.GoTo(step))
 
+    // Kept while the list of trucks changes under it.
+    var view by remember { mutableStateOf(TrucksView.MAP) }
+    var pickedId by remember { mutableStateOf<String?>(null) }
+
     // Above the read-back, so they are in view when they arrive.
     if (state.searching) TowAlongLoading { repeat(2) { MatchCardSkeleton() } }
     state.matches?.let { matches ->
@@ -292,22 +297,23 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
         val pickup = form.pickup
         val dropoff = form.dropoff
         if (matches.isNotEmpty() && pickup != null && dropoff != null) {
-            // The one pressed on the map; gone from here as soon as it is gone from there.
-            var pickedId by remember { mutableStateOf<String?>(null) }
-            val trucks = matches.map {
-                TruckMark(it.trip.id, it.trip.origin.location, it.trip.destination.location, it.trip.providerName)
-            }
-            TrucksMap(pickup, dropoff, trucks, pickedId, { pickedId = it }) {
-                // Without a map they are all listed instead.
-                matches.forEach { MatchCard(it, state.busy, onIntent) }
-            }
-            if (isTrucksMapShown()) {
+            // Without a map there is nothing to choose between: they are listed.
+            val mapped = isTrucksMapShown()
+            if (mapped) TowAlongSegmentedControl(TrucksView.entries, view, { it.label() }, { view = it })
+            if (mapped && view == TrucksView.MAP) {
+                val trucks = matches.map {
+                    TruckMark(it.trip.id, it.trip.origin.location, it.trip.destination.location, it.trip.providerName)
+                }
+                TrucksMap(pickup, dropoff, trucks, pickedId, { pickedId = it }) {}
+                // The one pressed on the map; gone from here as soon as it is gone from there.
                 val picked = matches.find { it.trip.id == pickedId }
                 if (picked == null) {
                     TowAlongText(stringResource(Res.string.tap_a_truck), muted = true)
                 } else {
                     MatchCard(picked, state.busy, onIntent)
                 }
+            } else {
+                matches.forEach { MatchCard(it, state.busy, onIntent) }
             }
         }
     }
@@ -403,6 +409,12 @@ private fun Section(title: String, onEdit: () -> Unit, content: @Composable () -
         content()
     }
 }
+
+/** The two ways of looking through the trucks heading that way. */
+private enum class TrucksView { MAP, LIST }
+
+@Composable
+private fun TrucksView.label() = stringResource(if (this == TrucksView.MAP) Res.string.map else Res.string.list_view)
 
 /** [MatchCard] while trucks are being looked for. */
 @Composable

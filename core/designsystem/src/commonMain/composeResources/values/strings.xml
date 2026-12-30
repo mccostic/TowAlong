@@ -364,4 +364,5 @@
     <string name="distance_km">%1$s km</string>
     <string name="distance_m">%1$s m</string>
     <string name="tap_a_truck">Tap a truck on the map to see it and book.</string>
+    <string name="list_view">List</string>
 </resources>
