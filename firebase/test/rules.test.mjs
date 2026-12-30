@@ -237,3 +237,22 @@ test('only the truck that has the vehicle loaded can add the delivery picture', 
   await assertSucceeds(getBytes(file('a', 'proof/j/b')))
   await assertFails(getBytes(file('c', 'proof/j/b')))
 })
+
+test('a suspended company cannot apply again, work a job or be booked', async () => {
+  await seed('users/b', owner)
+  await seed('companies/b', { ...company, status: 'SUSPENDED' })
+  await seed('trips/b', trip)
+  await seed('jobs/mine', { ...job, status: 'ACCEPTED', providerId: 'b' })
+  await seed('jobs/open', job)
+  const db = as('b')
+  await assertFails(setDoc(doc(db, 'companies/b'), company))
+  await assertFails(updateDoc(doc(db, 'companies/b'), { availableName: 'Moncton' }))
+  await assertFails(setDoc(doc(db, 'trips/b'), trip))
+  await assertFails(updateDoc(doc(db, 'jobs/mine'), { status: 'EN_ROUTE' }))
+  await assertFails(updateDoc(doc(db, 'jobs/open'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' }))
+  await assertFails(setDoc(doc(db, 'jobs/own'), { ...job, customerId: 'b' }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/k'), { ...job, offeredTo: 'b', tripId: 'b' }))
+  // Its own listing can still be taken down, and the customer can still call the job off.
+  await assertSucceeds(deleteDoc(doc(db, 'trips/b')))
+  await assertSucceeds(updateDoc(doc(as('a'), 'jobs/mine'), { status: 'CANCELLED' }))
+})

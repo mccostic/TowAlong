@@ -131,6 +131,7 @@ private fun Company(company: ProviderDetails?) {
         when (company.status) {
             ProviderStatus.APPROVED -> TowAlongBadge("Approved", tone = Tone.Success)
             ProviderStatus.REJECTED -> TowAlongBadge("Not approved", tone = Tone.Danger)
+            ProviderStatus.SUSPENDED -> TowAlongBadge("Suspended", tone = Tone.Danger)
             else -> TowAlongBadge("In review", tone = Tone.Warning)
         }
     }

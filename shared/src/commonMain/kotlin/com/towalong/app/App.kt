@@ -1,5 +1,7 @@
 package com.towalong.app
 
+import com.towalong.app.designsystem.components.TowAlongEmptyState
+import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.patterns.message
 import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongAlert
@@ -35,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.theme.TowAlongTheme
@@ -101,6 +104,16 @@ private fun SignedInOrStarting(current: RootState, viewModel: RootViewModel) {
         is RootState.Ready -> FreshViewModels("home-${current.userId}-${current.isCompany}") {
             if (!demoMode) AskForNotifications()
             MainScaffold(current.isCompany)
+        }
+        is RootState.Suspended -> TowAlongScreen(
+            actions = {
+                TowAlongButton("Sign out", viewModel::signOut, Modifier.fillMaxWidth(), size = ButtonSize.Large)
+            },
+        ) {
+            TowAlongEmptyState(
+                TowAlongIcons.Info, "Account suspended",
+                "Your company has been suspended, so you can't use TowAlong. Contact us if you think this is a mistake.",
+            )
         }
         is RootState.Unavailable -> TowAlongScreen {
             // All there is to show, so it stays on the page.
