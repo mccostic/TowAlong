@@ -60,7 +60,7 @@ internal fun MainScaffold(isCompany: Boolean) {
         NavHost(navigation, startDestination = tabs.first().route) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob) }
-            composable<DriveRoute> { DriveScreen(onOpenJob = openJob) }
+            composable<DriveRoute> { DriveScreen() }
             composable<AccountRoute> {
                 // The component gallery is a development aid, so only demo builds link to it.
                 AccountScreen(

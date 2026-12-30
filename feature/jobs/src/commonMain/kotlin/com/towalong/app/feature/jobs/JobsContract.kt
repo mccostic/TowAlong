@@ -1,13 +1,23 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.model.Place
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
 
-data class JobsState(val jobs: List<Job>? = null, val error: AppError? = null)
+data class JobsState(
+    val jobs: List<Job>? = null,
+    /** Open jobs around where a company said it is. Null while loading. */
+    val nearby: List<Job>? = null,
+    /** Where that is; null if it hasn't said. */
+    val at: Place? = null,
+    val error: AppError? = null,
+)
 
 sealed interface JobsMutation {
     data class Loaded(val jobs: List<Job>) : JobsMutation
+    data class NearbyLoaded(val jobs: List<Job>) : JobsMutation
+    data class Located(val at: Place?) : JobsMutation
     data class Failed(val error: AppError) : JobsMutation
 }
 

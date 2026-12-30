@@ -31,6 +31,10 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
             is AccountIntent.PhoneChanged -> mutate(AccountMutation.Phone(intent.value))
             is AccountIntent.RoleChanged -> mutate(AccountMutation.RolePicked(intent.value))
             AccountIntent.Save -> save()
+            is AccountIntent.SetAvailability -> launchOnce("availability") {
+                val outcome = profiles.setAvailability(intent.at, intent.radiusKm)
+                if (outcome is Outcome.Failure) mutate(AccountMutation.Failed(outcome.error))
+            }
             AccountIntent.SignOut -> launchOnce("signOut") { auth.signOut() }
         }
     }

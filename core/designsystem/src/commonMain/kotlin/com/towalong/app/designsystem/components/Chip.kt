@@ -1,5 +1,12 @@
 package com.towalong.app.designsystem.components
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import com.towalong.app.designsystem.styles.ChipStyle
 import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -64,7 +71,7 @@ fun <T> TowAlongChoiceGroup(options: List<T>, selected: T?, label: (T) -> String
 
 /**
  * Pick one of several options on a single line that scrolls sideways. An arrow over a fade marks each side
- * that has more; pressing it brings them into view.
+ * that has more; pressing it brings them into view. The selected one is scrolled to when it would be hidden.
  */
 @Composable
 fun <T> TowAlongScrollingChoices(
@@ -76,6 +83,15 @@ fun <T> TowAlongScrollingChoices(
 ) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
+    // Where the selected chip lies along the row.
+    var chosen by remember { mutableStateOf<IntRange?>(null) }
+    LaunchedEffect(selected, chosen) {
+        val at = chosen ?: return@LaunchedEffect
+        val view = scroll.viewportSize
+        if (at.first < scroll.value || at.last > scroll.value + view) {
+            scroll.animateScrollTo(at.first - (view - (at.last - at.first)) / 2)
+        }
+    }
     fun move(direction: Int) {
         scope.launch { scroll.animateScrollBy(direction * scroll.viewportSize * 0.7f) }
     }
@@ -84,7 +100,20 @@ fun <T> TowAlongScrollingChoices(
             Modifier.horizontalScroll(scroll).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
         ) {
-            options.forEach { option -> TowAlongChip(label(option), option == selected, { onSelect(option) }) }
+            options.forEach { option ->
+                val isSelected = option == selected
+                TowAlongChip(
+                    label(option), isSelected, { onSelect(option) },
+                    if (isSelected) {
+                        Modifier.onGloballyPositioned {
+                            val start = it.positionInParent().x.roundToInt()
+                            chosen = start..start + it.size.width
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
+            }
         }
         if (scroll.canScrollBackward) {
             MoreThisWay(TowAlongIcons.ChevronLeft, "Show earlier options", start = true, Modifier.align(Alignment.CenterStart)) {

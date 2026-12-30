@@ -3,7 +3,6 @@ package com.towalong.app.feature.drive
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
-import com.towalong.app.model.Job
 import com.towalong.app.model.Place
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.Trip
@@ -34,7 +33,6 @@ data class DriveState(
     val tripForm: TripForm = TripForm(),
     /** Null while loading. */
     val trips: List<Trip>? = null,
-    val nearby: List<Job>? = null,
     val busy: Boolean = false,
     val error: AppError? = null,
 )
@@ -43,8 +41,6 @@ sealed interface DriveIntent {
     data class EditApplication(val application: Application) : DriveIntent
     data object Apply : DriveIntent
     data class Attach(val kind: DocumentKind, val file: DocumentFile) : DriveIntent
-    /** A null town goes off duty. */
-    data class SetAvailability(val at: Place?, val radiusKm: Int) : DriveIntent
     data class EditTrip(val form: TripForm) : DriveIntent
     data object PostTrip : DriveIntent
     data class WithdrawTrip(val tripId: String) : DriveIntent
@@ -53,7 +49,6 @@ sealed interface DriveIntent {
 sealed interface DriveMutation {
     data class ProviderLoaded(val provider: ProviderDetails?) : DriveMutation
     data class TripsLoaded(val trips: List<Trip>) : DriveMutation
-    data class NearbyLoaded(val jobs: List<Job>) : DriveMutation
     data class ApplicationEdited(val application: Application) : DriveMutation
     data class TripEdited(val form: TripForm) : DriveMutation
     data object Working : DriveMutation

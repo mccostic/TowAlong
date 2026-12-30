@@ -1,5 +1,6 @@
 package com.towalong.app.feature.account
 
+import com.towalong.app.model.Place
 import com.towalong.app.model.AppError
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.Role
@@ -25,6 +26,8 @@ sealed interface AccountIntent {
     data class PhoneChanged(val value: String) : AccountIntent
     data class RoleChanged(val value: Role) : AccountIntent
     data object Save : AccountIntent
+    /** Where a company is taking "nearby now" jobs; a null town goes off duty. Saved as soon as chosen. */
+    data class SetAvailability(val at: Place?, val radiusKm: Int) : AccountIntent
     data object SignOut : AccountIntent
 }
 

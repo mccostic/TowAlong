@@ -1,6 +1,5 @@
 package com.towalong.app.feature.drive
 
-import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.TripRepository
 import com.towalong.app.model.AppError
@@ -14,7 +13,6 @@ import com.towalong.app.mvi.MviViewModel
 class DriveViewModel(
     private val profiles: ProfileRepository,
     private val trips: TripRepository,
-    jobs: JobRepository,
 ) : MviViewModel<DriveIntent, DriveMutation, DriveState, Nothing>(DriveState()) {
 
     init {
@@ -30,12 +28,6 @@ class DriveViewModel(
                 mutate(outcome.fold(DriveMutation::TripsLoaded, DriveMutation::Failed))
             }
         }
-        launch {
-            jobs.observeNearbyJobs().collect { outcome ->
-                if (outcome is Outcome.Failure) mutate(DriveMutation.NearbyLoaded(emptyList()))
-                mutate(outcome.fold(DriveMutation::NearbyLoaded, DriveMutation::Failed))
-            }
-        }
     }
 
     override fun handle(intent: DriveIntent) {
@@ -45,7 +37,6 @@ class DriveViewModel(
             DriveIntent.Apply -> apply()
             DriveIntent.PostTrip -> postTrip()
             is DriveIntent.Attach -> attach(intent)
-            is DriveIntent.SetAvailability -> act { profiles.setAvailability(intent.at, intent.radiusKm) }
             is DriveIntent.WithdrawTrip -> act { trips.withdraw(intent.tripId) }
         }
     }
@@ -88,7 +79,6 @@ class DriveViewModel(
             application = prefilled(state.application, mutation.provider),
         )
         is DriveMutation.TripsLoaded -> state.copy(trips = mutation.trips)
-        is DriveMutation.NearbyLoaded -> state.copy(nearby = mutation.jobs)
         is DriveMutation.ApplicationEdited -> state.copy(application = mutation.application, error = null)
         is DriveMutation.TripEdited -> state.copy(tripForm = mutation.form, error = null)
         DriveMutation.Working -> state.copy(busy = true, error = null)
