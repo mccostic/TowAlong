@@ -141,7 +141,6 @@
     <string name="confirm_location">Confirmer l'emplacement</string>
     <string name="dropped_pin">Repère placé</string>
     <string name="km_by_road">Environ %1$s km par la route</string>
-    <string name="request_title">Demander un remorquage</string>
     <string name="step_route">Départ et destination</string>
     <string name="step_vehicle">Détails du véhicule</string>
     <string name="step_condition">Moment et état</string>

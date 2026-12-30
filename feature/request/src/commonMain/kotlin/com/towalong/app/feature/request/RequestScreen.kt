@@ -86,7 +86,7 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
         onBackCompleted = back,
     )
 
-    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.request_title), onBack = back.takeIf { step != RequestStep.ROUTE }) }) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(step.title), onBack = back.takeIf { step != RequestStep.ROUTE }) }) {
         TowAlongSteps(step.ordinal, RequestStep.entries.map { stringResource(it.title) }, actions = { StepActions(state, onIntent) }) {
             when (RequestStep.entries[it]) {
                 RequestStep.ROUTE -> RouteStep(state, onIntent)

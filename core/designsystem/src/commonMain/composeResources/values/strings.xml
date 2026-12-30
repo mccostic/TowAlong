@@ -141,7 +141,6 @@
     <string name="confirm_location">Confirm location</string>
     <string name="dropped_pin">Dropped pin</string>
     <string name="km_by_road">About %1$s km by road</string>
-    <string name="request_title">Request a tow</string>
     <string name="step_route">Pick-up and drop-off</string>
     <string name="step_vehicle">Vehicle details</string>
     <string name="step_condition">When and condition</string>

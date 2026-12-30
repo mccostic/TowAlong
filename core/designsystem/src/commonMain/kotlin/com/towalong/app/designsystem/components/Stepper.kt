@@ -82,7 +82,8 @@ fun TowAlongSteps(
 
 /**
  * Where someone is in a task of [count] steps: a dot for each, with the line between them filling like a
- * progress bar as they are reached.
+ * progress bar as they are reached. [title] names the step for a screen reader; the screen shows it in its top bar,
+ * so that it takes no room here.
  */
 @Composable
 fun TowAlongStepper(current: Int, count: Int, title: String, modifier: Modifier = Modifier) {
@@ -115,6 +116,5 @@ fun TowAlongStepper(current: Int, count: Int, title: String, modifier: Modifier 
             }
         }
         TowAlongText(stringResource(Res.string.step_of, current + 1, count), role = TextRole.Caption, muted = true)
-        TowAlongText(title, role = TextRole.Title)
     }
 }
