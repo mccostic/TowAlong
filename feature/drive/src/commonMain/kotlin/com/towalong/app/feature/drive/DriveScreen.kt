@@ -72,7 +72,9 @@ internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (D
                 state.trips?.isEmpty() == true -> { { ListTrip(state, onIntent) } }
             else -> null
         }
-        TowAlongScreen(actions = actions) {
+        val offDuty = !state.loading && provider?.status == ProviderStatus.APPROVED &&
+            state.availability == Availability.NOT_AVAILABLE
+        TowAlongScreen(actions = actions, centered = offDuty) {
             // Beside the button when there is one, otherwise at the top.
             if (actions == null) AppErrorBanner(state.error)
             if (state.loading) {
