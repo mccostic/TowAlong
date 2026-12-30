@@ -55,7 +55,7 @@ enum class JobStatus {
     /** At the drop-off, where the delivery picture is taken. */
     ARRIVED,
     DELIVERED, CANCELLED,
-    /** Nobody took it in time. Never stored: it is worked out from the times, see [Job.asOf]. */
+    /** Nobody took it in time. It follows from the times, see [Job.asOf], and is stored only once asked for again. */
     EXPIRED;
 
     val isFinished: Boolean get() = this == DELIVERED || this == CANCELLED || this == EXPIRED

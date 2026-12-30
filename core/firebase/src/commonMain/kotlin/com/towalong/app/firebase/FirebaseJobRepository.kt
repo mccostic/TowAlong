@@ -162,6 +162,8 @@ internal class FirebaseJobRepository(
 
     override suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit> = update(jobId, mapOf("status" to to.name))
 
+    override suspend fun expire(jobId: String): Outcome<Unit> = update(jobId, mapOf("status" to JobStatus.EXPIRED.name))
+
     override suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit> {
         photo.photoProblem?.let { return Outcome.Failure(AppError.Invalid(it)) }
         val outcome = telemetry.attempt(UPLOADING) {

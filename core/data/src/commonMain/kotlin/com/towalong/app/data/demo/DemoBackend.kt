@@ -269,6 +269,11 @@ class DemoBackend(
     override suspend fun photo(path: String): Outcome<ByteArray> =
         pictures[path]?.let { Outcome.Success(it) } ?: fail(AppError.NotAllowed)
 
+    override suspend fun expire(jobId: String) =
+        onJob(jobId, { it.customerId == me && it.status == JobStatus.OPEN && it.asOf(clock.now()).status == JobStatus.EXPIRED }) {
+            it.copy(status = JobStatus.EXPIRED)
+        }
+
     override suspend fun cancel(jobId: String) =
         onJob(jobId, { it.customerId == me && it.status.customerCanCancel }) { it.copy(status = JobStatus.CANCELLED) }
 

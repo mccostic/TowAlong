@@ -415,3 +415,15 @@ test('a request nobody took in time can no longer be accepted', async () => {
     await (inTime ? assertSucceeds : assertFails)(take())
   }
 })
+
+test('only the customer can record that a request expired, and only once it has', async () => {
+  await companies()
+  const expire = (uid) => updateDoc(doc(as(uid), 'jobs/j'), { status: 'EXPIRED' })
+  await seed('jobs/j', job)
+  await assertFails(expire('a'))
+  await seed('jobs/j', { ...job, createdAt: Date.now() - 25 * 3600000 })
+  await assertFails(expire('b'))
+  await assertSucceeds(expire('a'))
+  await seed('jobs/j', { ...job, createdAt: 1, status: 'ACCEPTED', providerId: 'b' })
+  await assertFails(expire('a'))
+})

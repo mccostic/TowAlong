@@ -1,5 +1,6 @@
 package com.towalong.app.data
 
+import kotlin.time.Instant
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.VehicleStatus
 import com.towalong.app.data.demo.DemoBackend
@@ -57,6 +58,15 @@ class DemoBackendTest {
         becomeProvider()
         assertIs<Outcome.Success<Unit>>(backend.accept("demo-job"))
         assertEquals(Outcome.Failure(AppError.Conflict), backend.accept("demo-job"))
+    }
+
+    @Test
+    fun onlyARequestThatRanOutOfTimeCanBeRecordedAsExpired() = runTest {
+        backend.request(request.copy(scheduledFor = Instant.fromEpochMilliseconds(1)), null)
+        backend.request(request, null)
+        val (late, current) = backend.observeMyJobs().value().partition { it.status == JobStatus.EXPIRED }
+        assertIs<Outcome.Success<Unit>>(backend.expire(late.single().id))
+        assertEquals(Outcome.Failure(AppError.Conflict), backend.expire(current.single().id))
     }
 
     @Test

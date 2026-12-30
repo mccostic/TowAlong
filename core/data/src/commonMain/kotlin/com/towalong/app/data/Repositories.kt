@@ -87,6 +87,9 @@ interface JobRepository {
     /** The steps before delivery; [deliver] is the last one. */
     suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit>
 
+    /** Records that one of the customer's requests ran out of time with no truck. */
+    suspend fun expire(jobId: String): Outcome<Unit>
+
     /** Marks a loaded vehicle delivered, with a picture of it where it was left. */
     suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit>
 

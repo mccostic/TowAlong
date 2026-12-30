@@ -205,7 +205,7 @@ service cloud.firestore {
       }
 
       // Each step is allowed only from the state before it, which is what stops two trucks both accepting.
-      allow update: if request.auth != null && (accepting() || declining() || advancing() || cancelling() || rating());
+      allow update: if request.auth != null && (accepting() || declining() || advancing() || cancelling() || expiring() || rating());
 
       function changes(fields) {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
@@ -247,6 +247,14 @@ service cloud.firestore {
             || (resource.data.status == 'ARRIVED' && request.resource.data.status == 'DELIVERED'
               && changes(['status', 'deliveryPhoto'])
               && request.resource.data.deliveryPhoto == 'proof/' + job + '/' + request.auth.uid));
+      }
+      // Only the customer's own, only while nobody has it, and only once it really is too late.
+      function expiring() {
+        return resource.data.customerId == request.auth.uid
+          && resource.data.status == 'OPEN'
+          && request.resource.data.status == 'EXPIRED'
+          && changes(['status'])
+          && !inTime();
       }
       function cancelling() {
         return resource.data.customerId == request.auth.uid
