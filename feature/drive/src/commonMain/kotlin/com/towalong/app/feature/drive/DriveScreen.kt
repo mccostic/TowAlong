@@ -1,8 +1,8 @@
 package com.towalong.app.feature.drive
 
 import com.towalong.app.model.Availability
+import com.towalong.app.designsystem.components.TowAlongSwitch
 import com.towalong.app.designsystem.components.TowAlongDivider
-import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.patterns.TruckWeightChoice
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
@@ -193,11 +193,11 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
 @Composable
 private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     val availability = state.availability
-    TowAlongText("Availability", role = TextRole.Subtitle)
-    TowAlongSegmentedControl(
-        listOf(true, false), state.provider?.takingWork != false,
-        { (if (it) Availability.AVAILABLE else Availability.NOT_AVAILABLE).label },
-        { onIntent(DriveIntent.SetTakingWork(it)) },
+    TowAlongSwitch(
+        "Available for jobs",
+        checked = state.provider?.takingWork != false,
+        onCheckedChange = { onIntent(DriveIntent.SetTakingWork(it)) },
+        enabled = !state.busy,
     )
     when (availability) {
         Availability.NOT_AVAILABLE -> {
