@@ -62,7 +62,7 @@ fun TowAlongBanner(message: String?, onDismiss: () -> Unit, modifier: Modifier =
     }
     if (message != null && !dismissed) {
         LaunchedEffect(message) {
-            delay(4.seconds)
+            delay(SHOWN_FOR)
             dismiss()
         }
     }
@@ -99,6 +99,9 @@ fun TowAlongBanner(message: String?, onDismiss: () -> Unit, modifier: Modifier =
         }
     }
 }
+
+/** Long enough to read two lines without hurrying. A tap sends it away sooner. */
+private val SHOWN_FOR = 7.seconds
 
 private object TopOfWindow : PopupPositionProvider {
     override fun calculatePosition(

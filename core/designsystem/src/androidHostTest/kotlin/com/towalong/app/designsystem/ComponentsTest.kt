@@ -171,7 +171,11 @@ class ComponentsTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("No truck").assertIsDisplayed()
 
+        // Still there well into reading it.
         compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("No truck").assertIsDisplayed()
+
+        compose.mainClock.advanceTimeBy(2_000)
         compose.onNodeWithText("No truck").assertDoesNotExist()
         assertTrue(dismissed)
     }
