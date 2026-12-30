@@ -30,6 +30,8 @@ data class TowAlongColors(
     val info: Color,
     val infoMuted: Color,
     val scrim: Color,
+    /** The road drawn on a map: brighter than [primary], to stand out from the streets under it. */
+    val route: Color = Color(0xFFFF5A00),
 )
 
 val LightColors = TowAlongColors(
