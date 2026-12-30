@@ -342,4 +342,7 @@
     <string name="job_expired">Expirée : aucun camion ne l'a prise</string>
     <string name="request_again">Redemander</string>
     <string name="request_again_help">Tout est conservé. Choisissez seulement une nouvelle heure.</string>
+    <string name="requested_again">Vous avez déjà refait cette demande.</string>
+    <string name="view_new_request">Voir la nouvelle demande</string>
+    <string name="start_new_request">Pour réessayer, créez une nouvelle demande dans l'onglet Demander.</string>
 </resources>

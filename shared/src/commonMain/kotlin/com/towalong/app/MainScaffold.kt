@@ -86,6 +86,7 @@ internal fun MainScaffold(isCompany: Boolean) {
                     entry.toRoute<JobRoute>().jobId,
                     onBack = { navigation.popBackStack() },
                     onRequestAgain = { navigation.navigate(RequestAgainRoute(it)) },
+                    onOpenJob = openJob,
                 )
             }
             composable<RequestAgainRoute> { entry ->

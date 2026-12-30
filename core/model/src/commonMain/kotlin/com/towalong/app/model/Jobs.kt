@@ -34,6 +34,8 @@ data class TowRequest(
     val scheduledFor: Instant? = null,
     /** Any further vehicles going on the same trip. */
     val moreVehicles: List<Vehicle> = emptyList(),
+    /** The id of the expired request this one asks again for. */
+    val repeatOf: String? = null,
 ) {
     val vehicles: List<Vehicle> get() = listOf(vehicle) + moreVehicles
 

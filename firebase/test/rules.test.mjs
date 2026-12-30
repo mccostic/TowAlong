@@ -427,3 +427,20 @@ test('only the customer can record that a request expired, and only once it has'
   await seed('jobs/j', { ...job, createdAt: 1, status: 'ACCEPTED', providerId: 'b' })
   await assertFails(expire('a'))
 })
+
+test('a request asked again points back only to one of your own', async () => {
+  await companies()
+  await seed('jobs/old', job)
+  await seed('jobs/theirs', { ...job, customerId: 'z' })
+  const again = (id, repeatOf) => {
+    const db = as('a')
+    const batch = writeBatch(db)
+    batch.set(doc(db, `jobs/${id}`), { ...job, repeatOf })
+    return batch.commit()
+  }
+  await assertSucceeds(again('n1', 'old'))
+  // The one asked again can't be asked again in turn.
+  await assertFails(again('n4', 'n1'))
+  await assertFails(again('n2', 'theirs'))
+  await assertFails(again('n3', 'nothing'))
+})

@@ -146,6 +146,8 @@ internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
     put("createdAt", job.createdAt.toEpochMilliseconds())
     put("scheduledFor", request.scheduledFor?.toEpochMilliseconds() ?: 0L)
     put("note", request.note)
+    // Only on a request asked again.
+    request.repeatOf?.let { put("repeatOf", it) }
     putAll(request.pickup.fields("pickup"))
     putAll(request.dropoff.fields("dropoff"))
     putAll(request.vehicle.fields())
@@ -169,6 +171,7 @@ internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
             vehicleOf(found.entries.associate { it.key.toString() to it.value })
         },
         note = data.text("note"),
+        repeatOf = data.text("repeatOf").ifEmpty { null },
         scheduledFor = data.whole("scheduledFor").takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds),
     ),
     // Something unrecognised is read as cancelled, which offers no actions.

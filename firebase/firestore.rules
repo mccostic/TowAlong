@@ -162,7 +162,8 @@ service cloud.firestore {
           ['customerId', 'providerId', 'offeredTo', 'tripId', 'status', 'createdAt', 'scheduledFor', 'note',
            'pickupName', 'pickupLat', 'pickupLng', 'dropoffName', 'dropoffLat', 'dropoffLng', 'make', 'model',
            'problem', 'vehicleClass', 'weightKg', 'rolls', 'rating', 'condition', 'year', 'lengthCm', 'widthCm',
-           'heightCm', 'photos', 'deliveryPhoto', 'moreVehicles'])
+           'heightCm', 'photos', 'deliveryPhoto', 'moreVehicles', 'repeatOf'])
+        && (!('repeatOf' in request.resource.data) || firstRepeat(request.resource.data.repeatOf))
         // Up to three besides the first.
         && request.resource.data.get('moreVehicles', []) is list
         && request.resource.data.get('moreVehicles', []).size() <= 3
@@ -185,6 +186,12 @@ service cloud.firestore {
         && request.resource.data.deliveryPhoto == ''
         && ownPhotos(request.resource.data.photos, '')
         && morePhotos(request.resource.data.get('moreVehicles', []));
+
+      // Asking again points back to a request of one's own that wasn't itself asked again, so there is no chain.
+      function firstRepeat(id) {
+        let before = get(/databases/$(database)/documents/jobs/$(id)).data;
+        return before.customerId == request.auth.uid && !('repeatOf' in before);
+      }
 
       // Up to four for each vehicle, each in the customer's own folder for this job. The first vehicle's are
       // named by number alone, the others' by vehicle and number.

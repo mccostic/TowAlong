@@ -124,10 +124,11 @@ fun JobDetailScreen(
     jobId: String,
     onBack: () -> Unit,
     onRequestAgain: (String) -> Unit,
+    onOpenJob: (String) -> Unit,
     viewModel: JobDetailViewModel = koinViewModel(key = jobId) { parametersOf(jobId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    JobDetailContent(state, onBack, onRequestAgain, viewModel::onIntent)
+    JobDetailContent(state, onBack, onRequestAgain, onOpenJob, viewModel::onIntent)
 }
 
 @Composable
@@ -135,6 +136,7 @@ internal fun JobDetailContent(
     state: JobDetailState,
     onBack: () -> Unit,
     onRequestAgain: (String) -> Unit,
+    onOpenJob: (String) -> Unit,
     onIntent: (JobDetailIntent) -> Unit,
 ) {
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.job_title), onBack = onBack) }) {
@@ -159,8 +161,19 @@ internal fun JobDetailContent(
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
             Details(job, state.pictures, state.missing)
             if (state.isCustomer && job.status == JobStatus.EXPIRED) {
-                TowAlongText(stringResource(Res.string.request_again_help), muted = true)
-                TowAlongButton(stringResource(Res.string.request_again), { onRequestAgain(job.id) }, Modifier.fillMaxWidth())
+                val replacement = state.replacedBy
+                if (replacement == null && job.request.repeatOf != null) {
+                    // It was itself asked again, and that is as far as it goes.
+                    TowAlongText(stringResource(Res.string.start_new_request), muted = true)
+                } else if (replacement == null) {
+                    TowAlongText(stringResource(Res.string.request_again_help), muted = true)
+                    TowAlongButton(stringResource(Res.string.request_again), { onRequestAgain(job.id) }, Modifier.fillMaxWidth())
+                } else {
+                    TowAlongText(stringResource(Res.string.requested_again), muted = true)
+                    TowAlongButton(
+                        stringResource(Res.string.view_new_request), { onOpenJob(replacement) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline,
+                    )
+                }
             }
             Actions(state, job, onIntent)
         }

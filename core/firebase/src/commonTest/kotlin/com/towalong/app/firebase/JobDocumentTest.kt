@@ -39,6 +39,13 @@ class JobDocumentTest {
         assertEquals(photos, jobOf("j", jobFields(job(listOf(bike)).copy(photos = photos))).photos)
     }
 
+    @Test
+    fun aRequestAskedAgainRemembersTheOneBefore() {
+        val again = job(emptyList()).let { it.copy(request = it.request.copy(repeatOf = "old")) }
+        assertEquals("old", jobOf("j", jobFields(again)).request.repeatOf)
+        assertFalse("repeatOf" in jobFields(job(emptyList())))
+    }
+
     /** So that a single vehicle is accepted by rules that don't know about several. */
     @Test
     fun oneVehicleIsStoredAsBefore() {

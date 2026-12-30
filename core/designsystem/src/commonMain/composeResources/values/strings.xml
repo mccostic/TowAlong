@@ -342,4 +342,7 @@
     <string name="job_expired">Expired: no truck took it</string>
     <string name="request_again">Request again</string>
     <string name="request_again_help">Everything is kept. Just pick a new time.</string>
+    <string name="requested_again">You've already requested this again.</string>
+    <string name="view_new_request">View the new request</string>
+    <string name="start_new_request">To try again, start a new request from the Request tab.</string>
 </resources>
