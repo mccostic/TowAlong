@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "35885987353-keovc0hdjb15fpkcg79hflt2514elrpn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.towalong.app",
+            "certificate_hash": "4b9624d881d140846cf63816f4e5f77865ee56b5"
+          }
+        },
+        {
           "client_id": "35885987353-o3khgqfhhmofk7401dava7sdjkmhmoe9.apps.googleusercontent.com",
           "client_type": 3
         }
