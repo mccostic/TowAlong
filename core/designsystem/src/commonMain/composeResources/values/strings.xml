@@ -350,4 +350,10 @@
     <string name="tracking_channel">Truck location</string>
     <string name="tracking_title">Sharing your location</string>
     <string name="tracking_text">Your customer can see the truck until the job is done.</string>
+    <string name="map">Map</string>
+    <string name="full_screen_map">Full screen map</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="show_whole_map">Show the whole map</string>
+    <string name="follow_truck">Follow the truck</string>
 </resources>

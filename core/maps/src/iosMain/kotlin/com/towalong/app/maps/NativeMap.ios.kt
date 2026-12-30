@@ -19,6 +19,9 @@ import platform.UIKit.UIView
 interface MapViewHandle {
     val view: UIView
     fun moveCamera(center: LatLng, zoom: Double)
+    fun zoomBy(delta: Double)
+    /** Puts [center] in the middle, closing in to at least [zoom] when it is given. */
+    fun follow(center: LatLng, zoom: Double)
     fun draw(pickup: LatLng?, dropoff: LatLng?, line: List<LatLng>)
     /** The tow truck being followed; none without [at]. */
     fun drawTruck(at: LatLng?, heading: Float)
@@ -32,6 +35,7 @@ interface MapViewProvider {
         onCenter: (latitude: Double, longitude: Double) -> Unit,
         onReady: () -> Unit,
         onPin: (id: String) -> Unit,
+        onDrag: () -> Unit,
     ): MapViewHandle
 }
 
@@ -43,22 +47,26 @@ object NativeMaps {
 internal actual fun isMapAvailable(): Boolean = NativeMaps.provider != null && rememberMapboxToken() != null
 
 @Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit) {
+internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
     val provider = NativeMaps.provider ?: return
     val report = rememberUpdatedState(onCenter)
     val ready = rememberUpdatedState(onReady)
     val pressed = rememberUpdatedState(onPin)
+    val dragged = rememberUpdatedState(onDrag)
     val map = remember {
         provider.makeMap(
             style = TOWALONG_MAP_STYLE,
             onCenter = { latitude, longitude -> report.value(LatLng(latitude, longitude)) },
             onReady = { ready.value() },
             onPin = { pressed.value(it) },
+            onDrag = { dragged.value() },
         )
     }
     // Only a new scene moves the camera; redrawing must not undo what the person has panned to.
     val shown = remember { arrayOfNulls<MapScene>(1) }
     val drawn = remember { arrayOfNulls<RouteDrawing>(1) }
+    val zoomed = remember { intArrayOf(camera.zoomSteps) }
+    val followed = remember { arrayOfNulls<LatLng>(1) }
     UIKitView(
         factory = { map.view },
         modifier = modifier,
@@ -72,6 +80,16 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
                 map.draw(route.pickup, route.dropoff, route.line)
                 map.drawCars(route.pins, route.browsing)
                 map.drawTruck(route.truck, route.truckHeading)
+            }
+            if (zoomed[0] != camera.zoomSteps) {
+                map.zoomBy((camera.zoomSteps - zoomed[0]).toDouble())
+                zoomed[0] = camera.zoomSteps
+            }
+            val at = camera.follow
+            if (at != followed[0]) {
+                // A zoom of nothing leaves it as it is.
+                if (at != null) map.follow(at, if (followed[0] == null) FOLLOW_ZOOM else 0.0)
+                followed[0] = at
             }
         },
     )

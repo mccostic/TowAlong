@@ -1,5 +1,11 @@
 package com.towalong.app.maps
 
+import com.mapbox.maps.plugin.gestures.gestures
+import com.mapbox.maps.plugin.gestures.OnMoveListener
+import com.mapbox.maps.plugin.animation.MapAnimationOptions
+import com.mapbox.maps.dsl.cameraOptions
+import com.mapbox.android.gestures.MoveGestureDetector
+import androidx.compose.runtime.remember
 import towalong.core.designsystem.generated.resources.map_tow_truck
 import towalong.core.designsystem.generated.resources.map_car
 import towalong.core.designsystem.generated.resources.Res
@@ -54,7 +60,7 @@ private fun LatLng.point() = Point.fromLngLat(lng, lat)
 // for misplaced ones. They are where Mapbox's documentation puts them.
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit) {
+internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
     val viewport = rememberMapViewportState {
         setCameraOptions {
             center(scene.center.point())
@@ -67,6 +73,29 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
             zoom(scene.zoom)
         }
     }
+    // Only the presses not yet acted on.
+    val zoomed = remember { intArrayOf(camera.zoomSteps) }
+    LaunchedEffect(camera.zoomSteps) {
+        val by = camera.zoomSteps - zoomed[0]
+        zoomed[0] = camera.zoomSteps
+        val now = viewport.cameraState?.zoom
+        if (by != 0 && now != null) {
+            viewport.easeTo(cameraOptions { zoom(now + by) }, MapAnimationOptions.mapAnimationOptions { duration(250) })
+        }
+    }
+    val followed = remember { booleanArrayOf(false) }
+    LaunchedEffect(camera.follow) {
+        val at = camera.follow
+        if (at != null) {
+            val zoom = viewport.cameraState?.zoom
+            viewport.setCameraOptions {
+                center(at.point())
+                if (!followed[0] && zoom != null) zoom(maxOf(zoom, FOLLOW_ZOOM))
+            }
+        }
+        followed[0] = at != null
+    }
+    val dragged = rememberUpdatedState(onDrag)
     val report = rememberUpdatedState(onCenter)
     LaunchedEffect(viewport) {
         snapshotFlow { viewport.cameraState?.center }.collect { point ->
@@ -91,7 +120,16 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
             false
         },
     ) {
-        MapEffect(Unit) { view -> view.mapboxMap.subscribeMapLoaded { ready.value() } }
+        MapEffect(Unit) { view ->
+            view.mapboxMap.subscribeMapLoaded { ready.value() }
+            view.gestures.addOnMoveListener(object : OnMoveListener {
+                override fun onMoveBegin(detector: MoveGestureDetector) = dragged.value()
+
+                override fun onMove(detector: MoveGestureDetector) = false
+
+                override fun onMoveEnd(detector: MoveGestureDetector) = Unit
+            })
+        }
         route.pins.forEach { pin -> key(pin.id) { CarPin(pin, accent) { onPin(pin.id) } } }
         if (route.line.size > 1) {
             PolylineAnnotation(route.line.map { it.point() }) {

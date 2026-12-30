@@ -19,5 +19,5 @@ fun AreaMap(
     val area = remember(center, radiusKm) { circleAround(center, radiusKm.toDouble()) }
     // Only a new place or distance moves the camera, not the pins coming and going.
     val scene = remember(area) { sceneFor(emptyList(), area) }
-    NativeMap(scene, {}, modifier, RouteDrawing(browsing = true, pins = pins), onPin = onPin)
+    ControlledMap(scene, modifier, RouteDrawing(browsing = true, pins = pins), onPin = onPin)
 }
