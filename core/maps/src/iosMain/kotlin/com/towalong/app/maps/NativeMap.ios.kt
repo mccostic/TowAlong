@@ -23,7 +23,7 @@ interface MapViewHandle {
 }
 
 interface MapViewProvider {
-    fun makeMap(onCenter: (latitude: Double, longitude: Double) -> Unit): MapViewHandle
+    fun makeMap(onCenter: (latitude: Double, longitude: Double) -> Unit, onReady: () -> Unit): MapViewHandle
 }
 
 object NativeMaps {
@@ -34,10 +34,16 @@ object NativeMaps {
 internal actual fun isMapAvailable(): Boolean = NativeMaps.provider != null && rememberMapboxToken() != null
 
 @Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing) {
+internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit) {
     val provider = NativeMaps.provider ?: return
     val report = rememberUpdatedState(onCenter)
-    val map = remember { provider.makeMap { latitude, longitude -> report.value(LatLng(latitude, longitude)) } }
+    val ready = rememberUpdatedState(onReady)
+    val map = remember {
+        provider.makeMap(
+            onCenter = { latitude, longitude -> report.value(LatLng(latitude, longitude)) },
+            onReady = { ready.value() },
+        )
+    }
     // Only a new scene moves the camera; redrawing must not undo what the person has panned to.
     val shown = remember { arrayOfNulls<MapScene>(1) }
     val drawn = remember { arrayOfNulls<RouteDrawing>(1) }

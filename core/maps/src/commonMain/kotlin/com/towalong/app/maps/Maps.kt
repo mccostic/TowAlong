@@ -39,6 +39,7 @@ import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
+import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 
 /** The pick-up, the drop-off and the road between them. Nothing until one end is chosen. */
@@ -57,8 +58,18 @@ fun RoutePreview(from: Place?, to: Place?) {
     }
     // Traced from the pick-up to the drop-off once it is known.
     val traced = remember(road) { Animatable(0f) }
-    LaunchedEffect(road) {
-        if (road.isNotEmpty()) traced.animateTo(1f, tween(TRACE_MS, easing = FastOutSlowInEasing))
+    // Not before the map can be seen, or it is over while the streets are still loading.
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        // A map that never finishes loading, offline say, still gets its line.
+        delay(MAP_WAIT_MS)
+        ready = true
+    }
+    LaunchedEffect(road, ready) {
+        if (ready && road.isNotEmpty()) {
+            delay(SETTLE_MS)
+            traced.animateTo(1f, tween(TRACE_MS, easing = FastOutSlowInEasing))
+        }
     }
     // Framed for the whole road from the start, so the camera holds still while it is traced.
     val scene = remember(from, to, road) {
@@ -67,12 +78,15 @@ fun RoutePreview(from: Place?, to: Place?) {
         if (from != null && to != null) framed.copy(zoom = framed.zoom - 0.3) else framed
     }
     NativeMap(
-        scene, {}, Modifier.fillMaxWidth().height(240.dp),
+        scene, {}, Modifier.fillMaxWidth().height(380.dp),
         RouteDrawing(from?.location, to?.location, road.upTo(traced.value)),
+        onReady = { ready = true },
     )
 }
 
-private const val TRACE_MS = 1400
+private const val TRACE_MS = 2200
+private const val SETTLE_MS = 300L
+private const val MAP_WAIT_MS = 5000L
 
 /** Plenty for a preview this size, and few enough to redraw on every frame. */
 private const val DRAWN_POINTS = 500

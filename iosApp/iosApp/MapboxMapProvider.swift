@@ -5,10 +5,13 @@ import UIKit
 
 /// The Mapbox map, handed to the shared code (which cannot call Mapbox's Swift SDK itself).
 final class MapboxMapProvider: MapViewProvider {
-    func makeMap(onCenter: @escaping (KotlinDouble, KotlinDouble) -> Void) -> MapViewHandle {
-        MapboxMapHandle { center in
+    func makeMap(
+        onCenter: @escaping (KotlinDouble, KotlinDouble) -> Void,
+        onReady: @escaping () -> Void
+    ) -> MapViewHandle {
+        MapboxMapHandle(onCenter: { center in
             onCenter(KotlinDouble(value: center.latitude), KotlinDouble(value: center.longitude))
-        }
+        }, onReady: onReady)
     }
 }
 
@@ -17,16 +20,18 @@ private final class MapboxMapHandle: MapViewHandle {
     private let lines: PolylineAnnotationManager
     private let pins: PointAnnotationManager
     private var cameraObserver: AnyCancelable?
+    private var loadObserver: AnyCancelable?
     private var drawnEnds: [CLLocationCoordinate2D?] = [nil, nil]
 
     var view: UIView { map }
 
-    init(onCenter: @escaping (CLLocationCoordinate2D) -> Void) {
+    init(onCenter: @escaping (CLLocationCoordinate2D) -> Void, onReady: @escaping () -> Void) {
         // Lines first, so pins are drawn above them.
         lines = map.annotations.makePolylineAnnotationManager()
         lines.lineCap = .round
         pins = map.annotations.makePointAnnotationManager()
         pins.iconAllowOverlap = true
+        loadObserver = map.mapboxMap.onMapLoaded.observeNext { _ in onReady() }
         cameraObserver = map.mapboxMap.onCameraChanged.observe { [weak map] _ in
             if let center = map?.mapboxMap.cameraState.center { onCenter(center) }
         }
@@ -40,9 +45,11 @@ private final class MapboxMapHandle: MapViewHandle {
         if line.count > 1 {
             var road = PolylineAnnotation(id: "road", lineCoordinates: line.map(\.coordinate))
             road.lineColor = StyleColor(.brand)
-            road.lineWidth = 5
+            road.lineWidth = 8
+            // Lit by itself: the map's daylight would otherwise dull it.
+            road.lineEmissiveStrength = 1
             road.lineBorderColor = StyleColor(.white)
-            road.lineBorderWidth = 2
+            road.lineBorderWidth = 3
             road.lineJoin = .round
             lines.annotations = [road]
         } else {
@@ -86,8 +93,8 @@ private final class MapboxMapHandle: MapViewHandle {
 }
 
 private extension UIColor {
-    /// The design system's primary colour.
-    static let brand = UIColor(red: 0x9A / 255, green: 0x46 / 255, blue: 0, alpha: 1)
+    /// The design system's route colour.
+    static let brand = UIColor(red: 1, green: 0x5A / 255, blue: 0, alpha: 1)
 }
 
 private extension LatLng {

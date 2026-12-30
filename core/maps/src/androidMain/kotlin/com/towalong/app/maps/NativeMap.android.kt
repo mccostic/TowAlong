@@ -19,6 +19,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.mapbox.geojson.Point
+import com.mapbox.maps.extension.compose.MapEffect
 import com.mapbox.maps.extension.compose.MapboxMap
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
 import com.mapbox.maps.ViewAnnotationAnchor
@@ -41,7 +42,7 @@ private fun LatLng.point() = Point.fromLngLat(lng, lat)
 // for misplaced ones. They are where Mapbox's documentation puts them.
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing) {
+internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit) {
     val viewport = rememberMapViewportState {
         setCameraOptions {
             center(scene.center.point())
@@ -60,21 +61,24 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
             if (point != null) report.value(LatLng(point.latitude(), point.longitude()))
         }
     }
-    val accent: Color = TowAlong.colors.primary
-    val onAccent: Color = TowAlong.colors.onPrimary
+    val accent: Color = TowAlong.colors.route
+    val ready = rememberUpdatedState(onReady)
     val ink: Color = TowAlong.colors.content
     val paper: Color = TowAlong.colors.background
     MapboxMap(modifier, mapViewportState = viewport) {
+        MapEffect(Unit) { view -> view.mapboxMap.subscribeMapLoaded { ready.value() } }
         if (route.line.size > 1) {
             PolylineAnnotation(route.line.map { it.point() }) {
                 lineColor = accent
-                lineWidth = 5.0
+                lineWidth = 8.0
+                // Lit by itself: the map's daylight would otherwise dull it.
+                lineEmissiveStrength = 1.0
                 lineBorderColor = Color.White
-                lineBorderWidth = 2.0
+                lineBorderWidth = 3.0
                 lineJoin = LineJoin.ROUND
             }
         }
-        route.pickup?.let { Pin(it, "A", accent, onAccent) }
+        route.pickup?.let { Pin(it, "A", accent, Color.White) }
         route.dropoff?.let { Pin(it, "B", ink, paper) }
     }
 }

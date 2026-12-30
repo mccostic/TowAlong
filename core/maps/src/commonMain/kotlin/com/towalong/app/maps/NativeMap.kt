@@ -15,4 +15,6 @@ internal expect fun NativeMap(
     onCenter: (LatLng) -> Unit,
     modifier: Modifier,
     route: RouteDrawing = RouteDrawing(),
+    /** Called once the map has drawn itself, which takes a moment. */
+    onReady: () -> Unit = {},
 )
