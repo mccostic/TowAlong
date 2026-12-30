@@ -75,8 +75,10 @@ fun TowAlongBanner(message: String?, onDismiss: () -> Unit, modifier: Modifier =
             exit = slideOutVertically(tween(TowAlong.motion.medium)) { -it } + fadeOut(tween(TowAlong.motion.medium)),
         ) {
             val (text, shown) = said[0]
-            val fill = shown.foreground(TowAlong.colors)
-            val ink = TowAlong.colors.background
+            // The colours of a highlighted card. A failure is still told apart, by a red sign.
+            val fill = TowAlong.colors.primaryMuted
+            val ink = TowAlong.colors.onPrimaryMuted
+            val sign = if (shown == Tone.Danger) TowAlong.colors.danger else ink
             Row(
                 modifier.statusBarsPadding()
                     .padding(horizontal = TowAlong.spacing.lg, vertical = TowAlong.spacing.sm)
@@ -92,7 +94,7 @@ fun TowAlongBanner(message: String?, onDismiss: () -> Unit, modifier: Modifier =
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CompositionLocalProvider(LocalContentColor provides ink) {
-                    TowAlongIcon(shown.icon, contentDescription = null)
+                    TowAlongIcon(shown.icon, contentDescription = null, tint = sign)
                     TowAlongText(text, Modifier.weight(1f), role = TextRole.BodySmall)
                 }
             }
@@ -101,7 +103,7 @@ fun TowAlongBanner(message: String?, onDismiss: () -> Unit, modifier: Modifier =
 }
 
 /** Long enough to read two lines without hurrying. A tap sends it away sooner. */
-private val SHOWN_FOR = 7.seconds
+private val SHOWN_FOR = 10.seconds
 
 private object TopOfWindow : PopupPositionProvider {
     override fun calculatePosition(
