@@ -193,6 +193,17 @@ class FirebaseJobsTest {
     }
 
     @Test
+    fun listingARouteTakesJobsNearWhereItStarts() = runTest {
+        seed()
+        auth.userId.value = "truck"
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+
+        val company = documents.get("companies/truck")!!
+        assertEquals("Moncton", company["availableName"])
+        assertEquals(RoadNetwork.town("Moncton").location.lat, company["availableLat"])
+    }
+
+    @Test
     fun onlyAnApprovedCompanyCanListATruck() = runTest {
         seed()
         val draft = TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null)
