@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.designsystem.styles.FieldStyle
 import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.clickable
@@ -34,14 +37,14 @@ fun <T> TowAlongSelect(
     optionLabel: (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Choose",
+    placeholder: String = stringResource(Res.string.choose),
     enabled: Boolean = true,
     loading: Boolean = false,
     message: String? = null,
     custom: ((String) -> T)? = null,
     onOpen: () -> Unit = {},
     fullScreen: Boolean = false,
-    title: String = "Choose ${label.lowercase()}",
+    title: String = stringResource(Res.string.choose_field, label.lowercase()),
 ) {
     var open by remember { mutableStateOf(false) }
     val interactions = remember { MutableInteractionSource() }
@@ -75,14 +78,14 @@ fun <T> TowAlongSelect(
         var filter by remember { mutableStateOf("") }
         TowAlongBottomSheet(title, onDismiss = { open = false }) {
             val typed = filter.trim()
-            if (custom != null || options.size > 8) TowAlongTextField(filter, { filter = it }, "Search")
+            if (custom != null || options.size > 8) TowAlongTextField(filter, { filter = it }, stringResource(Res.string.search))
             if (loading) TowAlongLoading { repeat(4) { TowAlongSkeletonListItem(it) } }
             if (message != null) TowAlongText(message, role = TextRole.BodySmall, muted = true)
             LazyColumn {
                 if (custom != null && typed.isNotEmpty() && options.none { optionLabel(it).equals(typed, ignoreCase = true) }) {
                     item {
                         TowAlongListItem(
-                            "Use \"$typed\"",
+                            stringResource(Res.string.use_typed, typed),
                             onClick = {
                                 open = false
                                 onSelect(custom(typed))
@@ -97,7 +100,7 @@ fun <T> TowAlongSelect(
                             open = false
                             onSelect(option)
                         },
-                        trailing = { if (option == selected) TowAlongIcon(TowAlongIcons.Check, "Selected") },
+                        trailing = { if (option == selected) TowAlongIcon(TowAlongIcons.Check, stringResource(Res.string.selected)) },
                     )
                 }
             }

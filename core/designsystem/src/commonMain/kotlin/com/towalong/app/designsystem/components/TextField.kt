@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.ui.semantics.contentDescription
 import com.towalong.app.designsystem.styles.FieldErrorStyle
 import com.towalong.app.designsystem.styles.FieldStyle
@@ -154,7 +157,7 @@ fun TowAlongPasswordField(
             {
                 TowAlongFieldAction(
                     if (visible) TowAlongIcons.EyeOff else TowAlongIcons.Eye,
-                    if (visible) "Hide password" else "Show password",
+                    if (visible) stringResource(Res.string.hide_password) else stringResource(Res.string.show_password),
                     { visible = !visible },
                 )
             },

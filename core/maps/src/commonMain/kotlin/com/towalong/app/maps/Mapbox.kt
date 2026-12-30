@@ -1,5 +1,10 @@
 package com.towalong.app.maps
 
+import towalong.core.designsystem.generated.resources.dropped_pin
+import towalong.core.designsystem.generated.resources.Res
+import org.jetbrains.compose.resources.getString
+import androidx.compose.ui.text.intl.Locale
+import com.towalong.app.model.Problem
 import com.towalong.app.data.PlaceSearch
 import com.towalong.app.data.PlaceSuggestion
 import com.towalong.app.data.Router
@@ -31,6 +36,9 @@ class Mapbox(
     private val token: String,
 ) : PlaceSearch, Router {
 
+    /** Names and addresses come back in the language the app is being read in. */
+    private fun language() = if (Locale.current.language == "fr") "fr" else "en"
+
     // Mapbox bills a run of keystrokes and the choice that ends it as one "session".
     private var session = Uuid.random().toString()
 
@@ -39,6 +47,7 @@ class Mapbox(
             parameter("q", query)
             parameter("session_token", session)
             parameter("country", "CA,US")
+            parameter("language", language())
             parameter("limit", 6)
             if (near != null) {
                 parameter("proximity", "${near.lng},${near.lat}")
@@ -50,7 +59,10 @@ class Mapbox(
         }
 
     override suspend fun resolve(suggestion: PlaceSuggestion): Outcome<Place> =
-        fetch<Features, _>("$SEARCH/retrieve/${suggestion.id.encodeURLPathPart()}", { parameter("session_token", session) }) {
+        fetch<Features, _>("$SEARCH/retrieve/${suggestion.id.encodeURLPathPart()}", {
+            parameter("session_token", session)
+            parameter("language", language())
+        }) {
             val (lng, lat) = it.features.first().geometry.coordinates
             session = Uuid.random().toString()
             Place(suggestion.name, LatLng(lat, lng))
@@ -61,9 +73,10 @@ class Mapbox(
             parameter("longitude", location.lng)
             parameter("latitude", location.lat)
             parameter("limit", 1)
+            parameter("language", language())
         }) { found ->
             // The point stays exactly where the phone or pin was; only the name comes from Mapbox.
-            Place(found.features.firstOrNull()?.properties?.name ?: "Dropped pin", location)
+            Place(found.features.firstOrNull()?.properties?.name ?: getString(Res.string.dropped_pin), location)
         }
 
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> = directions(from, to, "simplified")
@@ -80,7 +93,7 @@ class Mapbox(
             is Outcome.Failure -> found
             is Outcome.Success -> {
                 val road = found.value.routes.firstOrNull()
-                    ?: return Outcome.Failure(AppError.Invalid("No driving route between those places"))
+                    ?: return Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE))
                 Outcome.Success(road.geometry.coordinates.map { (lng, lat) -> LatLng(lat, lng) })
             }
         }
@@ -89,7 +102,7 @@ class Mapbox(
     private suspend inline fun <reified R, T> fetch(
         url: String,
         crossinline parameters: HttpRequestBuilder.() -> Unit,
-        crossinline read: (R) -> T,
+        crossinline read: suspend (R) -> T,
     ): Outcome<T> = safeApiCall("Maps", logger) {
         read(
             http.get(url) {

@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -78,9 +81,10 @@ fun TowAlongLoading(
     spacing: Dp = TowAlong.spacing.md,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val loading = stringResource(Res.string.loading)
     Column(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-            contentDescription = "Loading"
+            contentDescription = loading
             progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
         },
         verticalArrangement = Arrangement.spacedBy(spacing),

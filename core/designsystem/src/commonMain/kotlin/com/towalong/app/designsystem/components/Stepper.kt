@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -83,6 +86,7 @@ fun TowAlongSteps(
  */
 @Composable
 fun TowAlongStepper(current: Int, count: Int, title: String, modifier: Modifier = Modifier) {
+    val spoken = stringResource(Res.string.step_of_titled, current + 1, count, title)
     val motion = TowAlong.motion
     val progress = remember { Animatable(current.toFloat()) }
     LaunchedEffect(current) {
@@ -92,7 +96,7 @@ fun TowAlongStepper(current: Int, count: Int, title: String, modifier: Modifier 
     val filled = TowAlong.colors.primary
     val empty = TowAlong.colors.border
     Column(
-        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "Step ${current + 1} of $count: $title" },
+        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -110,7 +114,7 @@ fun TowAlongStepper(current: Int, count: Int, title: String, modifier: Modifier 
                 Box(Modifier.size((12 + 4 * here).dp).background(lerp(empty, filled, reached), CircleShape))
             }
         }
-        TowAlongText("Step ${current + 1} of $count", role = TextRole.Caption, muted = true)
+        TowAlongText(stringResource(Res.string.step_of, current + 1, count), role = TextRole.Caption, muted = true)
         TowAlongText(title, role = TextRole.Title)
     }
 }

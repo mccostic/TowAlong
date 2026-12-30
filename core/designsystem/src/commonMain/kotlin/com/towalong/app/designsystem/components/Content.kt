@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,9 +74,9 @@ fun TowAlongRating(rating: Int, modifier: Modifier = Modifier, onRate: ((Int) ->
         (1..5).forEach { star ->
             val icon = if (star <= rating) TowAlongIcons.StarFilled else TowAlongIcons.Star
             if (onRate == null) {
-                TowAlongIcon(icon, if (star == 1) "$rating out of 5 stars" else null, tint = TowAlong.colors.primary)
+                TowAlongIcon(icon, if (star == 1) stringResource(Res.string.rating_stars, rating) else null, tint = TowAlong.colors.primary)
             } else {
-                TowAlongIconButton(icon, "Rate $star out of 5", { onRate(star) })
+                TowAlongIconButton(icon, stringResource(Res.string.rate_star, star), { onRate(star) })
             }
         }
     }

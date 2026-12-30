@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.model.Problem
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.TripRepository
@@ -148,7 +149,7 @@ class RequestViewModel(
 
     private fun hasPassed(form: RequestForm): Boolean {
         val passed = form.scheduledFor?.let { it <= clock.now() } == true
-        if (passed) mutate(RequestMutation.Failed(AppError.Invalid("That time has passed. Pick a later one.")))
+        if (passed) mutate(RequestMutation.Failed(AppError.Invalid(Problem.TIME_PASSED)))
         return passed
     }
 

@@ -95,6 +95,3 @@ interface JobRepository {
     suspend fun cancel(jobId: String): Outcome<Unit>
     suspend fun rate(jobId: String, stars: Int): Outcome<Unit>
 }
-
-/** Why a truck with a job in hand can't be listed. */
-const val BUSY = "Finish or cancel your current job before listing."

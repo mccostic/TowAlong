@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 
 /** Two to four equal options that switch what is shown. */
 @Composable
-fun <T> TowAlongSegmentedControl(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> TowAlongSegmentedControl(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val outer = RoundedCornerShape(TowAlong.shapes.md)
     val inner = RoundedCornerShape(TowAlong.shapes.sm)
     Row(modifier.fillMaxWidth().background(TowAlong.colors.surfaceMuted, outer).padding(TowAlong.spacing.xs).selectableGroup()) {

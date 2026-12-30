@@ -1,5 +1,9 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +70,7 @@ fun TowAlongDateTimeField(
         TowAlongText(label, role = TextRole.Label)
         TowAlongRouteCard(listOf(RouteStop(label, value?.label(zone) ?: emptyText, emptyText, onClick = { open = true })))
         if (value != null && value <= now) {
-            TowAlongText("That time has passed. Pick a later one.", role = TextRole.BodySmall, color = TowAlong.colors.danger)
+            TowAlongText(stringResource(Res.string.error_time_passed), role = TextRole.BodySmall, color = TowAlong.colors.danger)
         }
     }
     if (open) {
@@ -125,8 +129,8 @@ private fun DateTimePicker(
         }
     }
 
-    TowAlongFullScreen("Choose date and time", onDismiss) {
-        TowAlongSheetHeader("Date and time", onDismiss)
+    TowAlongFullScreen(stringResource(Res.string.pick_datetime), onDismiss) {
+        TowAlongSheetHeader(stringResource(Res.string.datetime_title), onDismiss)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             val column = Modifier.widthIn(max = TowAlong.sizes.contentMaxWidth).fillMaxWidth()
             val spacing = Arrangement.spacedBy(TowAlong.spacing.sm)
@@ -151,10 +155,10 @@ private fun DateTimePicker(
         ) {
             val ready = picked?.takeIf { it > now }
             if (picked != null && ready == null) {
-                TowAlongText("That time has passed. Pick a later one.", role = TextRole.BodySmall, color = TowAlong.colors.danger)
+                TowAlongText(stringResource(Res.string.error_time_passed), role = TextRole.BodySmall, color = TowAlong.colors.danger)
             }
             TowAlongButton(
-                ready?.let { "Set ${it.label(zone)}" } ?: "Choose a time", { onChoose(ready) }, Modifier.fillMaxWidth(),
+                ready?.let { stringResource(Res.string.set_time, it.label(zone)) } ?: stringResource(Res.string.choose_time), { onChoose(ready) }, Modifier.fillMaxWidth(),
                 enabled = ready != null,
             )
             TowAlongButton(emptyText, { onChoose(null) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost)
@@ -173,16 +177,16 @@ private fun Calendar(
     Column(Modifier.fillMaxWidth().padding(horizontal = TowAlong.spacing.lg)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TowAlongIconButton(
-                TowAlongIcons.ChevronLeft, "Previous month", { onMonth(month.minus(DatePeriod(months = 1))) },
+                TowAlongIcons.ChevronLeft, stringResource(Res.string.previous_month), { onMonth(month.minus(DatePeriod(months = 1))) },
                 enabled = month > today,
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TowAlongText("${month.month.title()} ${month.year}", role = TextRole.Subtitle)
+                TowAlongText(stringResource(Res.string.month_year, month.month.title().replaceFirstChar { it.uppercase() }, month.year), role = TextRole.Subtitle)
             }
-            TowAlongIconButton(TowAlongIcons.ChevronRight, "Next month", { onMonth(month.plus(DatePeriod(months = 1))) })
+            TowAlongIconButton(TowAlongIcons.ChevronRight, stringResource(Res.string.next_month), { onMonth(month.plus(DatePeriod(months = 1))) })
         }
         Row {
-            listOf("S", "M", "T", "W", "T", "F", "S").forEach {
+            stringArrayResource(Res.array.weekday_initials).forEach {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     TowAlongText(it, role = TextRole.BodySmall, muted = true)
                 }
@@ -205,11 +209,12 @@ private fun Calendar(
 
 @Composable
 private fun Day(day: LocalDate, chosen: Boolean, today: Boolean, past: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val spoken = stringResource(Res.string.month_day, day.month.title(), day.day)
     Box(
         modifier.height(TowAlong.sizes.controlMd)
             .clickable(enabled = !past, role = Role.Button, onClick = onClick)
             .semantics {
-                contentDescription = "${day.month.title()} ${day.day}"
+                contentDescription = spoken
                 selected = chosen
                 if (past) disabled()
             },
@@ -237,7 +242,8 @@ private fun Day(day: LocalDate, chosen: Boolean, today: Boolean, past: Boolean, 
     }
 }
 
-private fun kotlinx.datetime.Month.title() = name.lowercase().replaceFirstChar { it.uppercase() }
+@Composable
+private fun kotlinx.datetime.Month.title() = stringArrayResource(Res.array.months)[ordinal]
 
 private const val SLOTS_PER_ROW = 4
 private val SPLIT_HEIGHT = 520.dp

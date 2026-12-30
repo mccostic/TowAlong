@@ -14,15 +14,15 @@ class DocumentFile(val name: String, val bytes: ByteArray) {
         }
 
     /** Why it isn't a usable picture, or null if it is. */
-    val photoProblem: String?
-        get() = problem ?: if (contentType?.startsWith("image/") == true) null else "Choose a photo"
+    val photoProblem: Problem?
+        get() = problem ?: if (contentType?.startsWith("image/") == true) null else Problem.NOT_A_PHOTO
 
     /** Why it can't be handed in, or null if it can. firebase/storage.rules has the same limits. */
-    val problem: String?
+    val problem: Problem?
         get() = when {
-            contentType == null -> "Choose a photo or a PDF"
-            bytes.isEmpty() -> "That file is empty"
-            bytes.size > MAX_BYTES -> "That file is over 5 MB"
+            contentType == null -> Problem.NOT_A_PHOTO_OR_PDF
+            bytes.isEmpty() -> Problem.EMPTY_FILE
+            bytes.size > MAX_BYTES -> Problem.FILE_TOO_BIG
             else -> null
         }
 

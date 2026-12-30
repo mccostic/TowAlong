@@ -1,5 +1,9 @@
 package com.towalong.app.feature.auth
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -44,13 +48,13 @@ import com.towalong.app.designsystem.theme.TowAlongTheme
 
 private const val SLIDE_MILLIS = 5_000f
 
-internal class Slide(val headline: String, val supporting: String, val scene: Scene)
+internal class Slide(val headline: StringResource, val supporting: StringResource, val scene: Scene)
 
 private val slides = listOf(
-    Slide("A tow truck, without the phone calls", "Send one request and see who takes it.", Scene.Accepted),
-    Slide("Book a truck already going your way", "Trucks heading home list where they're driving.", Scene.Heading),
-    Slide("Stuck? Reach trucks around you", "Companies working your area see your request.", Scene.Nearby),
-    Slide("Drive a tow truck? Don't go home empty", "Set your destination and pick up work on the way.", Scene.Company),
+    Slide(Res.string.slide_accepted_title, Res.string.slide_accepted_body, Scene.Accepted),
+    Slide(Res.string.slide_heading_title, Res.string.slide_heading_body, Scene.Heading),
+    Slide(Res.string.slide_nearby_title, Res.string.slide_nearby_body, Scene.Nearby),
+    Slide(Res.string.slide_company_title, Res.string.slide_company_body, Scene.Company),
 )
 
 /**
@@ -105,13 +109,13 @@ fun OnboardingScreen(onJoin: () -> Unit, onSignIn: () -> Unit) {
                 Progress(page, progress)
                 Brand()
                 val slide = slides[page]
-                TowAlongText(slide.headline, role = TextRole.Display)
-                TowAlongText(slide.supporting, muted = true)
+                TowAlongText(stringResource(slide.headline), role = TextRole.Display)
+                TowAlongText(stringResource(slide.supporting), muted = true)
                 // Keyed, so each slide's cards make their entrance again.
                 key(page) { SlideHero(slide.scene, Modifier.weight(1f).fillMaxWidth()) }
-                TowAlongButton("Join TowAlong", onJoin, Modifier.fillMaxWidth(), size = ButtonSize.Large)
+                TowAlongButton(stringResource(Res.string.join), onJoin, Modifier.fillMaxWidth(), size = ButtonSize.Large)
                 TowAlongButton(
-                    "I already have an account", onSignIn, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost,
+                    stringResource(Res.string.have_account), onSignIn, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost,
                 )
             }
         }

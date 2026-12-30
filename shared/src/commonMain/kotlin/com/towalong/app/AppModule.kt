@@ -1,5 +1,7 @@
 package com.towalong.app
 
+import com.towalong.app.data.LanguageStore
+import com.towalong.app.data.LanguageSettings
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
@@ -59,13 +61,18 @@ private val appModule = module {
 
 private var started = false
 
-internal fun initKoin(firebase: Boolean, mapboxToken: String?, debugging: Boolean = false) {
+internal fun initKoin(
+    firebase: Boolean,
+    mapboxToken: String?,
+    debugging: Boolean = false,
+    languages: LanguageStore? = null,
+) {
     if (started) return
     started = true
     demoMode = !firebase
     startKoin {
         modules(
-            appModule, networkModule(debugging), mapsModule(mapboxToken), if (firebase) firebaseModule else demoModule,
+            appModule, module { single { LanguageSettings(languages) } }, networkModule(debugging), mapsModule(mapboxToken), if (firebase) firebaseModule else demoModule,
             authModule, accountModule, requestModule, jobsModule, driveModule, settingsModule,
         )
     }

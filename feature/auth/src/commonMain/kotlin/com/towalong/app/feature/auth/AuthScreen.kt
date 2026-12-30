@@ -1,5 +1,8 @@
 package com.towalong.app.feature.auth
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,9 +41,9 @@ internal fun AuthContent(state: AuthState, demoMode: Boolean, onIntent: (AuthInt
             },
         ) {
             TowAlongText("TowAlong", role = TextRole.Display, color = TowAlong.colors.primary)
-            TowAlongText("Tows from trucks already heading your way.", muted = true)
+            TowAlongText(stringResource(Res.string.app_tagline), muted = true)
             if (demoMode) {
-                TowAlongAlert("Any phone number and any 6 digits will sign you in. Nothing is saved.", title = "Demo mode")
+                TowAlongAlert(stringResource(Res.string.demo_body), title = stringResource(Res.string.demo_title))
             }
             if (sentTo == null) PhoneStep(state, onIntent) else CodeStep(state, sentTo, onIntent)
         }
@@ -50,20 +53,20 @@ internal fun AuthContent(state: AuthState, demoMode: Boolean, onIntent: (AuthInt
 @Composable
 private fun PhoneStep(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     TowAlongTextField(
-        state.phone, { onIntent(AuthIntent.PhoneChanged(it)) }, "Phone number",
+        state.phone, { onIntent(AuthIntent.PhoneChanged(it)) }, stringResource(Res.string.phone_number),
         leadingIcon = TowAlongIcons.Phone, keyboardType = KeyboardType.Phone,
-        helper = "Canada and US numbers need no country code. We'll text you a code.",
+        helper = stringResource(Res.string.phone_helper),
     )
 }
 
 @Composable
 private fun PhoneActions(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     TowAlongButton(
-        "Text me a code", { onIntent(AuthIntent.SendCode) }, Modifier.fillMaxWidth(),
+        stringResource(Res.string.text_me_code), { onIntent(AuthIntent.SendCode) }, Modifier.fillMaxWidth(),
         size = ButtonSize.Large, loading = state.busy == AuthWork.PHONE, enabled = state.canSend,
     )
     TowAlongButton(
-        "Continue with Google", { onIntent(AuthIntent.Google) }, Modifier.fillMaxWidth(),
+        stringResource(Res.string.continue_google), { onIntent(AuthIntent.Google) }, Modifier.fillMaxWidth(),
         variant = ButtonVariant.Outline, size = ButtonSize.Large,
         loading = state.busy == AuthWork.GOOGLE, enabled = state.busy == null,
     )
@@ -71,24 +74,24 @@ private fun PhoneActions(state: AuthState, onIntent: (AuthIntent) -> Unit) {
 
 @Composable
 private fun CodeStep(state: AuthState, sentTo: String, onIntent: (AuthIntent) -> Unit) {
-    TowAlongText("Enter the code", role = TextRole.Subtitle)
-    TowAlongText("We texted it to $sentTo.", muted = true)
-    TowAlongCodeField(state.code, { onIntent(AuthIntent.CodeChanged(it)) }, "Code", length = CODE_LENGTH)
+    TowAlongText(stringResource(Res.string.enter_code), role = TextRole.Subtitle)
+    TowAlongText(stringResource(Res.string.code_sent_to, sentTo), muted = true)
+    TowAlongCodeField(state.code, { onIntent(AuthIntent.CodeChanged(it)) }, stringResource(Res.string.code), length = CODE_LENGTH)
 }
 
 @Composable
 private fun CodeActions(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     TowAlongButton(
-        "Sign in", { onIntent(AuthIntent.Confirm) }, Modifier.fillMaxWidth(),
+        stringResource(Res.string.sign_in), { onIntent(AuthIntent.Confirm) }, Modifier.fillMaxWidth(),
         size = ButtonSize.Large, loading = state.busy == AuthWork.PHONE, enabled = state.canConfirm,
     )
     TowAlongButton(
-        if (state.resendIn > 0) "Send again in ${state.resendIn}s" else "Send again",
+        if (state.resendIn > 0) stringResource(Res.string.send_again_in, state.resendIn) else stringResource(Res.string.send_again),
         { onIntent(AuthIntent.Resend) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost,
         enabled = state.resendIn == 0 && state.busy == null,
     )
     TowAlongButton(
-        "Use a different number", { onIntent(AuthIntent.ChangeNumber) }, Modifier.fillMaxWidth(),
+        stringResource(Res.string.other_number), { onIntent(AuthIntent.ChangeNumber) }, Modifier.fillMaxWidth(),
         variant = ButtonVariant.Ghost,
     )
 }

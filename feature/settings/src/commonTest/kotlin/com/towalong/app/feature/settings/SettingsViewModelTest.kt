@@ -1,5 +1,8 @@
 package com.towalong.app.feature.settings
 
+import com.towalong.app.model.AppLanguage
+import com.towalong.app.data.LanguageStore
+import com.towalong.app.data.LanguageSettings
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
@@ -33,7 +36,7 @@ class SettingsViewModelTest {
         backend.saveContact("Bo", "5065550124", Role.TOWING_COMPANY)
         val papers = DocumentKind.entries.associateWith { DocumentFile("a.pdf", byteArrayOf(1)) }
         backend.applyAsProvider("Bo Towing", Truck(TruckType.FLATBED, 3500), papers)
-        val viewModel = SettingsViewModel(backend)
+        val viewModel = SettingsViewModel(backend, LanguageSettings())
         assertFalse(viewModel.state.value.canSave)
 
         val bigger = Truck(TruckType.WHEEL_LIFT, 5000)
@@ -41,5 +44,21 @@ class SettingsViewModelTest {
         viewModel.onIntent(SettingsIntent.SaveTruck)
         assertEquals(bigger, viewModel.state.value.company?.truck)
         assertTrue(viewModel.state.value.saved)
+    }
+
+    @Test
+    fun theChosenLanguageIsKept() = runTest {
+        var written: String? = null
+        val store = object : LanguageStore {
+            override var saved: String?
+                get() = written
+                set(value) { written = value }
+        }
+        val viewModel = SettingsViewModel(DemoBackend(), LanguageSettings(store))
+        viewModel.onIntent(SettingsIntent.LanguageChanged(AppLanguage.FRENCH))
+        assertEquals("fr", written)
+        assertEquals(AppLanguage.FRENCH, viewModel.state.value.language)
+        // A new run of the app reads it back.
+        assertEquals(AppLanguage.FRENCH, LanguageSettings(store).language.value)
     }
 }

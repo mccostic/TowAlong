@@ -23,6 +23,13 @@ For real accounts, follow [docs/firebase-setup.md](docs/firebase-setup.md). Acco
 trucks and tows are then stored in Firebase and shared between phones. For street addresses and maps, follow
 [docs/maps-setup.md](docs/maps-setup.md); without a Mapbox token places are picked from a list of towns.
 
+## Languages
+
+The app is in English and Canadian French. All its text is in
+`core/designsystem/src/commonMain/composeResources/values/strings.xml` and `values-fr/strings.xml`; add a
+string to both. People can choose the language on the Settings tab, or leave it following their phone.
+Errors travel as `Problem` values and are worded by the UI.
+
 ## Layout
 
 ```

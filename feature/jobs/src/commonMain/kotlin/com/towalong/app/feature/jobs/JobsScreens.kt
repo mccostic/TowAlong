@@ -1,5 +1,8 @@
 package com.towalong.app.feature.jobs
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.model.Availability
 import com.towalong.app.designsystem.styles.ButtonSize
 import androidx.compose.foundation.layout.ColumnScope
@@ -60,7 +63,7 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TowAlongScaffold(topBar = { TowAlongTopBar(if (isCompany) "Jobs" else "Your jobs") }) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs)) }) {
         TowAlongScreen {
             val jobs = state.jobs
             // With no list to show, the reason stays on the page.
@@ -77,17 +80,17 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
             if (isCompany && state.approved) {
                 OpenNearby(state, onOpenJob)
                 TowAlongDivider()
-                TowAlongText("Your jobs", role = TextRole.Subtitle)
+                TowAlongText(stringResource(Res.string.your_jobs), role = TextRole.Subtitle)
             }
             if (jobs.isEmpty()) {
                 TowAlongEmptyState(
-                    TowAlongIcons.List, "No jobs yet",
-                    if (isCompany) "Jobs you accept and bookings for your truck show here." else "Tows you request show here.",
+                    TowAlongIcons.List, stringResource(Res.string.no_jobs),
+                    if (isCompany) stringResource(Res.string.no_jobs_company) else stringResource(Res.string.no_jobs_customer),
                 )
             }
             val (finished, active) = jobs.partition { it.status.isFinished }
             active.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
-            if (finished.isNotEmpty()) TowAlongText("Finished", role = TextRole.Subtitle)
+            if (finished.isNotEmpty()) TowAlongText(stringResource(Res.string.finished), role = TextRole.Subtitle)
             finished.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
         }
     }
@@ -96,17 +99,17 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
 /** What a company could take now, around where it said it is. */
 @Composable
 private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit) {
-    TowAlongText("Open nearby", role = TextRole.Subtitle)
+    TowAlongText(stringResource(Res.string.open_nearby), role = TextRole.Subtitle)
     val at = state.at
     val nearby = state.nearby
     when {
         state.availability == Availability.NOT_AVAILABLE ->
-            TowAlongText("You're set to not available. Change that on the Settings tab to be offered jobs.", muted = true)
+            TowAlongText(stringResource(Res.string.nearby_off), muted = true)
         state.availability == Availability.ON_JOB ->
-            TowAlongText("New jobs are paused while you're on one.", muted = true)
-        at == null -> TowAlongText("Set where you are on the Settings tab to be offered jobs around there.", muted = true)
+            TowAlongText(stringResource(Res.string.nearby_busy), muted = true)
+        at == null -> TowAlongText(stringResource(Res.string.nearby_set_place), muted = true)
         nearby == null -> TowAlongLoading { JobCardSkeleton() }
-        nearby.isEmpty() -> TowAlongText("No open jobs near ${at.name} yet.", muted = true)
+        nearby.isEmpty() -> TowAlongText(stringResource(Res.string.nearby_none, at.name), muted = true)
         else -> nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
     }
 }
@@ -123,7 +126,7 @@ fun JobDetailScreen(
 
 @Composable
 internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onIntent: (JobDetailIntent) -> Unit) {
-    TowAlongScaffold(topBar = { TowAlongTopBar("Job", onBack = onBack) }) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.job_title), onBack = onBack) }) {
         // The driver's next step stays at the bottom, in view however long the job is.
         val step: (@Composable ColumnScope.() -> Unit)? =
             state.job?.takeIf { state.isAssignedProvider && it.status.next != null }?.let { job ->
@@ -136,13 +139,13 @@ internal fun JobDetailContent(state: JobDetailState, onBack: () -> Unit, onInten
                 if (state.loading) {
                     JobDetailSkeleton()
                 } else {
-                    TowAlongEmptyState(TowAlongIcons.Info, "Not available", "This job is no longer available.")
+                    TowAlongEmptyState(TowAlongIcons.Info, stringResource(Res.string.not_available_title), stringResource(Res.string.job_gone))
                 }
                 return@TowAlongScreen
             }
             val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
             TowAlongText(job.routeLabel, role = TextRole.Headline)
-            TowAlongBadge(if (bookingForMe) "Booking request for you" else job.status.label, tone = job.status.tone)
+            TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
             Details(job, state.pictures, state.missing)
             Actions(state, job, onIntent)
         }
@@ -171,8 +174,8 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<Str
         val vehicles = job.request.vehicles
         vehicles.forEachIndexed { index, vehicle ->
             if (index > 0) TowAlongDivider()
-            TowAlongText("${vehicle.vehicleClass.label}: ${vehicle.name}")
-            TowAlongText("About ${vehicle.weightKg} kg", role = TextRole.BodySmall, muted = true)
+            TowAlongText(stringResource(Res.string.class_and_name, vehicle.vehicleClass.label, vehicle.name))
+            TowAlongText(stringResource(Res.string.about_kg, vehicle.weightKg), role = TextRole.BodySmall, muted = true)
             vehicle.size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
             TowAlongText(vehicle.status.label)
             if (vehicle.problem.isNotBlank()) TowAlongText(vehicle.problem)
@@ -180,22 +183,22 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<Str
             if (photos.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
                     photos.forEachIndexed { i, path ->
-                        TowAlongPhoto(pictures[path], "${vehicle.name}, photo ${i + 1}", unavailable = path in missing)
+                        TowAlongPhoto(pictures[path], stringResource(Res.string.vehicle_photo_named, vehicle.name, i + 1), unavailable = path in missing)
                     }
                 }
             }
         }
         if (vehicles.size > 1) {
             TowAlongDivider()
-            TowAlongText("${vehicles.size} vehicles, ${vehicles.sumOf { it.weightKg }} kg altogether")
+            TowAlongText(stringResource(Res.string.vehicles_total, vehicles.size, vehicles.sumOf { it.weightKg }))
         }
-        TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible")
+        TowAlongText(job.request.scheduledFor?.label() ?: stringResource(Res.string.asap))
         RouteDistance(job.request.pickup, job.request.dropoff)
         if (job.request.note.isNotBlank()) TowAlongText(job.request.note)
     }
     job.deliveryPhoto?.let { path ->
-        TowAlongText("Delivery photo", role = TextRole.Subtitle)
-        TowAlongPhoto(pictures[path], "Delivery photo", unavailable = path in missing)
+        TowAlongText(stringResource(Res.string.delivery_photo), role = TextRole.Subtitle)
+        TowAlongPhoto(pictures[path], stringResource(Res.string.delivery_photo), unavailable = path in missing)
     }
     Contact(job)
 }
@@ -206,7 +209,7 @@ private fun Contact(job: Job) {
     val phone = job.contactPhone
     if (phone != null) {
         TowAlongCard(variant = CardVariant.Highlighted) {
-            val name = job.contactName ?: "Contact"
+            val name = job.contactName ?: stringResource(Res.string.contact)
             TowAlongListItem(name, supporting = phone, leading = { TowAlongAvatar(name) })
         }
         return
@@ -231,16 +234,16 @@ private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent
     val next = job.status.next ?: return
     if (next == JobStatus.DELIVERED && !state.arrived) {
         TowAlongButton(
-            "Arrived at drop-off", { onIntent(JobDetailIntent.Arrive) }, Modifier.fillMaxWidth(), size = ButtonSize.Large,
+            stringResource(Res.string.arrived), { onIntent(JobDetailIntent.Arrive) }, Modifier.fillMaxWidth(), size = ButtonSize.Large,
         )
     } else if (next == JobStatus.DELIVERED) {
         TowAlongButton(
-            "Confirm delivery", { onIntent(JobDetailIntent.Deliver) }, Modifier.fillMaxWidth(),
+            stringResource(Res.string.confirm_delivery), { onIntent(JobDetailIntent.Deliver) }, Modifier.fillMaxWidth(),
             size = ButtonSize.Large, loading = state.busy, enabled = state.proof != null,
         )
     } else {
         TowAlongButton(
-            "Mark: ${next.label}", { onIntent(JobDetailIntent.Advance) }, Modifier.fillMaxWidth(),
+            stringResource(Res.string.mark_as, next.label), { onIntent(JobDetailIntent.Advance) }, Modifier.fillMaxWidth(),
             size = ButtonSize.Large, loading = state.busy,
         )
     }
@@ -250,52 +253,51 @@ private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent
 private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
     var confirmingCancel by remember { mutableStateOf(false) }
     if (job.status == JobStatus.OPEN && !state.isCustomer) {
-        TowAlongButton("Accept job", { onIntent(JobDetailIntent.Accept) }, Modifier.fillMaxWidth(), loading = state.busy)
+        TowAlongButton(stringResource(Res.string.accept_job), { onIntent(JobDetailIntent.Accept) }, Modifier.fillMaxWidth(), loading = state.busy)
         if (job.offeredTo == state.userId) {
             TowAlongButton(
-                "Decline", { onIntent(JobDetailIntent.Decline) }, Modifier.fillMaxWidth(),
+                stringResource(Res.string.decline), { onIntent(JobDetailIntent.Decline) }, Modifier.fillMaxWidth(),
                 variant = ButtonVariant.Outline, enabled = !state.busy,
             )
         }
     }
-    val takeProof = rememberPhotoPicker("Where you left the vehicle") { onIntent(JobDetailIntent.TakeProof(it.first())) }
+    val takeProof = rememberPhotoPicker(stringResource(Res.string.proof_title)) { onIntent(JobDetailIntent.TakeProof(it.first())) }
     if (state.isAssignedProvider && job.status.next == JobStatus.DELIVERED && state.arrived) {
         val several = job.request.vehicles.size > 1
-        TowAlongText("Delivery", role = TextRole.Subtitle)
+        TowAlongText(stringResource(Res.string.delivery), role = TextRole.Subtitle)
         TowAlongText(
-            "To finish the job, add a photo of the ${if (several) "vehicles" else "vehicle"} where you left " +
-                "${if (several) "them" else "it"}, then confirm the delivery.",
+            if (several) stringResource(Res.string.delivery_help_many) else stringResource(Res.string.delivery_help_one),
             muted = true,
         )
         val proof = state.proof
-        if (proof != null) TowAlongPhoto(proof.bytes, "Delivery photo")
+        if (proof != null) TowAlongPhoto(proof.bytes, stringResource(Res.string.delivery_photo))
         TowAlongButton(
-            if (proof == null) "Add delivery photo" else "Choose another", takeProof, Modifier.fillMaxWidth(),
+            if (proof == null) stringResource(Res.string.add_delivery_photo) else stringResource(Res.string.choose_another), takeProof, Modifier.fillMaxWidth(),
             variant = ButtonVariant.Outline, icon = TowAlongIcons.Upload, enabled = !state.busy,
         )
     }
     if (state.isCustomer && job.status.customerCanCancel) {
         TowAlongButton(
-            "Cancel request", { confirmingCancel = true }, Modifier.fillMaxWidth(),
+            stringResource(Res.string.cancel_request), { confirmingCancel = true }, Modifier.fillMaxWidth(),
             variant = ButtonVariant.Outline, enabled = !state.busy,
         )
     }
     if (confirmingCancel) {
         TowAlongDialog(
-            title = "Cancel this request?",
-            message = "Any truck that accepted it will see it as cancelled.",
-            confirmLabel = "Yes, cancel it",
+            title = stringResource(Res.string.cancel_title),
+            message = stringResource(Res.string.cancel_body),
+            confirmLabel = stringResource(Res.string.cancel_confirm),
             onConfirm = {
                 confirmingCancel = false
                 onIntent(JobDetailIntent.Cancel)
             },
             onDismiss = { confirmingCancel = false },
-            dismissLabel = "Keep it",
+            dismissLabel = stringResource(Res.string.keep_it),
             destructive = true,
         )
     }
     if (state.isCustomer && job.status == JobStatus.DELIVERED) {
-        TowAlongText(if (job.rating == null) "Rate your tow" else "Your rating", role = TextRole.Subtitle)
+        TowAlongText(if (job.rating == null) stringResource(Res.string.rate_tow) else stringResource(Res.string.your_rating), role = TextRole.Subtitle)
         TowAlongRating(
             job.rating ?: 0,
             onRate = if (job.rating == null) { stars -> onIntent(JobDetailIntent.Rate(stars)) } else null,

@@ -1,5 +1,8 @@
 package com.towalong.app.designsystem.components
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.designsystem.theme.LocalContentColor
 import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.background
@@ -51,7 +54,7 @@ fun TowAlongTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> 
             Modifier.fillMaxWidth().defaultMinSize(minHeight = TowAlong.sizes.controlLg).padding(horizontal = TowAlong.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onBack != null) TowAlongIconButton(TowAlongIcons.Back, "Back", onBack)
+            if (onBack != null) TowAlongIconButton(TowAlongIcons.Back, stringResource(Res.string.back), onBack)
             TowAlongText(title, Modifier.padding(horizontal = TowAlong.spacing.sm), role = TextRole.Title, maxLines = 1)
         }
         TowAlongDivider()

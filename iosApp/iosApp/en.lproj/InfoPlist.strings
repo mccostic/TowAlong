@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Take photos of the vehicle being towed.";
+"NSLocationWhenInUseUsageDescription" = "TowAlong uses your location to set where you need a tow, or where your truck is.";

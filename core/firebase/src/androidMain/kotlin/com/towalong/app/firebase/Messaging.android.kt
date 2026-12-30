@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.core.firebase.R
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -48,7 +49,7 @@ class PushService : FirebaseMessagingService() {
             return
         }
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Jobs", NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notification_channel_jobs), NotificationManager.IMPORTANCE_HIGH))
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
             PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
         }

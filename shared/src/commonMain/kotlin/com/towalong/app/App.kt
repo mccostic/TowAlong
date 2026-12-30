@@ -1,5 +1,11 @@
 package com.towalong.app
 
+import org.koin.compose.koinInject
+import com.towalong.app.designsystem.ProvideAppLanguage
+import com.towalong.app.data.LanguageSettings
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.designsystem.components.TowAlongEmptyState
 import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.patterns.message
@@ -49,11 +55,14 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun App() {
-    initKoin(rememberFirebaseStarted(), rememberMapboxToken(), rememberIsDebugBuild())
-    TowAlongTheme {
-        // Not inset here: the onboarding draws behind the system bars.
-        Box(Modifier.fillMaxSize().background(TowAlong.colors.background)) {
-            Root()
+    initKoin(rememberFirebaseStarted(), rememberMapboxToken(), rememberIsDebugBuild(), rememberLanguageStore())
+    val language by koinInject<LanguageSettings>().language.collectAsStateWithLifecycle()
+    ProvideAppLanguage(language.tag) {
+        TowAlongTheme {
+            // Not inset here: the onboarding draws behind the system bars.
+            Box(Modifier.fillMaxSize().background(TowAlong.colors.background)) {
+                Root()
+            }
         }
     }
 }
@@ -107,19 +116,19 @@ private fun SignedInOrStarting(current: RootState, viewModel: RootViewModel) {
         }
         is RootState.Suspended -> TowAlongScreen(
             actions = {
-                TowAlongButton("Sign out", viewModel::signOut, Modifier.fillMaxWidth(), size = ButtonSize.Large)
+                TowAlongButton(stringResource(Res.string.sign_out), viewModel::signOut, Modifier.fillMaxWidth(), size = ButtonSize.Large)
             },
         ) {
             TowAlongEmptyState(
-                TowAlongIcons.Info, "Account suspended",
-                "Your company has been suspended, so you can't use TowAlong. Contact us if you think this is a mistake.",
+                TowAlongIcons.Info, stringResource(Res.string.suspended_title),
+                stringResource(Res.string.suspended_body),
             )
         }
         is RootState.Unavailable -> TowAlongScreen {
             // All there is to show, so it stays on the page.
             TowAlongAlert(current.error.message(), tone = Tone.Danger)
             // Never strand someone signed in to an account the app cannot load.
-            TowAlongButton("Sign out", viewModel::signOut, variant = ButtonVariant.Outline)
+            TowAlongButton(stringResource(Res.string.sign_out), viewModel::signOut, variant = ButtonVariant.Outline)
         }
     }
 }

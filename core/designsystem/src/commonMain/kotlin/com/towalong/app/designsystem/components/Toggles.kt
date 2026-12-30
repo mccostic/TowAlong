@@ -58,7 +58,7 @@ fun TowAlongCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean)
 }
 
 @Composable
-fun <T> TowAlongRadioGroup(options: List<T>, selected: T?, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> TowAlongRadioGroup(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.selectableGroup()) {
         options.forEach { option ->
             val on = option == selected

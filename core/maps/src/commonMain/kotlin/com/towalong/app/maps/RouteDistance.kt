@@ -1,5 +1,8 @@
 package com.towalong.app.maps
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -35,7 +38,7 @@ fun RouteDistance(from: Place?, to: Place?) {
     if (found == null) {
         if (from != null && to != null) TowAlongLoading { TowAlongSkeletonText(0.45f, TextRole.BodySmall) }
     } else {
-        found.km?.let { TowAlongText("About $it km by road", role = TextRole.BodySmall, muted = true) }
+        found.km?.let { TowAlongText(stringResource(Res.string.km_by_road, it), role = TextRole.BodySmall, muted = true) }
     }
 }
 

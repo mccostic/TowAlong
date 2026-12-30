@@ -1,5 +1,6 @@
 package com.towalong.app.maps
 
+import com.towalong.app.model.Problem
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
@@ -50,7 +51,7 @@ class MapboxTest {
     @Test
     fun noRoadAndRefusalsAreValues() = runTest {
         assertEquals(
-            Outcome.Failure(AppError.Invalid("No driving route between those places")),
+            Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE)),
             mapbox("""{"routes":[]}""").route(moncton, fredericton),
         )
         assertEquals(

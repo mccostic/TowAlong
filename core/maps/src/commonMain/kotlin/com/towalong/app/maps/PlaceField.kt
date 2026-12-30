@@ -1,5 +1,8 @@
 package com.towalong.app.maps
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.designsystem.patterns.message
 import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongAlert
@@ -45,7 +48,7 @@ fun PlaceField(label: String, placeholder: String, selected: Place?, onSelect: (
     TowAlongText(label, role = TextRole.Label)
     TowAlongRouteCard(listOf(RouteStop(label, selected?.name, placeholder, onClick = { open = true })))
     if (open) {
-        SearchScreen("Location", listOf(End(label, placeholder, selected)), 0, { onSelect(it.single()) }) { open = false }
+        SearchScreen(stringResource(Res.string.location), listOf(End(label, placeholder, selected)), 0, { onSelect(it.single()) }) { open = false }
     }
 }
 
@@ -69,7 +72,7 @@ fun PlaceRouteFields(
     )
     editing?.let { first ->
         SearchScreen(
-            "Route", listOf(End(fromLabel, fromPlaceholder, from), End(toLabel, toPlaceholder, to)), first,
+            stringResource(Res.string.route), listOf(End(fromLabel, fromPlaceholder, from), End(toLabel, toPlaceholder, to)), first,
             { onChange(it[0], it[1]) },
         ) { editing = null }
     }
@@ -141,13 +144,13 @@ private fun SearchScreen(
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = TowAlong.spacing.lg)) {
             TowAlongActionRow(
-                TowAlongIcons.Navigation, if (state.locating) "Finding you…" else "Choose current location", locate,
+                TowAlongIcons.Navigation, if (state.locating) stringResource(Res.string.finding_you) else stringResource(Res.string.current_location), locate,
             )
             TowAlongDivider()
             Column(verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
                 if (!mapAvailable) {
                     TowAlongText(
-                        "This build has no Mapbox token, so only New Brunswick towns can be searched.",
+                        stringResource(Res.string.no_mapbox),
                         role = TextRole.BodySmall, muted = true,
                     )
                 }
@@ -163,7 +166,7 @@ private fun SearchScreen(
                     suggestion.detail,
                     { model.onIntent(PlaceIntent.Pick(suggestion)) },
                     match = state.query,
-                    distance = suggestion.distanceKm?.let(::kilometres),
+                    distance = suggestion.distanceKm?.let { kilometres(it) },
                 )
                 TowAlongDivider()
             }
@@ -187,4 +190,5 @@ private fun SearchScreen(
 }
 
 /** One decimal, such as "4.3 km". */
-internal fun kilometres(value: Double): String = (value * 10).roundToInt().let { "${it / 10}.${it % 10} km" }
+@Composable
+internal fun kilometres(value: Double): String = (value * 10).roundToInt().let { stringResource(Res.string.km_decimal, it / 10, it % 10) }

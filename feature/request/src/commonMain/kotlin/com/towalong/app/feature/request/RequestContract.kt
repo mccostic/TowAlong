@@ -1,5 +1,8 @@
 package com.towalong.app.feature.request
 
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
+import org.jetbrains.compose.resources.StringResource
 import com.towalong.app.model.Vehicle
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
@@ -13,12 +16,12 @@ import kotlin.time.Instant
 data class AddedVehicle(val vehicle: Vehicle, val photos: List<DocumentFile> = emptyList())
 
 /** The request is filled in a step at a time, and checked over before it goes. */
-enum class RequestStep(val title: String) {
-    ROUTE("Pick-up and drop-off"),
-    VEHICLE("Vehicle details"),
-    CONDITION("When and condition"),
-    EXTRAS("Note for the driver"),
-    SUMMARY("Summary"),
+enum class RequestStep(val title: StringResource) {
+    ROUTE(Res.string.step_route),
+    VEHICLE(Res.string.step_vehicle),
+    CONDITION(Res.string.step_condition),
+    EXTRAS(Res.string.step_note),
+    SUMMARY(Res.string.step_summary),
 }
 
 data class RequestForm(

@@ -7,7 +7,7 @@ sealed interface AppError {
     data object NotAllowed : AppError
     /** Someone else got there first, or the job moved on. */
     data object Conflict : AppError
-    data class Invalid(val reason: String) : AppError
+    data class Invalid(val problem: Problem) : AppError
     data class Unexpected(val detail: String?) : AppError
 }
 

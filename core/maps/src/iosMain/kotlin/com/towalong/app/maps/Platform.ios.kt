@@ -2,6 +2,7 @@
 
 package com.towalong.app.maps
 
+import com.towalong.app.model.Problem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.towalong.app.data.DeviceLocation
@@ -49,7 +50,7 @@ internal actual fun deviceLocation(): DeviceLocation = object : DeviceLocation {
     }
 }
 
-private val denied = Outcome.Failure(AppError.Invalid("Allow location access in Settings to use this"))
+private val denied = Outcome.Failure(AppError.Invalid(Problem.LOCATION_DENIED_IN_SETTINGS))
 
 private class Delegate(private val done: (Outcome<LatLng>) -> Unit) : NSObject(), CLLocationManagerDelegateProtocol {
     // Called once when the delegate is set, and again when the person answers.
@@ -67,6 +68,6 @@ private class Delegate(private val done: (Outcome<LatLng>) -> Unit) : NSObject()
     }
 
     override fun locationManager(manager: CLLocationManager, didFailWithError: NSError) {
-        done(Outcome.Failure(AppError.Invalid("Couldn't find you. Check that location is switched on.")))
+        done(Outcome.Failure(AppError.Invalid(Problem.LOCATION_UNAVAILABLE)))
     }
 }

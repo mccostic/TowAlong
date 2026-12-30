@@ -1,5 +1,8 @@
 package com.towalong.app.feature.request
 
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.VehicleSize
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
@@ -83,8 +86,8 @@ internal fun RequestContent(state: RequestState, onIntent: (RequestIntent) -> Un
         onBackCompleted = back,
     )
 
-    TowAlongScaffold(topBar = { TowAlongTopBar("Request a tow", onBack = back.takeIf { step != RequestStep.ROUTE }) }) {
-        TowAlongSteps(step.ordinal, RequestStep.entries.map { it.title }, actions = { StepActions(state, onIntent) }) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.request_title), onBack = back.takeIf { step != RequestStep.ROUTE }) }) {
+        TowAlongSteps(step.ordinal, RequestStep.entries.map { stringResource(it.title) }, actions = { StepActions(state, onIntent) }) {
             when (RequestStep.entries[it]) {
                 RequestStep.ROUTE -> RouteStep(state, onIntent)
                 RequestStep.VEHICLE -> VehicleStep(state, onIntent)
@@ -102,7 +105,7 @@ private fun StepActions(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     AppErrorBanner(state.error) { onIntent(RequestIntent.DismissError) }
     val none = state.step == RequestStep.SUMMARY && state.matches?.isEmpty() == true
     TowAlongBanner(
-        "No truck heading that way right now. Send your request to trucks near the pick-up.".takeIf { none },
+        stringResource(Res.string.no_truck_heading).takeIf { none },
         {}, tone = Tone.Info,
     )
     if (state.step != RequestStep.SUMMARY) {
@@ -114,22 +117,22 @@ private fun StepActions(state: RequestState, onIntent: (RequestIntent) -> Unit) 
         }
         if (state.step == RequestStep.CONDITION && form.added.size < TowRequest.MAX_VEHICLES - 1) {
             TowAlongButton(
-                "Add another vehicle", { onIntent(RequestIntent.AddVehicle) }, Modifier.fillMaxWidth(),
+                stringResource(Res.string.add_vehicle), { onIntent(RequestIntent.AddVehicle) }, Modifier.fillMaxWidth(),
                 variant = ButtonVariant.Outline, enabled = ready && !state.specsLoading,
             )
         }
         TowAlongButton(
-            "Continue", { onIntent(RequestIntent.Next) }, Modifier.fillMaxWidth(),
+            stringResource(Res.string.continue_action), { onIntent(RequestIntent.Next) }, Modifier.fillMaxWidth(),
             size = ButtonSize.Large, enabled = ready,
         )
     } else if (state.matches == null) {
         TowAlongButton(
-            "Find trucks heading that way", { onIntent(RequestIntent.Search) }, Modifier.fillMaxWidth(),
+            stringResource(Res.string.find_trucks), { onIntent(RequestIntent.Search) }, Modifier.fillMaxWidth(),
             size = ButtonSize.Large, loading = state.busy && !state.searching, enabled = form.isComplete && !state.busy,
         )
     } else {
         TowAlongButton(
-            "Send to any truck nearby", { onIntent(RequestIntent.SendToNearby) }, Modifier.fillMaxWidth(),
+            stringResource(Res.string.send_nearby), { onIntent(RequestIntent.SendToNearby) }, Modifier.fillMaxWidth(),
             size = ButtonSize.Large, loading = state.busy, enabled = !state.busy,
         )
     }
@@ -140,7 +143,7 @@ private fun RouteStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
     fun edit(changed: RequestForm) = onIntent(RequestIntent.Edit(changed))
     PlaceRouteFields(
-        "Pick-up", "Choose pick-up", form.pickup, "Drop-off", "Choose destination", form.dropoff,
+        stringResource(Res.string.pickup), stringResource(Res.string.choose_pickup), form.pickup, stringResource(Res.string.dropoff), stringResource(Res.string.choose_destination), form.dropoff,
     ) { pickup, dropoff -> edit(form.copy(pickup = pickup, dropoff = dropoff)) }
     RoutePreview(form.pickup, form.dropoff)
     RouteDistance(form.pickup, form.dropoff)
@@ -155,27 +158,27 @@ private fun VehicleStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     val years = remember(now) { (now.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).year + 1 downTo 1980).toList() }
 
     if (form.added.isNotEmpty()) {
-        TowAlongText("Vehicle ${form.added.size + 1}", role = TextRole.Subtitle)
-        TowAlongText("Already added: ${form.added.joinToString { it.vehicle.name }}", muted = true)
+        TowAlongText(stringResource(Res.string.vehicle_number, form.added.size + 1), role = TextRole.Subtitle)
+        TowAlongText(stringResource(Res.string.already_added, form.added.joinToString { it.vehicle.name }), muted = true)
         TowAlongButton(
-            "Don't add another", { onIntent(RequestIntent.RemoveVehicle(form.added.size)) },
+            stringResource(Res.string.dont_add), { onIntent(RequestIntent.RemoveVehicle(form.added.size)) },
             variant = ButtonVariant.Ghost, size = ButtonSize.Small,
         )
     }
     TowAlongScrollingChoices(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })
     TowAlongSelect(
-        "Make", state.makes.items, form.make.ifEmpty { null }, { it }, { edit(form.copy(make = it)) },
+        stringResource(Res.string.make), state.makes.items, form.make.ifEmpty { null }, { it }, { edit(form.copy(make = it)) },
         custom = { it }, fullScreen = true, loading = state.makes.loading, message = state.makes.failure(),
         onOpen = { onIntent(RequestIntent.LoadMakes) },
     )
     TowAlongSelect(
-        "Model", state.models.items, form.model.ifEmpty { null }, { it }, { edit(form.copy(model = it)) },
-        placeholder = if (form.make.isEmpty()) "Choose the make first" else "Choose",
+        stringResource(Res.string.model), state.models.items, form.model.ifEmpty { null }, { it }, { edit(form.copy(model = it)) },
+        placeholder = if (form.make.isEmpty()) stringResource(Res.string.make_first) else stringResource(Res.string.choose),
         enabled = form.make.isNotEmpty(),
         custom = { it }, fullScreen = true, loading = state.models.loading, message = state.models.failure(),
         onOpen = { onIntent(RequestIntent.LoadModels) },
     )
-    TowAlongSelect("Year", years, form.year, { it.toString() }, { edit(form.copy(year = it)) })
+    TowAlongSelect(stringResource(Res.string.year), years, form.year, { it.toString() }, { edit(form.copy(year = it)) })
     if (form.make.isNotEmpty() && form.model.isNotEmpty() && form.year != null) Weight(state)
     VehiclePhotos(form, onIntent)
 }
@@ -188,14 +191,14 @@ private fun ConditionStep(state: RequestState, onIntent: (RequestIntent) -> Unit
     val now by rememberNow()
 
     TowAlongDateTimeField(
-        "When", form.scheduledFor, { edit(form.copy(scheduledFor = it)) }, now, emptyText = "As soon as possible",
+        stringResource(Res.string.when_label), form.scheduledFor, { edit(form.copy(scheduledFor = it)) }, now, emptyText = stringResource(Res.string.asap),
     )
-    TowAlongText("Condition", role = TextRole.Subtitle)
+    TowAlongText(stringResource(Res.string.condition), role = TextRole.Subtitle)
     TowAlongRadioGroup(VehicleStatus.entries, form.status, { it.label }, { edit(form.copy(status = it)) })
     TowAlongTextField(
         form.problem, { edit(form.copy(problem = it)) },
-        "What's wrong (optional)",
-        placeholder = "Flat battery, won't start…", singleLine = false, minLines = 2,
+        stringResource(Res.string.whats_wrong),
+        placeholder = stringResource(Res.string.whats_wrong_hint), singleLine = false, minLines = 2,
     )
 }
 
@@ -209,12 +212,12 @@ private fun Weight(state: RequestState) {
     val specs = state.specs
     TowAlongCard(variant = CardVariant.Highlighted) {
         if (specs == null) {
-            TowAlongText("About ${state.form.vehicleClass.typicalWeightKg} kg", role = TextRole.Subtitle)
-            TowAlongText("Typical for this kind of vehicle. No published weight was found.", role = TextRole.BodySmall)
+            TowAlongText(stringResource(Res.string.about_kg, state.form.vehicleClass.typicalWeightKg), role = TextRole.Subtitle)
+            TowAlongText(stringResource(Res.string.typical_weight), role = TextRole.BodySmall)
         } else {
-            TowAlongText("Net weight ${specs.weightKg} kg", role = TextRole.Subtitle)
+            TowAlongText(stringResource(Res.string.net_weight, specs.weightKg), role = TextRole.Subtitle)
             if (specs.lightestKg != specs.weightKg) {
-                TowAlongText("Trims run from ${specs.lightestKg} kg; we plan for the heaviest.", role = TextRole.BodySmall)
+                TowAlongText(stringResource(Res.string.trims_from, specs.lightestKg), role = TextRole.BodySmall)
             }
             specs.size?.let { TowAlongText(it.label, role = TextRole.BodySmall) }
         }
@@ -224,19 +227,19 @@ private fun Weight(state: RequestState) {
 /** The pictures of the vehicle in the fields, and of no other. */
 @Composable
 private fun VehiclePhotos(form: RequestForm, onIntent: (RequestIntent) -> Unit) {
-    val addPhotos = rememberPhotoPicker("Photos of this vehicle", TowRequest.MAX_PHOTOS - form.photos.size) {
+    val addPhotos = rememberPhotoPicker(stringResource(Res.string.vehicle_photos), TowRequest.MAX_PHOTOS - form.photos.size) {
         onIntent(RequestIntent.AddPhotos(it))
     }
 
-    TowAlongText("Photos of this vehicle (optional)", role = TextRole.Subtitle)
-    TowAlongText("Up to ${TowRequest.MAX_PHOTOS}. They help the driver bring the right gear.", muted = true)
+    TowAlongText(stringResource(Res.string.vehicle_photos_optional), role = TextRole.Subtitle)
+    TowAlongText(stringResource(Res.string.photos_help, TowRequest.MAX_PHOTOS), muted = true)
     if (form.photos.isNotEmpty()) {
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.md)) {
             form.photos.forEachIndexed { index, photo ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    TowAlongPhoto(photo.bytes, "Photo ${index + 1}")
+                    TowAlongPhoto(photo.bytes, stringResource(Res.string.photo_number, index + 1))
                     TowAlongButton(
-                        "Remove", { onIntent(RequestIntent.RemovePhoto(index)) },
+                        stringResource(Res.string.remove), { onIntent(RequestIntent.RemovePhoto(index)) },
                         variant = ButtonVariant.Ghost, size = ButtonSize.Small,
                     )
                 }
@@ -245,7 +248,7 @@ private fun VehiclePhotos(form: RequestForm, onIntent: (RequestIntent) -> Unit) 
     }
     if (form.photos.size < TowRequest.MAX_PHOTOS) {
         TowAlongButton(
-            "Add photos", addPhotos, Modifier.fillMaxWidth(),
+            stringResource(Res.string.add_photos), addPhotos, Modifier.fillMaxWidth(),
             variant = ButtonVariant.Outline, icon = TowAlongIcons.Upload,
         )
     }
@@ -256,8 +259,8 @@ private fun ExtrasStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
     TowAlongTextField(
         form.note, { onIntent(RequestIntent.Edit(form.copy(note = it.take(TowRequest.MAX_NOTE)))) },
-        "Note for the driver (optional)",
-        helper = "${form.note.length}/${TowRequest.MAX_NOTE}. No phone numbers needed: they're shared once a truck accepts.",
+        stringResource(Res.string.note_optional),
+        helper = stringResource(Res.string.note_helper, form.note.length, TowRequest.MAX_NOTE),
         singleLine = false, minLines = 3,
     )
 }
@@ -270,21 +273,21 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     // Above the read-back, so they are in view when they arrive.
     if (state.searching) TowAlongLoading { repeat(2) { MatchCardSkeleton() } }
     state.matches?.let { matches ->
-        if (matches.isNotEmpty()) TowAlongText("Trucks heading that way", role = TextRole.Subtitle)
+        if (matches.isNotEmpty()) TowAlongText(stringResource(Res.string.trucks_that_way), role = TextRole.Subtitle)
         matches.forEach { MatchCard(it, state.busy, onIntent) }
     }
 
-    Section("Pick-up and drop-off", { change(RequestStep.ROUTE) }) {
-        TowAlongText("From: ${form.pickup?.name.orEmpty()}")
-        TowAlongText("To: ${form.dropoff?.name.orEmpty()}")
+    Section(stringResource(Res.string.step_route), { change(RequestStep.ROUTE) }) {
+        TowAlongText(stringResource(Res.string.from_place, form.pickup?.name.orEmpty()))
+        TowAlongText(stringResource(Res.string.to_place, form.dropoff?.name.orEmpty()))
         RouteDistance(form.pickup, form.dropoff)
     }
     Vehicles(state, onIntent)
-    Section("When", { change(RequestStep.CONDITION) }) {
-        TowAlongText(form.scheduledFor?.label() ?: "As soon as possible")
+    Section(stringResource(Res.string.when_label), { change(RequestStep.CONDITION) }) {
+        TowAlongText(form.scheduledFor?.label() ?: stringResource(Res.string.asap))
     }
-    Section("Note for the driver", { change(RequestStep.EXTRAS) }) {
-        if (form.note.isBlank()) TowAlongText("None added", muted = true) else TowAlongText(form.note)
+    Section(stringResource(Res.string.step_note), { change(RequestStep.EXTRAS) }) {
+        if (form.note.isBlank()) TowAlongText(stringResource(Res.string.none_added), muted = true) else TowAlongText(form.note)
     }
 }
 
@@ -296,7 +299,7 @@ private fun Vehicles(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val last = form.added.size
     form.added.forEachIndexed { index, (vehicle, photos) ->
         VehicleCard(
-            "Vehicle ${index + 1}", vehicle.name, vehicle.weightKg, published = false, vehicle.size,
+            stringResource(Res.string.vehicle_number, index + 1), vehicle.name, vehicle.weightKg, published = false, vehicle.size,
             vehicle.status, vehicle.problem, photos,
             onEdit = { onIntent(RequestIntent.EditVehicle(index)) },
             onRemove = { onIntent(RequestIntent.RemoveVehicle(index)) },
@@ -304,7 +307,7 @@ private fun Vehicles(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     }
     val weight = state.specs?.weightKg ?: form.vehicleClass.typicalWeightKg
     VehicleCard(
-        if (several) "Vehicle ${last + 1}" else "Vehicle",
+        if (several) stringResource(Res.string.vehicle_number, last + 1) else stringResource(Res.string.vehicle),
         "${form.year ?: ""} ${form.make} ${form.model}".trim(), weight, published = state.specs != null,
         state.specs?.size, form.status, form.problem, form.photos,
         onEdit = { onIntent(RequestIntent.EditVehicle(last)) },
@@ -312,13 +315,13 @@ private fun Vehicles(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     )
     if (several) {
         TowAlongText(
-            "${form.added.sumOf { it.vehicle.weightKg } + weight} kg altogether. Only a flatbed that can carry all of it can take this.",
+            stringResource(Res.string.altogether, form.added.sumOf { it.vehicle.weightKg } + weight),
             muted = true,
         )
     }
     if (form.added.size < TowRequest.MAX_VEHICLES - 1) {
         TowAlongButton(
-            "Add another vehicle", { onIntent(RequestIntent.AddVehicle) }, Modifier.fillMaxWidth(),
+            stringResource(Res.string.add_vehicle), { onIntent(RequestIntent.AddVehicle) }, Modifier.fillMaxWidth(),
             variant = ButtonVariant.Outline, icon = TowAlongIcons.Add, enabled = !state.busy && !state.specsLoading,
         )
     }
@@ -339,17 +342,17 @@ private fun VehicleCard(
 ) {
     Section(title, onEdit) {
         TowAlongText(name)
-        TowAlongText(if (published) "Net weight $weightKg kg" else "About $weightKg kg", role = TextRole.BodySmall, muted = true)
+        TowAlongText(if (published) stringResource(Res.string.net_weight, weightKg) else stringResource(Res.string.about_kg, weightKg), role = TextRole.BodySmall, muted = true)
         size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
         status?.let { TowAlongText(it.label) }
         if (problem.isNotBlank()) TowAlongText(problem)
         if (photos.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
-                photos.forEachIndexed { index, photo -> TowAlongPhoto(photo.bytes, "Photo ${index + 1}") }
+                photos.forEachIndexed { index, photo -> TowAlongPhoto(photo.bytes, stringResource(Res.string.photo_number, index + 1)) }
             }
         }
         if (onRemove != null) {
-            TowAlongButton("Remove", onRemove, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            TowAlongButton(stringResource(Res.string.remove), onRemove, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
         }
     }
 }
@@ -360,7 +363,7 @@ private fun Section(title: String, onEdit: () -> Unit, content: @Composable () -
     TowAlongCard {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             TowAlongText(title, Modifier.weight(1f), role = TextRole.Subtitle)
-            TowAlongButton("Edit", onEdit, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            TowAlongButton(stringResource(Res.string.edit), onEdit, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
         }
         content()
     }
@@ -382,13 +385,14 @@ private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent)
     TowAlongCard {
         TowAlongListItem(
             trip.providerName,
-            supporting = "${trip.truck.type.label} · about ${match.addedMinutes} min added",
+            supporting = stringResource(Res.string.match_summary, trip.truck.type.label, match.addedMinutes),
             leading = { TowAlongAvatar(trip.providerName) },
-            trailing = { trip.priceCad?.let { TowAlongBadge("Asking $$it", tone = Tone.Success) } },
+            trailing = { trip.priceCad?.let { TowAlongBadge(stringResource(Res.string.asking, it), tone = Tone.Success) } },
         )
-        TowAlongText("${trip.origin.name} → ${trip.destination.name}, heading out now")
-        TowAlongButton("Book this truck", { onIntent(RequestIntent.Book(match)) }, Modifier.fillMaxWidth(), enabled = !busy)
+        TowAlongText(stringResource(Res.string.heading_now, trip.origin.name, trip.destination.name))
+        TowAlongButton(stringResource(Res.string.book_truck), { onIntent(RequestIntent.Book(match)) }, Modifier.fillMaxWidth(), enabled = !busy)
     }
 }
 
-private fun Choices.failure() = if (failed) "Couldn't load the list. Type it in the search box instead." else null
+@Composable
+private fun Choices.failure() = if (failed) stringResource(Res.string.list_failed) else null

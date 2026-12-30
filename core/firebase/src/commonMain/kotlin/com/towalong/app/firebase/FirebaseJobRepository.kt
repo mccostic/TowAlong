@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.model.Problem
 import com.towalong.app.model.Availability
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.Telemetry
@@ -92,10 +93,10 @@ internal class FirebaseJobRepository(
 
     override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>>): Outcome<Job> {
         if (request.pickup == request.dropoff) {
-            return Outcome.Failure(AppError.Invalid("Pick-up and drop-off are the same"))
+            return Outcome.Failure(AppError.Invalid(Problem.SAME_PICKUP))
         }
         if (photos.size > request.vehicles.size || photos.any { it.size > TowRequest.MAX_PHOTOS }) {
-            return Outcome.Failure(AppError.Invalid("Add up to ${TowRequest.MAX_PHOTOS} photos for each vehicle"))
+            return Outcome.Failure(AppError.Invalid(Problem.TOO_MANY_PHOTOS))
         }
         photos.flatten().firstNotNullOfOrNull { it.photoProblem }?.let { return Outcome.Failure(AppError.Invalid(it)) }
         return telemetry.attempt(UPLOADING) {
@@ -164,7 +165,7 @@ internal class FirebaseJobRepository(
         update(jobId, mapOf("status" to JobStatus.CANCELLED.name))
 
     override suspend fun rate(jobId: String, stars: Int): Outcome<Unit> =
-        if (stars in 1..5) update(jobId, mapOf("rating" to stars)) else Outcome.Failure(AppError.Invalid("Rate from 1 to 5"))
+        if (stars in 1..5) update(jobId, mapOf("rating" to stars)) else Outcome.Failure(AppError.Invalid(Problem.RATING_OUT_OF_RANGE))
 
     private suspend fun update(jobId: String, fields: Map<String, Any?>) = change { documents.update(path(jobId), fields) }
 
