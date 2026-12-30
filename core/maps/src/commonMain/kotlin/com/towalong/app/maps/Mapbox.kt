@@ -1,5 +1,8 @@
 package com.towalong.app.maps
 
+import kotlin.time.Duration.Companion.seconds
+import com.towalong.app.data.Trip
+import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.dropped_pin
 import towalong.core.designsystem.generated.resources.Res
 import org.jetbrains.compose.resources.getString
@@ -79,13 +82,25 @@ class Mapbox(
             Place(found.features.firstOrNull()?.properties?.name ?: getString(Res.string.dropped_pin), location)
         }
 
-    override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> = directions(from, to, "simplified")
+    override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
+        directions(DIRECTIONS, from, to, "simplified") { it.points() }
 
-    override suspend fun path(from: Place, to: Place): Outcome<List<LatLng>> = directions(from, to, "full")
+    override suspend fun path(from: Place, to: Place): Outcome<List<LatLng>> =
+        directions(DIRECTIONS, from, to, "full") { it.points() }
 
-    private suspend fun directions(from: Place, to: Place, overview: String): Outcome<List<LatLng>> {
+    // The time allows for the traffic there is now.
+    override suspend fun trip(from: Place, to: Place): Outcome<Trip> =
+        directions("$DIRECTIONS-traffic", from, to, "full") { Trip(it.points(), it.duration.seconds) }
+
+    private suspend fun <T> directions(
+        url: String,
+        from: Place,
+        to: Place,
+        overview: String,
+        read: (Road) -> T,
+    ): Outcome<T> {
         val ends = listOf(from, to).joinToString(";") { "${it.location.lng},${it.location.lat}" }
-        val found = fetch<Directions, _>("$DIRECTIONS/$ends", {
+        val found = fetch<Directions, _>("$url/$ends", {
             parameter("geometries", "geojson")
             parameter("overview", overview)
         }) { it }
@@ -94,7 +109,7 @@ class Mapbox(
             is Outcome.Success -> {
                 val road = found.value.routes.firstOrNull()
                     ?: return Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE))
-                Outcome.Success(road.geometry.coordinates.map { (lng, lat) -> LatLng(lat, lng) })
+                Outcome.Success(read(road))
             }
         }
     }
@@ -142,7 +157,9 @@ private data class Properties(val name: String? = null)
 private data class Directions(val routes: List<Road> = emptyList())
 
 @Serializable
-private data class Road(val geometry: Line)
+private data class Road(val geometry: Line, /** Seconds. */ val duration: Double = 0.0) {
+    fun points() = geometry.coordinates.map { (lng, lat) -> LatLng(lat, lng) }
+}
 
 @Serializable
 private data class Line(val coordinates: List<List<Double>>)

@@ -1,5 +1,22 @@
 package com.towalong.app.maps
 
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Clock
+import kotlin.math.roundToInt
+import kotlin.math.ceil
+import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.clockLabel
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import com.towalong.app.data.Trip
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberUpdatedState
 import towalong.core.designsystem.generated.resources.Res
 import towalong.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -12,7 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -31,22 +47,34 @@ import kotlin.time.TimeSource
  * going: to the pick-up while [collecting], then on to the drop-off.
  */
 @Composable
-fun LiveTruckMap(pickup: Place, dropoff: Place, collecting: Boolean, truck: LatLng?) {
+fun LiveTruckMap(pickup: Place, dropoff: Place, collecting: Boolean, moving: Boolean, truck: LatLng?) {
     if (!isMapAvailable()) return
     val router: Router = koinInject()
-    // Where this leg started: for the way to the pick-up, wherever the truck first was.
-    var origin by remember(collecting) { mutableStateOf(if (collecting) null else pickup) }
-    if (origin == null && truck != null) origin = Place("", truck)
-    val from = origin
     val to = if (collecting) pickup else dropoff
-    val road by key(from, to) {
-        produceState(emptyList<LatLng>()) {
-            if (from != null) {
-                val found = router.path(from, to)
-                if (found is Outcome.Success) value = found.value.thinned(TRACKED_POINTS)
+    val latest by rememberUpdatedState(truck)
+    // The road from where the truck is, asked for again as time passes and the traffic changes, or at once when
+    // it goes another way.
+    var trip by remember(collecting) { mutableStateOf<Trip?>(null) }
+    LaunchedEffect(collecting) {
+        while (true) {
+            val from = latest
+            if (from == null) {
+                delay(LOOK_MS)
+                continue
+            }
+            val found = router.trip(Place("", from), to)
+            if (found is Outcome.Success) trip = found.value.copy(path = found.value.path.thinned(TRACKED_POINTS))
+            var waited = 0L
+            val wait = if (found is Outcome.Success) ASK_AGAIN_MS else RETRY_MS
+            while (waited < wait) {
+                delay(LOOK_MS)
+                waited += LOOK_MS
+                val now = latest
+                if (waited >= RETRY_MS && now != null && trip?.isLeftBy(now) == true) break
             }
         }
     }
+    val road = trip?.path.orEmpty()
 
     var shown by remember { mutableStateOf<Pair<LatLng, Float>?>(null) }
     val progress = remember { Animatable(0f) }
@@ -74,8 +102,8 @@ fun LiveTruckMap(pickup: Place, dropoff: Place, collecting: Boolean, truck: LatL
     }
 
     // Framed once for each leg, so the camera holds still while the truck moves.
-    val scene = remember(collecting, from, road.isEmpty()) {
-        val framed = sceneFor(listOfNotNull(from?.location, to.location), road)
+    val scene = remember(collecting, road.isEmpty()) {
+        val framed = sceneFor(listOfNotNull(road.firstOrNull() ?: truck, to.location), road)
         framed.copy(zoom = framed.zoom - 0.4)
     }
     val here = shown
@@ -87,9 +115,60 @@ fun LiveTruckMap(pickup: Place, dropoff: Place, collecting: Boolean, truck: LatL
             truck = here?.first, truckHeading = here?.second ?: 0f,
         ),
         fullScreenTitle = stringResource(Res.string.map),
+        banner = {
+            val known = trip
+            // Only while it is on the road: not while the vehicle is loading or once it is there.
+            if (moving && known != null && here != null) EtaBanner(etaFor(known, here.first), collecting)
+        },
     )
 }
+
+/** How long the time to arrive is left as it is, and how soon another road may be asked for. */
+private const val ASK_AGAIN_MS = 60_000L
+private const val RETRY_MS = 15_000L
+private const val LOOK_MS = 1_000L
 
 private const val TRACKED_POINTS = 800
 private const val MIN_GLIDE_MS = 1000
 private const val MAX_GLIDE_MS = 8000
+
+/** "Pick-up in 12 min", and when and how far that is. */
+@Composable
+private fun EtaBanner(eta: Eta, collecting: Boolean) {
+    val minutes = ceil(eta.time / 1.minutes).toInt()
+    val arriving = eta.km < ARRIVING_KM
+    // The time of arrival moves on even while the truck stands still.
+    val now by produceState(Clock.System.now()) {
+        while (true) {
+            delay(CLOCK_MS)
+            value = Clock.System.now()
+        }
+    }
+    val title = when {
+        arriving -> stringResource(Res.string.arriving_now)
+        collecting -> stringResource(Res.string.pickup_in, minutes.coerceAtLeast(1))
+        else -> stringResource(Res.string.dropoff_in, minutes.coerceAtLeast(1))
+    }
+    Column(
+        Modifier.shadow(TowAlong.spacing.xxs, RoundedCornerShape(TowAlong.spacing.md))
+            .background(TowAlong.colors.background, RoundedCornerShape(TowAlong.spacing.md))
+            .padding(horizontal = TowAlong.spacing.lg, vertical = TowAlong.spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        TowAlongText(title, role = TextRole.Subtitle)
+        if (!arriving) {
+            val distance = if (eta.km >= 1) {
+                stringResource(Res.string.distance_km, eta.km.roundToInt())
+            } else {
+                stringResource(Res.string.distance_m, ((eta.km * 20).roundToInt() * 50).coerceAtLeast(50))
+            }
+            TowAlongText(
+                stringResource(Res.string.eta_detail, (now + eta.time).clockLabel(), distance),
+                role = TextRole.BodySmall, muted = true,
+            )
+        }
+    }
+}
+
+private const val ARRIVING_KM = 0.1
+private const val CLOCK_MS = 10_000L

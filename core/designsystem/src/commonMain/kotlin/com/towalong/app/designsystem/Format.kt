@@ -23,8 +23,14 @@ import kotlinx.datetime.toLocalDateTime
 fun Instant.label(zone: TimeZone = TimeZoneContext.System.currentTimeZone()): String {
     val time = toLocalDateTime(zone)
     val month = stringArrayResource(Res.array.months_short)[time.month.ordinal]
-    val clock = "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
+    val clock = clockLabel(zone)
     return stringResource(Res.string.date_time, month, time.day, clock)
+}
+
+/** The time of day alone, such as "14:05". */
+fun Instant.clockLabel(zone: TimeZone = TimeZoneContext.System.currentTimeZone()): String {
+    val time = toLocalDateTime(zone)
+    return "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
 }
 
 val TruckType.label: String

@@ -356,4 +356,10 @@
     <string name="zoom_out">Zoom out</string>
     <string name="show_whole_map">Show the whole map</string>
     <string name="follow_truck">Follow the truck</string>
+    <string name="arriving_now">Arriving now</string>
+    <string name="pickup_in">Pick-up in %1$s min</string>
+    <string name="dropoff_in">Drop-off in %1$s min</string>
+    <string name="eta_detail">Arrives about %1$s · %2$s left</string>
+    <string name="distance_km">%1$s km</string>
+    <string name="distance_m">%1$s m</string>
 </resources>
