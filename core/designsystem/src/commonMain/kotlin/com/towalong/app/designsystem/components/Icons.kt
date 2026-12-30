@@ -23,6 +23,10 @@ object TowAlongIcons {
     val Search = icon("Search", "M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M21 21l-4.6-4.6")
     val Close = icon("Close", "M6 6l12 12 M18 6L6 18")
     val Pin = icon("Pin", "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0")
+    val Car = icon(
+        "Car",
+        "M5 17H3v-5l2.5-5h11l3 5H21v5h-2 M9 17h6 M3 12h16.5 M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+    )
     val List = icon("List", "M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01")
     /** A tow truck, drawn in design/tow_truck.svg. */
     val Truck: ImageVector

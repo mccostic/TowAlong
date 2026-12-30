@@ -1,5 +1,14 @@
 package com.towalong.app.maps
 
+import com.towalong.app.designsystem.components.TowAlongIcons
+import com.towalong.app.designsystem.components.TowAlongIcon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -42,7 +51,7 @@ private fun LatLng.point() = Point.fromLngLat(lng, lat)
 // for misplaced ones. They are where Mapbox's documentation puts them.
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit) {
+internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit) {
     val viewport = rememberMapViewportState {
         setCameraOptions {
             center(scene.center.point())
@@ -67,6 +76,15 @@ internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modif
     val paper: Color = TowAlong.colors.background
     MapboxMap(modifier, mapViewportState = viewport) {
         MapEffect(Unit) { view -> view.mapboxMap.subscribeMapLoaded { ready.value() } }
+        if (route.area.size > 1) {
+            PolylineAnnotation(route.area.map { it.point() }) {
+                lineColor = accent
+                lineWidth = 2.0
+                lineEmissiveStrength = 1.0
+                lineJoin = LineJoin.ROUND
+            }
+        }
+        route.pins.forEach { pin -> key(pin.id) { LabelPin(pin, accent, ink, paper) { onPin(pin.id) } } }
         if (route.line.size > 1) {
             PolylineAnnotation(route.line.map { it.point() }) {
                 lineColor = accent
@@ -107,6 +125,50 @@ private fun Pin(at: LatLng, letter: String, fill: Color, onFill: Color) {
                 TowAlongText(letter, role = TextRole.Label, color = onFill)
             }
             Box(Modifier.size(width = 3.dp, height = 10.dp).background(fill))
+        }
+    }
+}
+
+/** A car with where it is, standing on the spot; or "you", hanging below yours. */
+@Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
+@Composable
+@MapboxMapComposable
+private fun LabelPin(pin: MapPin, accent: Color, ink: Color, paper: Color, onClick: () -> Unit) {
+    val mine = pin.id.isEmpty()
+    val fill = when {
+        mine -> ink
+        pin.selected -> accent
+        else -> paper
+    }
+    val onFill = when {
+        mine -> paper
+        pin.selected -> Color.White
+        else -> ink
+    }
+    val shape = RoundedCornerShape(18.dp)
+    ViewAnnotation(
+        viewAnnotationOptions {
+            geometry(pin.at.point())
+            annotationAnchor { anchor(if (mine) ViewAnnotationAnchor.TOP else ViewAnnotationAnchor.BOTTOM) }
+            allowOverlap(true)
+            selected(pin.selected)
+        },
+    ) {
+        Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+            val stem = @Composable { Box(Modifier.size(width = 3.dp, height = 8.dp).background(accent)) }
+            if (mine) stem()
+            Row(
+                Modifier.background(fill, shape).border(2.dp, accent, shape).padding(horizontal = 10.dp, vertical = 6.dp),
+                Arrangement.spacedBy(6.dp),
+                Alignment.CenterVertically,
+            ) {
+                if (!mine) TowAlongIcon(TowAlongIcons.Car, null, size = 20.dp, tint = onFill)
+                Column {
+                    TowAlongText(pin.label, Modifier.widthIn(max = 160.dp), role = TextRole.Label, color = onFill, maxLines = 1)
+                    if (pin.detail.isNotEmpty()) TowAlongText(pin.detail, role = TextRole.Caption, color = onFill)
+                }
+            }
+            if (!mine) stem()
         }
     }
 }

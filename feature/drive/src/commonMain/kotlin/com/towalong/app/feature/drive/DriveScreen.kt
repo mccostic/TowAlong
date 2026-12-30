@@ -57,13 +57,13 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun DriveScreen(onBack: (() -> Unit)? = null, viewModel: DriveViewModel = koinViewModel()) {
+fun DriveScreen(onBack: (() -> Unit)? = null, onOpenMap: () -> Unit = {}, viewModel: DriveViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DriveContent(state, onBack, viewModel::onIntent)
+    DriveContent(state, onBack, onOpenMap, viewModel::onIntent)
 }
 
 @Composable
-internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (DriveIntent) -> Unit) {
+internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onOpenMap: () -> Unit, onIntent: (DriveIntent) -> Unit) {
     val provider = state.provider
     val applying = provider == null || provider.mustApply
     TowAlongScaffold(topBar = { TowAlongTopBar(if (applying) stringResource(Res.string.register_title) else stringResource(Res.string.your_truck), onBack = onBack) }) {
@@ -92,7 +92,7 @@ internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onIntent: (D
                 return@TowAlongScreen
             }
             if (provider.status == ProviderStatus.APPROVED) {
-                Dashboard(state, onIntent)
+                Dashboard(state, onOpenMap, onIntent)
             } else {
                 TowAlongAlert(
                     stringResource(Res.string.in_review_alert),
@@ -194,7 +194,7 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
 }
 
 @Composable
-private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
+private fun Dashboard(state: DriveState, onOpenMap: () -> Unit, onIntent: (DriveIntent) -> Unit) {
     val availability = state.availability
     when (availability) {
         Availability.NOT_AVAILABLE -> {
@@ -215,6 +215,9 @@ private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
         }
         Availability.AVAILABLE -> Unit
     }
+    TowAlongButton(
+        stringResource(Res.string.requests_around_map), onOpenMap, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline, icon = TowAlongIcons.Pin,
+    )
     TowAlongText(stringResource(Res.string.heading_somewhere), role = TextRole.Subtitle)
     val trips = state.trips
     val listed = trips?.firstOrNull()

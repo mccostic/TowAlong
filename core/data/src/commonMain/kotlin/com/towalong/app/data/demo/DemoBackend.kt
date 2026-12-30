@@ -253,9 +253,16 @@ class DemoBackend(
         photo.photoProblem?.let { return invalid(it) }
         val path = "proof/$jobId/$me"
         pictures[path] = photo.bytes
-        return onJob(jobId, { it.providerId == me && it.status == JobStatus.ARRIVED }) {
+        val delivered = onJob(jobId, { it.providerId == me && it.status == JobStatus.ARRIVED }) {
             it.copy(status = JobStatus.DELIVERED, deliveryPhoto = path)
         }
+        // That is now where the truck is, so jobs are offered from there.
+        if (delivered is Outcome.Success) change { db ->
+            val dropoff = db.jobs.first { it.id == jobId }.request.dropoff
+            val provider = db.profile.provider?.copy(availableAt = dropoff)
+            db.copy(profile = db.profile.copy(provider = provider))
+        }
+        return delivered
     }
 
     override suspend fun photo(path: String): Outcome<ByteArray> =

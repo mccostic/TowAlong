@@ -116,6 +116,11 @@ class FirebaseJobsTest {
         jobs.deliver(id, DocumentFile("proof.jpg", byteArrayOf(1)))
         assertEquals(JobStatus.DELIVERED, mine().status)
         assertEquals("proof/$id/truck", mine().deliveryPhoto)
+        // The truck now looks for work from where it left the vehicle, as far around as before.
+        val company = documents.get("companies/truck")!!
+        assertEquals(request.dropoff.name, company["availableName"])
+        assertEquals(request.dropoff.location.lat, company["availableLat"])
+        assertEquals(50L, company["availableRadiusKm"])
     }
 
     @Test

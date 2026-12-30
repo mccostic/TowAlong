@@ -1,5 +1,6 @@
 package com.towalong.app
 
+import com.towalong.app.feature.jobs.RequestsMapScreen
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
@@ -33,6 +34,7 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object SettingsRoute
 @Serializable internal data object AccountRoute
 @Serializable internal data object GalleryRoute
+@Serializable internal data object RequestsMapRoute
 @Serializable internal data class JobRoute(val jobId: String)
 
 private class Tab(val route: Any, val label: StringResource, val icon: @Composable () -> ImageVector)
@@ -49,6 +51,7 @@ internal fun MainScaffold(isCompany: Boolean) {
     val navigation = rememberNavController()
     val current by navigation.currentBackStackEntryAsState()
     val openJob: (String) -> Unit = { navigation.navigate(JobRoute(it)) }
+    val openMap: () -> Unit = { navigation.navigate(RequestsMapRoute) }
 
     TowAlongScaffold(
         bottomBar = {
@@ -67,8 +70,9 @@ internal fun MainScaffold(isCompany: Boolean) {
     ) {
         NavHost(navigation, startDestination = tabs.first().route) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
-            composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob) }
-            composable<DriveRoute> { DriveScreen() }
+            composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob, onOpenMap = openMap) }
+            composable<DriveRoute> { DriveScreen(onOpenMap = openMap) }
+            composable<RequestsMapRoute> { RequestsMapScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
             composable<SettingsRoute> { SettingsScreen(isCompany) }
             composable<AccountRoute> {
                 // The component gallery is a development aid, so only demo builds link to it.
