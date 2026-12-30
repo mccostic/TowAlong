@@ -1,5 +1,7 @@
 package com.towalong.app
 
+import kotlinx.coroutines.flow.map
+import androidx.compose.ui.text.intl.Locale
 import com.towalong.app.data.LanguageStore
 import com.towalong.app.data.LanguageSettings
 import com.towalong.app.data.AuthRepository
@@ -41,7 +43,10 @@ private val demoModule = module {
 private val firebaseModule = module {
     single {
         FirebaseBackend(get(), get()).also { backend ->
-            appScope.launch { backend.keepDeviceRegistered() }
+            // Looked up when it runs: the choice of language belongs to another module.
+            val languages = get<LanguageSettings>()
+            val spoken = languages.language.map { if ((it?.tag ?: Locale.current.language) == "fr") "fr" else "en" }
+            appScope.launch { backend.keepDeviceRegistered(spoken) }
         }
     }
     single<AuthRepository> { get<FirebaseBackend>().auth }

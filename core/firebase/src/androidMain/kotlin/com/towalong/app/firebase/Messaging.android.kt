@@ -1,5 +1,8 @@
 package com.towalong.app.firebase
 
+import android.content.Intent
+import android.content.Context
+import android.annotation.SuppressLint
 import com.towalong.app.core.firebase.R
 import android.Manifest
 import android.app.NotificationChannel
@@ -48,15 +51,19 @@ class PushService : FirebaseMessagingService() {
         ) {
             return
         }
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notification_channel_jobs), NotificationManager.IMPORTANCE_HIGH))
-        val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
-            PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
-        }
-        manager.notify(
+        createJobsChannel(this)
+        val jobId = message.data["jobId"]
+        val open = packageManager.getLaunchIntentForPackage(packageName)
+            ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            ?.apply { if (jobId != null) putExtra("jobId", jobId) }
+            // Each job has its own, or one notification's press would open another's job.
+            ?.let { PendingIntent.getActivity(this, jobId.hashCode(), it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+        @SuppressLint("DiscouragedApi")
+        val icon = resources.getIdentifier("ic_notification", "drawable", packageName)
+        getSystemService(NotificationManager::class.java).notify(
             message.messageId.hashCode(),
             Notification.Builder(this, CHANNEL)
-                .setSmallIcon(applicationInfo.icon)
+                .setSmallIcon(if (icon != 0) icon else applicationInfo.icon)
                 .setContentTitle(notification.title)
                 .setContentText(notification.body)
                 .setContentIntent(open)
@@ -64,8 +71,13 @@ class PushService : FirebaseMessagingService() {
                 .build(),
         )
     }
+}
 
-    private companion object {
-        const val CHANNEL = "jobs"
-    }
+private const val CHANNEL = "jobs"
+
+/** Made ahead of time too, so that what arrives while the app is closed is shown as prominently. */
+fun createJobsChannel(context: Context) {
+    context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+        NotificationChannel(CHANNEL, context.getString(R.string.notification_channel_jobs), NotificationManager.IMPORTANCE_HIGH),
+    )
 }

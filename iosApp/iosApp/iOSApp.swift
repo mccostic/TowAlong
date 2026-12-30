@@ -34,4 +34,13 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     ) async -> UNNotificationPresentationOptions {
         [.banner, .sound, .list]
     }
+
+    /// A pressed notification carries the job it is about.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        guard let jobId = response.notification.request.content.userInfo["jobId"] as? String else { return }
+        await MainActor.run { NotificationTaps.shared.opened(jobId: jobId) }
+    }
 }

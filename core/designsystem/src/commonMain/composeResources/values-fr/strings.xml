@@ -79,6 +79,7 @@
     <string name="job_open">Recherche d'un camion</string>
     <string name="job_accepted">Camion confirmé</string>
     <string name="job_en_route">Camion en route</string>
+    <string name="job_at_pickup">Arrivé au point de départ</string>
     <string name="job_loaded">Véhicule chargé</string>
     <string name="job_in_transit">En route vers la destination</string>
     <string name="job_arrived">Arrivé à destination</string>

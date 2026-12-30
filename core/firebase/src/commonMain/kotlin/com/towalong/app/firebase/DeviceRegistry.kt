@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import kotlinx.coroutines.flow.Flow
 import com.towalong.app.data.Telemetry
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
@@ -8,7 +9,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Records which phones an account is signed in on, at `users/{uid}/devices/{token}`, to push to. */
+/** Records which phones an account is signed in on, at `users/{uid}/devices/{token}`, to push to, and in which language. */
 internal class DeviceRegistry(
     private val auth: AuthSdk,
     private val documents: DocumentSdk,
@@ -18,16 +19,16 @@ internal class DeviceRegistry(
     private var registered: String? = null
 
     /** Runs for as long as the app does. */
-    suspend fun keepRegistered() {
-        combine(auth.userId.distinctUntilChanged(), messaging.tokens) { uid, token ->
-            uid?.let { "users/$it/devices/$token" }
-        }.collectLatest { path ->
-            if (path == null) return@collectLatest
+    suspend fun keepRegistered(language: Flow<String>) {
+        combine(auth.userId.distinctUntilChanged(), messaging.tokens, language.distinctUntilChanged()) { uid, token, spoken ->
+            uid?.let { "users/$it/devices/$token" to spoken }
+        }.collectLatest { device ->
+            val (path, spoken) = device ?: return@collectLatest
             // Noted before writing: the write only returns once the server has it, and signing out
             // meanwhile must still remove it.
             registered = path
             try {
-                documents.set(path, mapOf("platform" to messaging.platform))
+                documents.set(path, mapOf("platform" to messaging.platform, "language" to spoken))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

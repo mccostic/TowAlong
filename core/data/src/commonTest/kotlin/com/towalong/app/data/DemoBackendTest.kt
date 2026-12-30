@@ -75,6 +75,7 @@ class DemoBackendTest {
         backend.accept("demo-job")
         assertEquals(Outcome.Failure(AppError.Conflict), backend.advance("demo-job", JobStatus.DELIVERED))
         backend.advance("demo-job", JobStatus.EN_ROUTE)
+        backend.advance("demo-job", JobStatus.AT_PICKUP)
         backend.advance("demo-job", JobStatus.LOADED)
         backend.advance("demo-job", JobStatus.IN_TRANSIT)
         backend.advance("demo-job", JobStatus.ARRIVED)

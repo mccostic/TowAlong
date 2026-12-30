@@ -1,6 +1,7 @@
 {
   "firestore": { "rules": "firebase/firestore.rules" },
   "storage": { "rules": "firebase/storage.rules" },
+  "functions": { "source": "firebase/functions" },
   "hosting": {
     "public": "admin/public",
     "predeploy": ["npm --prefix admin ci", "npm --prefix admin run build"],

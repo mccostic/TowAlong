@@ -18,7 +18,7 @@ import com.towalong.app.model.JobStatus
 val JobStatus.tone: Tone
     get() = when (this) {
         JobStatus.OPEN -> Tone.Warning
-        JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.LOADED, JobStatus.IN_TRANSIT, JobStatus.ARRIVED -> Tone.Info
+        JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.AT_PICKUP, JobStatus.LOADED, JobStatus.IN_TRANSIT, JobStatus.ARRIVED -> Tone.Info
         JobStatus.DELIVERED -> Tone.Success
         JobStatus.CANCELLED, JobStatus.EXPIRED -> Tone.Neutral
     }

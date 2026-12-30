@@ -48,8 +48,9 @@ service cloud.firestore {
     match /users/{uid}/devices/{token} {
       allow get, delete: if isMe(uid);
       allow create, update: if isMe(uid)
-        && request.resource.data.keys().hasOnly(['platform'])
-        && request.resource.data.platform in ['ANDROID', 'IOS'];
+        && request.resource.data.keys().hasOnly(['platform', 'language'])
+        && request.resource.data.platform in ['ANDROID', 'IOS']
+        && request.resource.data.get('language', 'en') in ['en', 'fr'];
     }
 
     // An administrator has shut this company out. Customers have no company, so they never are.
@@ -153,7 +154,7 @@ service cloud.firestore {
 
       allow read: if staff(['OWNER', 'MANAGER', 'SUPPORT']);
       allow update: if staff(['OWNER', 'MANAGER', 'SUPPORT'])
-        && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
+        && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
         && request.resource.data.status == 'CANCELLED'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
 
@@ -247,7 +248,8 @@ service cloud.firestore {
           && !suspended(request.auth.uid)
           && ((changes(['status'])
               && ((resource.data.status == 'ACCEPTED' && request.resource.data.status == 'EN_ROUTE')
-                || (resource.data.status == 'EN_ROUTE' && request.resource.data.status == 'LOADED')
+                || (resource.data.status == 'EN_ROUTE' && request.resource.data.status == 'AT_PICKUP')
+                || (resource.data.status == 'AT_PICKUP' && request.resource.data.status == 'LOADED')
                 || (resource.data.status == 'LOADED' && request.resource.data.status == 'IN_TRANSIT')
                 || (resource.data.status == 'IN_TRANSIT' && request.resource.data.status == 'ARRIVED')))
             // Delivering takes a picture; storage.rules decides who may put it there.
@@ -265,7 +267,7 @@ service cloud.firestore {
       }
       function cancelling() {
         return resource.data.customerId == request.auth.uid
-          && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE']
+          && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'AT_PICKUP']
           && request.resource.data.status == 'CANCELLED'
           && changes(['status']);
       }
@@ -280,7 +282,7 @@ service cloud.firestore {
       // Where the truck is, while it is out on the job: written by its driver, read by the two sides of the job.
       match /tracking/truck {
         function tow() { return get(/databases/$(database)/documents/jobs/$(job)).data; }
-        function underWay() { return tow().status in ['EN_ROUTE', 'LOADED', 'IN_TRANSIT', 'ARRIVED']; }
+        function underWay() { return tow().status in ['EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED']; }
 
         allow read: if request.auth != null && underWay()
           && (tow().customerId == request.auth.uid || tow().providerId == request.auth.uid);

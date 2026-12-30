@@ -1,5 +1,7 @@
 package com.towalong.app
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import com.towalong.app.maps.ShareTruckLocation
 import com.towalong.app.feature.jobs.RequestsMapScreen
 import towalong.core.designsystem.generated.resources.*
@@ -109,6 +111,15 @@ internal fun MainScaffold(isCompany: Boolean) {
                 )
             }
             composable<GalleryRoute> { DesignSystemGallery(onBack = { navigation.popBackStack() }) }
+        }
+    }
+
+    // Below the NavHost, which has by now given the controller its graph.
+    val pressed by NotificationTaps.jobId.collectAsStateWithLifecycle()
+    LaunchedEffect(pressed) {
+        pressed?.let {
+            navigation.navigate(JobRoute(it)) { launchSingleTop = true }
+            NotificationTaps.done()
         }
     }
 }

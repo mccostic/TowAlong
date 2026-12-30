@@ -13,6 +13,7 @@ import com.towalong.app.model.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -193,9 +194,9 @@ class FirebaseRepositoriesTest {
 
     @Test
     fun aPhoneIsRegisteredWhileSignedInAndForgottenOnSignOut() = runTest {
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { devices.keepRegistered() }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { devices.keepRegistered(flowOf("en")) }
         accounts.confirmCode("123456")
-        assertEquals(mapOf("platform" to "ANDROID"), documents.stored.value["users/uid-1/devices/token-1"])
+        assertEquals(mapOf("platform" to "ANDROID", "language" to "en"), documents.stored.value["users/uid-1/devices/token-1"])
         accounts.signOut()
         assertNull(documents.stored.value["users/uid-1/devices/token-1"])
     }
@@ -203,7 +204,7 @@ class FirebaseRepositoriesTest {
     @Test
     fun aRegistrationStillOnItsWayIsRemovedOnSignOutToo() = runTest {
         documents.unacknowledged = true
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { devices.keepRegistered() }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { devices.keepRegistered(flowOf("en")) }
         accounts.confirmCode("123456")
         accounts.signOut()
         assertNull(documents.stored.value["users/uid-1/devices/token-1"])

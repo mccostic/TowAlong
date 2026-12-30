@@ -79,6 +79,7 @@
     <string name="job_open">Looking for a truck</string>
     <string name="job_accepted">Truck confirmed</string>
     <string name="job_en_route">Truck on the way</string>
+    <string name="job_at_pickup">Arrived at pick-up</string>
     <string name="job_loaded">Vehicle loaded</string>
     <string name="job_in_transit">On the way to drop-off</string>
     <string name="job_arrived">At drop-off</string>
