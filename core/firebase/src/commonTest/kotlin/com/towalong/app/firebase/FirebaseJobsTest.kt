@@ -90,8 +90,8 @@ class FirebaseJobsTest {
     @Test
     fun aRequestsPicturesAreUploadedAndCanBeReadBack() = runTest {
         seed()
-        jobs.request(request, null, listOf(DocumentFile("a.jpg", byteArrayOf(7))))
-        val path = mine().photos.single()
+        jobs.request(request, null, listOf(listOf(DocumentFile("a.jpg", byteArrayOf(7)))))
+        val path = mine().photos.flatten().single()
         assertEquals("image/jpeg", files.uploaded[path])
         assertEquals(7, (jobs.photo(path) as Outcome.Success).value.single())
     }

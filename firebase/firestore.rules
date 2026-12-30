@@ -168,18 +168,25 @@ service cloud.firestore {
         && place(request.resource.data, 'pickup') && place(request.resource.data, 'dropoff')
         && request.resource.data.condition in ['RUNS', 'ROLLS', 'IMMOBILE']
         && request.resource.data.deliveryPhoto == ''
-        && ownPhotos(request.resource.data.photos);
+        && ownPhotos(request.resource.data.photos, '')
+        && morePhotos(request.resource.data.get('moreVehicles', []));
 
-      // Up to four, each in the customer's own folder for this job.
-      function ownPhotos(photos) {
+      // Up to four for each vehicle, each in the customer's own folder for this job. The first vehicle's are
+      // named by number alone, the others' by vehicle and number.
+      function ownPhotos(photos, vehicle) {
         return photos is list && photos.size() <= 4
-          && (photos.size() < 1 || photos[0] == photoPath(0))
-          && (photos.size() < 2 || photos[1] == photoPath(1))
-          && (photos.size() < 3 || photos[2] == photoPath(2))
-          && (photos.size() < 4 || photos[3] == photoPath(3));
+          && (photos.size() < 1 || photos[0] == photoPath(vehicle + '0'))
+          && (photos.size() < 2 || photos[1] == photoPath(vehicle + '1'))
+          && (photos.size() < 3 || photos[2] == photoPath(vehicle + '2'))
+          && (photos.size() < 4 || photos[3] == photoPath(vehicle + '3'));
       }
-      function photoPath(index) {
-        return 'jobs/' + request.auth.uid + '/' + job + '/' + string(index);
+      function morePhotos(more) {
+        return (more.size() < 1 || ownPhotos(more[0].get('photos', []), '1-'))
+          && (more.size() < 2 || ownPhotos(more[1].get('photos', []), '2-'))
+          && (more.size() < 3 || ownPhotos(more[2].get('photos', []), '3-'));
+      }
+      function photoPath(name) {
+        return 'jobs/' + request.auth.uid + '/' + job + '/' + name;
       }
 
       // Each step is allowed only from the state before it, which is what stops two trucks both accepting.

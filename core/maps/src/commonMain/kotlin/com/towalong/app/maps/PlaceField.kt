@@ -66,7 +66,6 @@ fun PlaceRouteFields(
             RouteStop(fromLabel, from?.name, fromPlaceholder, onClick = { editing = 0 }),
             RouteStop(toLabel, to?.name, toPlaceholder, onClick = { editing = 1 }),
         ),
-        onSwap = { onChange(to, from) },
     )
     editing?.let { first ->
         SearchScreen(
@@ -139,14 +138,6 @@ private fun SearchScreen(
             },
             Modifier.padding(horizontal = TowAlong.spacing.md, vertical = TowAlong.spacing.sm),
             highlighted = true,
-            onSwap = if (ends.size == 2) {
-                {
-                    model.onIntent(PlaceIntent.Reset)
-                    onChange(ends.reversed().map { it.place })
-                }
-            } else {
-                null
-            },
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = TowAlong.spacing.lg)) {
             TowAlongActionRow(

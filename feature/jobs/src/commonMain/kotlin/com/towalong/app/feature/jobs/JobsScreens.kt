@@ -164,6 +164,14 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<Str
             vehicle.size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
             TowAlongText(vehicle.status.label)
             if (vehicle.problem.isNotBlank()) TowAlongText(vehicle.problem)
+            val photos = job.photosOf(index)
+            if (photos.isNotEmpty()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
+                    photos.forEachIndexed { i, path ->
+                        TowAlongPhoto(pictures[path], "${vehicle.name}, photo ${i + 1}", unavailable = path in missing)
+                    }
+                }
+            }
         }
         if (vehicles.size > 1) {
             TowAlongDivider()
@@ -172,12 +180,6 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<Str
         TowAlongText(job.request.scheduledFor?.label() ?: "As soon as possible")
         RouteDistance(job.request.pickup, job.request.dropoff)
         if (job.request.note.isNotBlank()) TowAlongText(job.request.note)
-    }
-    if (job.photos.isNotEmpty()) {
-        TowAlongText("Photos", role = TextRole.Subtitle)
-        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
-            job.photos.forEachIndexed { index, path -> TowAlongPhoto(pictures[path], "Photo ${index + 1}", unavailable = path in missing) }
-        }
     }
     job.deliveryPhoto?.let { path ->
         TowAlongText("Delivery photo", role = TextRole.Subtitle)

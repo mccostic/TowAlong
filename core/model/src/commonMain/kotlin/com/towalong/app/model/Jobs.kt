@@ -38,6 +38,7 @@ data class TowRequest(
 
     companion object {
         const val MAX_VEHICLES = 4
+        /** For each vehicle. */
         const val MAX_PHOTOS = 4
         const val MAX_NOTE = 1000
     }
@@ -75,8 +76,15 @@ data class Job(
     val contactName: String? = null,
     val contactPhone: String? = null,
     val rating: Int? = null,
-    /** Where the customer's pictures of the vehicle are stored. */
-    val photos: List<String> = emptyList(),
+    /** Where the customer's pictures are stored: one list for each of [TowRequest.vehicles], in that order. */
+    val photos: List<List<String>> = emptyList(),
     /** The driver's picture of the vehicle where they left it; there once it is delivered. */
     val deliveryPhoto: String? = null,
-)
+) {
+    fun photosOf(vehicle: Int): List<String> = photos.getOrElse(vehicle) { emptyList() }
+
+    companion object {
+        /** The name a picture is stored under. The first vehicle's are numbered alone. */
+        fun photoName(vehicle: Int, index: Int): String = if (vehicle == 0) "$index" else "$vehicle-$index"
+    }
+}

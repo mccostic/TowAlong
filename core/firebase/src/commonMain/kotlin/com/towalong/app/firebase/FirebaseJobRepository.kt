@@ -85,20 +85,22 @@ internal class FirebaseJobRepository(
         }
     }
 
-    override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<DocumentFile>): Outcome<Job> {
+    override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>>): Outcome<Job> {
         if (request.pickup == request.dropoff) {
             return Outcome.Failure(AppError.Invalid("Pick-up and drop-off are the same"))
         }
-        if (photos.size > TowRequest.MAX_PHOTOS) {
-            return Outcome.Failure(AppError.Invalid("Add up to ${TowRequest.MAX_PHOTOS} photos"))
+        if (photos.size > request.vehicles.size || photos.any { it.size > TowRequest.MAX_PHOTOS }) {
+            return Outcome.Failure(AppError.Invalid("Add up to ${TowRequest.MAX_PHOTOS} photos for each vehicle"))
         }
-        photos.firstNotNullOfOrNull { it.photoProblem }?.let { return Outcome.Failure(AppError.Invalid(it)) }
+        photos.flatten().firstNotNullOfOrNull { it.photoProblem }?.let { return Outcome.Failure(AppError.Invalid(it)) }
         return telemetry.attempt(UPLOADING) {
             val uid = userId()
             val id = Uuid.random().toString()
             // The pictures first, so no truck sees a request whose pictures are still on their way.
-            val paths = photos.mapIndexed { index, photo ->
-                "jobs/$uid/$id/$index".also { files.upload(it, photo.bytes, photo.contentType!!) }
+            val paths = photos.mapIndexed { vehicle, pictures ->
+                pictures.mapIndexed { index, photo ->
+                    "jobs/$uid/$id/${Job.photoName(vehicle, index)}".also { files.upload(it, photo.bytes, photo.contentType!!) }
+                }
             }
             val job = Job(
                 id = id, customerId = uid, request = request, status = JobStatus.OPEN, createdAt = clock.now(),
@@ -166,7 +168,7 @@ internal class FirebaseJobRepository(
         .flatMapLatest { uid -> if (uid == null) emptyFlow() else watch(uid).outcomes(telemetry) }
 
     private companion object {
-        /** Several photos on a slow connection. */
+        /** Up to sixteen photos on a slow connection. */
         val UPLOADING = 5.minutes
     }
 }

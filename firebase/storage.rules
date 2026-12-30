@@ -22,7 +22,7 @@ service firebase.storage {
       allow get: if request.auth != null && (request.auth.uid == customer || mayTake(theJob()));
       // Not once the request exists: what a truck agreed to take cannot change under it.
       allow create, update: if request.auth != null && request.auth.uid == customer
-        && photo in ['0', '1', '2', '3']
+        && photo.matches('([1-3]-)?[0-3]')
         && picture()
         && !firestore.exists(/databases/(default)/documents/jobs/$(job));
     }

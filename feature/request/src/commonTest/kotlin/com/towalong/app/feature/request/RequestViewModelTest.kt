@@ -192,13 +192,13 @@ class RequestViewModelTest {
     @Test
     fun moreVehiclesCanBeAddedChangedAndTakenOff() {
         val viewModel = viewModel()
-        fun names() = viewModel.state.value.form.let { form -> form.added.map { it.model } + form.model }
+        fun names() = viewModel.state.value.form.let { form -> form.added.map { it.vehicle.model } + form.model }
         viewModel.onIntent(RequestIntent.Edit(form))
         viewModel.onIntent(RequestIntent.AddVehicle)
         assertEquals(RequestStep.VEHICLE, viewModel.state.value.step)
         assertEquals(listOf("Civic", ""), names())
         // The published weight went with it.
-        assertEquals(1324, viewModel.state.value.form.added.single().weightKg)
+        assertEquals(1324, viewModel.state.value.form.added.single().vehicle.weightKg)
         assertEquals(form.pickup, viewModel.state.value.form.pickup)
 
         val second = viewModel.state.value.form.copy(make = "Honda", model = "CR-V", year = 2020, status = VehicleStatus.RUNS)
@@ -211,6 +211,27 @@ class RequestViewModelTest {
         viewModel.onIntent(RequestIntent.RemoveVehicle(1))
         assertEquals(listOf("CR-V"), names())
         assertEquals(VehicleStatus.RUNS, viewModel.state.value.form.status)
+    }
+
+    @Test
+    fun eachVehicleKeepsItsOwnPictures() {
+        val viewModel = viewModel()
+        fun picture(name: String) = DocumentFile(name, byteArrayOf(1))
+        fun shown() = viewModel.state.value.form.photos.map { it.name }
+        viewModel.onIntent(RequestIntent.Edit(form))
+        viewModel.onIntent(RequestIntent.AddPhotos(listOf(picture("civic.jpg"))))
+        viewModel.onIntent(RequestIntent.AddVehicle)
+        assertEquals(emptyList(), shown())
+
+        viewModel.onIntent(RequestIntent.Edit(viewModel.state.value.form.copy(make = "Honda", model = "CR-V", year = 2020, status = VehicleStatus.RUNS)))
+        viewModel.onIntent(RequestIntent.AddPhotos(listOf(picture("crv.jpg"))))
+        viewModel.onIntent(RequestIntent.EditVehicle(0))
+        assertEquals(listOf("civic.jpg"), shown())
+
+        // Taking a vehicle off takes its pictures with it.
+        viewModel.onIntent(RequestIntent.RemoveVehicle(1))
+        assertEquals(listOf("crv.jpg"), shown())
+        assertEquals(emptyList(), viewModel.state.value.form.added)
     }
 
     @Test

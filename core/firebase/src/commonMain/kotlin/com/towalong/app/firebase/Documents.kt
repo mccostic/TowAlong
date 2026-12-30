@@ -118,6 +118,8 @@ private fun Vehicle.fields(): Map<String, Any?> = mapOf(
     "heightCm" to (size?.heightCm ?: 0),
 )
 
+private fun Map<*, *>.paths(): List<String> = (this["photos"] as? List<*>)?.filterIsInstance<String>().orEmpty()
+
 private fun vehicleOf(data: Map<String, Any?>) = Vehicle(
     make = data.text("make"),
     model = data.text("model"),
@@ -147,8 +149,10 @@ internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
     putAll(request.dropoff.fields("dropoff"))
     putAll(request.vehicle.fields())
     // Left out when there is only one.
-    if (request.moreVehicles.isNotEmpty()) put("moreVehicles", request.moreVehicles.map { it.fields() })
-    put("photos", job.photos)
+    if (request.moreVehicles.isNotEmpty()) {
+        put("moreVehicles", request.moreVehicles.mapIndexed { i, it -> it.fields() + ("photos" to job.photosOf(i + 1)) })
+    }
+    put("photos", job.photosOf(0))
     put("deliveryPhoto", job.deliveryPhoto.orEmpty())
     put("rating", job.rating ?: 0)
 }
@@ -173,6 +177,7 @@ internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
     offeredTo = data.text("offeredTo").ifEmpty { null },
     tripId = data.text("tripId").ifEmpty { null },
     rating = data.whole("rating").toInt().takeIf { it > 0 },
-    photos = (data["photos"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+    photos = listOf(data.paths()) +
+        (data["moreVehicles"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { it.paths() },
     deliveryPhoto = data.text("deliveryPhoto").ifEmpty { null },
 )

@@ -188,22 +188,24 @@ class DemoBackend(
 
     private val pictures = mutableMapOf<String, ByteArray>()
 
-    override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<DocumentFile>): Outcome<Job> {
+    override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>>): Outcome<Job> {
         if (request.pickup == request.dropoff) return invalid("Pick-up and drop-off are the same")
-        if (photos.size > TowRequest.MAX_PHOTOS) return invalid("Add up to ${TowRequest.MAX_PHOTOS} photos")
-        photos.firstNotNullOfOrNull { it.photoProblem }?.let { return invalid(it) }
+        if (photos.any { it.size > TowRequest.MAX_PHOTOS }) return invalid("Add up to ${TowRequest.MAX_PHOTOS} photos")
+        photos.flatten().firstNotNullOfOrNull { it.photoProblem }?.let { return invalid(it) }
         var created: Job? = null
         db.update { db ->
             val job = Job(
                 id = "job-${db.nextId}", customerId = db.me, request = request, status = JobStatus.OPEN,
                 createdAt = clock.now(), offeredTo = match?.trip?.providerId, tripId = match?.trip?.id,
-                photos = photos.indices.map { "jobs/${db.me}/job-${db.nextId}/$it" },
+                photos = photos.mapIndexed { vehicle, files ->
+                    files.indices.map { "jobs/${db.me}/job-${db.nextId}/${Job.photoName(vehicle, it)}" }
+                },
             )
             created = job
             db.copy(jobs = db.jobs + job, nextId = db.nextId + 1)
         }
         val job = created!!
-        job.photos.zip(photos).forEach { (path, file) -> pictures[path] = file.bytes }
+        job.photos.flatten().zip(photos.flatten()).forEach { (path, file) -> pictures[path] = file.bytes }
         return Outcome.Success(job)
     }
 

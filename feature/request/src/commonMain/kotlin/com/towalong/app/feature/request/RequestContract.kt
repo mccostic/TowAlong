@@ -9,12 +9,15 @@ import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.VehicleStatus
 import kotlin.time.Instant
 
+/** A vehicle already described, with its own pictures. */
+data class AddedVehicle(val vehicle: Vehicle, val photos: List<DocumentFile> = emptyList())
+
 /** The request is filled in a step at a time, and checked over before it goes. */
 enum class RequestStep(val title: String) {
     ROUTE("Pick-up and drop-off"),
     VEHICLE("Vehicle details"),
     CONDITION("When and condition"),
-    EXTRAS("Photos and notes"),
+    EXTRAS("Note for the driver"),
     SUMMARY("Summary"),
 }
 
@@ -22,7 +25,7 @@ data class RequestForm(
     val pickup: Place? = null,
     val dropoff: Place? = null,
     /** Vehicles already described. The fields below are the one being filled in, which is the last. */
-    val added: List<Vehicle> = emptyList(),
+    val added: List<AddedVehicle> = emptyList(),
     val vehicleClass: VehicleClass = VehicleClass.CAR,
     val make: String = "",
     val model: String = "",
@@ -30,6 +33,7 @@ data class RequestForm(
     val status: VehicleStatus? = null,
     val problem: String = "",
     val note: String = "",
+    /** Of the vehicle in the fields. */
     val photos: List<DocumentFile> = emptyList(),
     /** Null means as soon as possible. */
     val scheduledFor: Instant? = null,
