@@ -1,5 +1,8 @@
 package com.towalong.app.feature.account
 
+import com.towalong.app.designsystem.patterns.TruckWeightChoice
+import com.towalong.app.model.TruckType
+import com.towalong.app.model.Truck
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -91,7 +94,7 @@ internal fun AccountContent(
                     { onIntent(AccountIntent.RoleChanged(it)) },
                 )
             } else if (isCompany) {
-                Company(state.company, onIntent)
+                Company(state.company, state.truck, onIntent)
             } else {
                 TowAlongBadge("Customer", tone = Tone.Info)
             }
@@ -122,7 +125,7 @@ internal fun AccountContent(
 
 /** What the company registered. None of it is edited here; the name never changes. */
 @Composable
-private fun Company(company: ProviderDetails?, onIntent: (AccountIntent) -> Unit) {
+private fun Company(company: ProviderDetails?, truck: Truck?, onIntent: (AccountIntent) -> Unit) {
     if (company == null) {
         TowAlongAlert("Register your company on the Drive tab.")
         return
@@ -139,6 +142,15 @@ private fun Company(company: ProviderDetails?, onIntent: (AccountIntent) -> Unit
             ProviderStatus.SUSPENDED -> TowAlongBadge("Suspended", tone = Tone.Danger)
             else -> TowAlongBadge("In review", tone = Tone.Warning)
         }
+    }
+    // One turned down sends the whole application again, on the Drive tab.
+    if (truck != null && company.status in listOf(ProviderStatus.APPROVED, ProviderStatus.PENDING)) {
+        fun change(changed: Truck) = onIntent(AccountIntent.TruckChanged(changed))
+        TowAlongText("Truck", role = TextRole.Subtitle)
+        TowAlongScrollingChoices(TruckType.entries, truck.type, { it.label }, { change(truck.copy(type = it)) })
+        TowAlongText("Heaviest vehicle you can carry", muted = true)
+        TruckWeightChoice(truck.maxWeightKg) { change(truck.copy(maxWeightKg = it)) }
+        TowAlongDivider()
     }
     if (company.status == ProviderStatus.APPROVED) {
         NearbyNow(company, onIntent)

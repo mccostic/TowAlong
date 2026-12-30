@@ -79,6 +79,13 @@ service cloud.firestore {
       allow get: if isMe(uid);
       allow read: if anyStaff();
 
+      // The truck can be changed without applying again, so long as the company is in good standing.
+      allow update: if isMe(uid) && resource.data.status in ['PENDING', 'APPROVED']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['truckType', 'maxWeightKg'])
+        && request.resource.data.truckType in ['FLATBED', 'WHEEL_LIFT']
+        && request.resource.data.maxWeightKg is int
+        && request.resource.data.maxWeightKg > 0;
+
       // What the admin panel may change.
       function changed(fields) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields); }
       allow update: if staff(['OWNER', 'MANAGER', 'REVIEWER']) && changed(['status'])

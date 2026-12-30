@@ -1,5 +1,6 @@
 package com.towalong.app.feature.drive
 
+import com.towalong.app.model.Truck
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
@@ -14,7 +15,8 @@ data class Application(
     val maxWeightKg: Int = 3500,
     val documents: Map<DocumentKind, DocumentFile> = emptyMap(),
 ) {
-    val isComplete: Boolean get() = businessName.isNotBlank() && documents.keys.containsAll(DocumentKind.entries)
+    val isComplete: Boolean
+        get() = businessName.isNotBlank() && maxWeightKg in Truck.WEIGHT_KG && documents.keys.containsAll(DocumentKind.entries)
 }
 
 data class TripForm(
