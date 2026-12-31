@@ -65,7 +65,9 @@ android {
         release {
             // Without the key the build still works, only unsigned, which no phone will install.
             signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = false
+            // R8 drops unused code and renames the rest, which makes the app smaller and harder to read.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
