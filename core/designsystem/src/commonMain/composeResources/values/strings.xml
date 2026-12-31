@@ -368,4 +368,8 @@
     <string name="rating_summary">%1$d.%2$d (%3$d)</string>
     <string name="rating_summary_spoken">Rated %1$d.%2$d out of 5 by %3$d</string>
     <string name="no_ratings">No ratings yet</string>
+    <string name="booking_requests">Booking requests</string>
+    <string name="waiting_for_driver">Waiting for the driver to accept. No other truck can take it.</string>
+    <string name="job_declined">Declined</string>
+    <string name="booking_declined">The driver you booked didn't accept. Send it to any truck nearby, or cancel.</string>
 </resources>

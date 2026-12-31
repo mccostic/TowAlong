@@ -87,6 +87,7 @@ val JobStatus.label: String
     @Composable get() = stringResource(
     when (this) {
         JobStatus.OPEN -> Res.string.job_open
+        JobStatus.DECLINED -> Res.string.job_declined
         JobStatus.ACCEPTED -> Res.string.job_accepted
         JobStatus.EN_ROUTE -> Res.string.job_en_route
         JobStatus.AT_PICKUP -> Res.string.job_at_pickup

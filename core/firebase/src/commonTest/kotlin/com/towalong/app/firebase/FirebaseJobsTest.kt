@@ -217,6 +217,30 @@ class FirebaseJobsTest {
     }
 
     @Test
+    fun aBookingReachesTheTruckThatWasBooked() = runTest {
+        seed()
+        auth.userId.value = "truck"
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+
+        auth.userId.value = "customer"
+        val asked = request.copy(scheduledFor = null)
+        val match = (trips.observeMatches(asked).first() as Outcome.Success<List<TripMatch>>).value.single()
+        jobs.request(asked, match)
+
+        auth.userId.value = "truck"
+        assertEquals("truck", jobs.observeMyJobs().value().single().offeredTo)
+
+        // Turned down, it waits for the customer, who offers it to everyone.
+        val id = jobs.observeMyJobs().value().single().id
+        jobs.decline(id)
+        auth.userId.value = "customer"
+        assertEquals(JobStatus.DECLINED, jobs.observeMyJobs().value().single().status)
+        jobs.sendToAnyTruck(id)
+        val released = jobs.observeMyJobs().value().single()
+        assertEquals(JobStatus.OPEN to null, released.status to released.offeredTo)
+    }
+
+    @Test
     fun onlyAnApprovedCompanyCanListATruck() = runTest {
         seed()
         val draft = TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null)

@@ -81,6 +81,8 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, onOpenMap: () ->
                 }
                 return@TowAlongScreen
             }
+            // First, because a customer is waiting.
+            Bookings(state, onOpenJob)
             if (isCompany && state.approved) {
                 OpenNearby(state, onOpenJob, onOpenMap)
                 TowAlongDivider()
@@ -92,11 +94,27 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, onOpenMap: () ->
                     if (isCompany) stringResource(Res.string.no_jobs_company) else stringResource(Res.string.no_jobs_customer),
                 )
             }
-            val (finished, active) = jobs.partition { it.status.isFinished }
+            val (finished, active) = (jobs - state.bookings.toSet()).partition { it.status.isFinished }
             active.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
             if (finished.isNotEmpty()) TowAlongText(stringResource(Res.string.finished), role = TextRole.Subtitle)
             finished.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
         }
+    }
+}
+
+/** The bookings waiting for this company's answer, for a screen other than [JobsScreen] to show. */
+@Composable
+fun BookingRequests(onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Bookings(state, onOpenJob)
+}
+
+@Composable
+private fun Bookings(state: JobsState, onOpenJob: (String) -> Unit) {
+    if (state.bookings.isEmpty()) return
+    TowAlongText(stringResource(Res.string.booking_requests), role = TextRole.Subtitle)
+    state.bookings.forEach { job ->
+        JobCard(job, badge = stringResource(Res.string.booking_for_you)) { onOpenJob(job.id) }
     }
 }
 
@@ -165,6 +183,19 @@ internal fun JobDetailContent(
             val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
             TowAlongText(job.routeLabel, role = TextRole.Headline)
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
+            if (state.isCustomer && job.canGoToAnyTruck) {
+                if (job.status == JobStatus.DECLINED) {
+                    TowAlongAlert(stringResource(Res.string.booking_declined), tone = Tone.Warning)
+                } else {
+                    TowAlongText(stringResource(Res.string.waiting_for_driver), muted = true)
+                }
+                TowAlongButton(
+                    stringResource(Res.string.send_nearby), { onIntent(JobDetailIntent.SendToAnyTruck) }, Modifier.fillMaxWidth(),
+                    // The main thing to do once turned down; only a way out while still waiting.
+                    variant = if (job.status == JobStatus.DECLINED) ButtonVariant.Primary else ButtonVariant.Outline,
+                    loading = state.busy,
+                )
+            }
             if (job.status.isTracked) {
                 val collecting = job.status == JobStatus.EN_ROUTE || job.status == JobStatus.AT_PICKUP
                 val moving = job.status == JobStatus.EN_ROUTE || job.status == JobStatus.IN_TRANSIT

@@ -83,8 +83,11 @@ interface JobRepository {
     /** First provider wins; everyone after gets [com.towalong.app.model.AppError.Conflict]. */
     suspend fun accept(jobId: String): Outcome<Unit>
 
-    /** The booked provider turns it down, which opens the job to every suitable truck nearby. */
+    /** The booked provider turns it down; the customer is told and chooses what next. */
     suspend fun decline(jobId: String): Outcome<Unit>
+
+    /** The customer offers a booking, declined or unanswered, to every suitable truck nearby. */
+    suspend fun sendToAnyTruck(jobId: String): Outcome<Unit>
 
     /** The steps before delivery; [deliver] is the last one. */
     suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit>

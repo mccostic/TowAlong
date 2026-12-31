@@ -18,6 +18,7 @@ import com.towalong.app.model.JobStatus
 val JobStatus.tone: Tone
     get() = when (this) {
         JobStatus.OPEN -> Tone.Warning
+        JobStatus.DECLINED -> Tone.Danger
         JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.AT_PICKUP, JobStatus.LOADED, JobStatus.IN_TRANSIT, JobStatus.ARRIVED -> Tone.Info
         JobStatus.DELIVERED -> Tone.Success
         JobStatus.CANCELLED, JobStatus.EXPIRED -> Tone.Neutral
@@ -35,9 +36,9 @@ fun JobCardSkeleton() {
 }
 
 @Composable
-fun JobCard(job: Job, detail: String? = null, onClick: () -> Unit) {
+fun JobCard(job: Job, detail: String? = null, badge: String? = null, onClick: () -> Unit) {
     TowAlongCard(onClick = onClick) {
-        TowAlongBadge(job.status.label, tone = job.status.tone)
+        TowAlongBadge(badge ?: job.status.label, tone = job.status.tone)
         TowAlongText(job.routeLabel, role = TextRole.Subtitle)
         val vehicle = job.request.vehicle
         val others = job.request.moreVehicles.size

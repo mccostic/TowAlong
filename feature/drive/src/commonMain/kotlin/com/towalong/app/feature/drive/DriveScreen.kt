@@ -57,13 +57,25 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun DriveScreen(onBack: (() -> Unit)? = null, onOpenMap: () -> Unit = {}, viewModel: DriveViewModel = koinViewModel()) {
+fun DriveScreen(
+    onBack: (() -> Unit)? = null,
+    onOpenMap: () -> Unit = {},
+    /** Customers waiting for an answer, which another feature shows. */
+    bookings: @Composable () -> Unit = {},
+    viewModel: DriveViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DriveContent(state, onBack, onOpenMap, viewModel::onIntent)
+    DriveContent(state, onBack, onOpenMap, viewModel::onIntent, bookings)
 }
 
 @Composable
-internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onOpenMap: () -> Unit, onIntent: (DriveIntent) -> Unit) {
+internal fun DriveContent(
+    state: DriveState,
+    onBack: (() -> Unit)?,
+    onOpenMap: () -> Unit,
+    onIntent: (DriveIntent) -> Unit,
+    bookings: @Composable () -> Unit = {},
+) {
     val provider = state.provider
     val applying = provider == null || provider.mustApply
     TowAlongScaffold(topBar = { TowAlongTopBar(if (applying) stringResource(Res.string.register_title) else stringResource(Res.string.your_truck), onBack = onBack) }) {
@@ -92,6 +104,7 @@ internal fun DriveContent(state: DriveState, onBack: (() -> Unit)?, onOpenMap: (
                 return@TowAlongScreen
             }
             if (provider.status == ProviderStatus.APPROVED) {
+                bookings()
                 Dashboard(state, onOpenMap, onIntent)
             } else {
                 TowAlongAlert(

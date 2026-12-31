@@ -1,5 +1,6 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Rating
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Availability
@@ -18,12 +19,17 @@ data class JobsState(
     /** Where that is; null if it hasn't said. */
     val at: Place? = null,
     val error: AppError? = null,
-)
+    /** The signed-in company. */
+    val me: String = "",
+) {
+    /** Customers waiting on this truck in particular: nobody else can take these until it declines. */
+    val bookings: List<Job> get() = jobs.orEmpty().filter { it.status == JobStatus.OPEN && it.offeredTo == me }
+}
 
 sealed interface JobsMutation {
     data class Loaded(val jobs: List<Job>) : JobsMutation
     data class NearbyLoaded(val jobs: List<Job>) : JobsMutation
-    data class Located(val at: Place?, val approved: Boolean, val availability: Availability) : JobsMutation
+    data class Located(val at: Place?, val approved: Boolean, val availability: Availability, val me: String) : JobsMutation
     data class Failed(val error: AppError) : JobsMutation
 }
 
@@ -53,6 +59,7 @@ data class JobDetailState(
 sealed interface JobDetailIntent {
     data object Accept : JobDetailIntent
     data object Decline : JobDetailIntent
+    data object SendToAnyTruck : JobDetailIntent
     data object Advance : JobDetailIntent
     data object Cancel : JobDetailIntent
     data class Rate(val stars: Int) : JobDetailIntent

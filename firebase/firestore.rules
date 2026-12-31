@@ -159,7 +159,7 @@ service cloud.firestore {
 
       allow read: if staff(['OWNER', 'MANAGER', 'SUPPORT']);
       allow update: if staff(['OWNER', 'MANAGER', 'SUPPORT'])
-        && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
+        && resource.data.status in ['OPEN', 'DECLINED', 'ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
         && request.resource.data.status == 'CANCELLED'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
 
@@ -221,7 +221,7 @@ service cloud.firestore {
       }
 
       // Each step is allowed only from the state before it, which is what stops two trucks both accepting.
-      allow update: if request.auth != null && (accepting() || declining() || advancing() || cancelling() || expiring() || rating());
+      allow update: if request.auth != null && (accepting() || declining() || releasing() || advancing() || cancelling() || expiring() || rating());
 
       function changes(fields) {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
@@ -246,10 +246,22 @@ service cloud.firestore {
       function declining() {
         return resource.data.status == 'OPEN'
           && resource.data.offeredTo == request.auth.uid
+          && request.resource.data.status == 'DECLINED'
           && request.resource.data.offeredTo == ''
           && request.resource.data.tripId == ''
-          && changes(['offeredTo', 'tripId'])
+          && changes(['status', 'offeredTo', 'tripId'])
           && !suspended(request.auth.uid);
+      }
+      // The customer gives up on the truck booked, declined or not yet answered, and offers it to all of them.
+      function releasing() {
+        return resource.data.customerId == request.auth.uid
+          && (resource.data.status == 'DECLINED' || (resource.data.status == 'OPEN' && resource.data.offeredTo != ''))
+          && request.resource.data.status == 'OPEN'
+          && request.resource.data.offeredTo == ''
+          && request.resource.data.tripId == ''
+          && changes(['status', 'offeredTo', 'tripId'])
+          && !suspended(request.auth.uid)
+          && inTime();
       }
       function advancing() {
         return resource.data.providerId == request.auth.uid
@@ -268,14 +280,14 @@ service cloud.firestore {
       // Only the customer's own, only while nobody has it, and only once it really is too late.
       function expiring() {
         return resource.data.customerId == request.auth.uid
-          && resource.data.status == 'OPEN'
+          && resource.data.status in ['OPEN', 'DECLINED']
           && request.resource.data.status == 'EXPIRED'
           && changes(['status'])
           && !inTime();
       }
       function cancelling() {
         return resource.data.customerId == request.auth.uid
-          && resource.data.status in ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'AT_PICKUP']
+          && resource.data.status in ['OPEN', 'DECLINED', 'ACCEPTED', 'EN_ROUTE', 'AT_PICKUP']
           && request.resource.data.status == 'CANCELLED'
           && changes(['status']);
       }

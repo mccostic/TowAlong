@@ -161,7 +161,11 @@ internal class FirebaseJobRepository(
         }
     }
 
-    override suspend fun decline(jobId: String): Outcome<Unit> = update(jobId, mapOf("offeredTo" to "", "tripId" to ""))
+    override suspend fun decline(jobId: String): Outcome<Unit> =
+        update(jobId, mapOf("status" to JobStatus.DECLINED.name, "offeredTo" to "", "tripId" to ""))
+
+    override suspend fun sendToAnyTruck(jobId: String): Outcome<Unit> =
+        update(jobId, mapOf("status" to JobStatus.OPEN.name, "offeredTo" to "", "tripId" to ""))
 
     override suspend fun advance(jobId: String, to: JobStatus): Outcome<Unit> = update(jobId, mapOf("status" to to.name))
 
