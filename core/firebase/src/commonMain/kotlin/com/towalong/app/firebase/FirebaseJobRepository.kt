@@ -101,7 +101,7 @@ internal class FirebaseJobRepository(
             if (free != Availability.AVAILABLE) return@combine emptyList()
             found.map { (id, data) -> jobOf(id, data) }
                 .filter { job ->
-                    job.customerId != me && provider.truck.canCarry(job.request.vehicles) &&
+                    job.customerId != me && job.declinedBy != me && provider.truck.canCarry(job.request.vehicles) &&
                         job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
                 }
                 .sortedByDescending { it.createdAt }
@@ -162,7 +162,10 @@ internal class FirebaseJobRepository(
     }
 
     override suspend fun decline(jobId: String): Outcome<Unit> =
-        update(jobId, mapOf("status" to JobStatus.DECLINED.name, "offeredTo" to "", "tripId" to ""))
+        change {
+            val refusal = mapOf("status" to JobStatus.DECLINED.name, "offeredTo" to "", "tripId" to "", "declinedBy" to userId())
+            documents.update(path(jobId), refusal)
+        }
 
     override suspend fun sendToAnyTruck(jobId: String): Outcome<Unit> =
         update(jobId, mapOf("status" to JobStatus.OPEN.name, "offeredTo" to "", "tripId" to ""))

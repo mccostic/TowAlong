@@ -163,6 +163,8 @@ internal fun JobDetailContent(
     onNewRequest: () -> Unit,
     onIntent: (JobDetailIntent) -> Unit,
 ) {
+    // Back to the list, which no longer has it.
+    LaunchedEffect(state.declined) { if (state.declined) onBack() }
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.job_title), onBack = onBack) }) {
         // The driver's next step stays at the bottom, in view however long the job is.
         val step: (@Composable ColumnScope.() -> Unit)? =

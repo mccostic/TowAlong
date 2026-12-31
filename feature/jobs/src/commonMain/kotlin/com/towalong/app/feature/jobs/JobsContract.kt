@@ -40,6 +40,8 @@ data class JobDetailState(
     val truck: LatLng? = null,
     /** The request made to replace this one once it expired. */
     val replacement: Job? = null,
+    /** This company has turned the booking down, so there is nothing here for it any more. */
+    val declined: Boolean = false,
     /** The stars of the company on the job, for its customer. Null until known. */
     val companyRating: Rating? = null,
     val loading: Boolean = true,
@@ -78,5 +80,6 @@ sealed interface JobDetailMutation {
     data object Working : JobDetailMutation
     data object ErrorSeen : JobDetailMutation
     data object Done : JobDetailMutation
+    data object Declined : JobDetailMutation
     data class Failed(val error: AppError) : JobDetailMutation
 }
