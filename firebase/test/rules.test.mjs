@@ -498,3 +498,11 @@ test('anyone signed in can read a rating, and nobody can write one', async () =>
   await assertFails(setDoc(doc(as('b'), 'ratings/b'), { count: 100, total: 500 }))
   await assertFails(updateDoc(doc(as('a'), 'ratings/b'), { total: 1 }))
 })
+
+test('a request cannot be dated in the future so that it never expires', async () => {
+  const db = as('a')
+  await assertFails(setDoc(doc(db, 'jobs/j'), { ...job, createdAt: Date.now() + 30 * 86400000 }))
+  await assertFails(setDoc(doc(db, 'jobs/j'), { ...job, createdAt: 'today' }))
+  await assertFails(setDoc(doc(db, 'jobs/j'), { ...job, scheduledFor: 'never' }))
+  await assertSucceeds(setDoc(doc(db, 'jobs/j'), { ...job, scheduledFor: Date.now() + 30 * 86400000 }))
+})

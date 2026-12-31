@@ -20,6 +20,7 @@ kotlin {
             version = from("13.1.1"),
             products = listOf(
                 product("FirebaseCore"),
+                product("FirebaseAppCheck"),
                 product("FirebaseAuth"),
                 product("FirebaseFirestore"),
                 product("FirebaseStorage"),
@@ -29,6 +30,7 @@ kotlin {
             ),
             importedClangModules = listOf(
                 "FirebaseCore",
+                "FirebaseAppCheck",
                 "FirebaseAuth",
                 // Firestore's Objective-C API lives in this module.
                 "FirebaseFirestoreInternal",
