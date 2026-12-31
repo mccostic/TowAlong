@@ -155,7 +155,7 @@ private fun Drawing(route: RouteDrawing, onPin: (String) -> Unit) {
     if (route.line.size > 1) {
         val points = route.line.map { it.google() }
         // A white line under the coloured one edges it.
-        listOf(Color.White to 14.dp, accent to 8.dp).forEachIndexed { i, (color, width) ->
+        listOf(Color.White to 7.dp, accent to 4.dp).forEachIndexed { i, (color, width) ->
             val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { width.toPx() }
             Polyline(
                 points, color = color, width = pixels, zIndex = i.toFloat(), jointType = JointType.ROUND,

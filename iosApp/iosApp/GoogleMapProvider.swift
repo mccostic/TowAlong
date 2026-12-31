@@ -106,7 +106,7 @@ private final class GoogleMapHandle: NSObject, MapViewHandle, GMSMapViewDelegate
             let path = GMSMutablePath()
             line.forEach { path.add($0.coordinate) }
             // A white line under the coloured one edges it.
-            for (i, (color, width)) in [(UIColor.white, CGFloat(14)), (UIColor.route, CGFloat(8))].enumerated() {
+            for (i, (color, width)) in [(UIColor.white, CGFloat(7)), (UIColor.route, CGFloat(4))].enumerated() {
                 let road = GMSPolyline(path: path)
                 road.strokeColor = color
                 road.strokeWidth = width
