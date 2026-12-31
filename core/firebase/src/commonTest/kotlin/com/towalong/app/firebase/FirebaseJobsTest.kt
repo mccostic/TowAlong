@@ -13,6 +13,7 @@ import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.TowRequest
+import com.towalong.app.model.Trip
 import com.towalong.app.model.TripDraft
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.Vehicle
@@ -35,8 +36,9 @@ import kotlinx.coroutines.test.runTest
 class FirebaseJobsTest {
     private val auth = FakeAuth("customer")
     private val documents = FakeDocuments()
+    private var now = Instant.parse("2027-01-10T12:00:00Z")
     private val clock = object : Clock {
-        override fun now() = Instant.parse("2027-01-10T12:00:00Z")
+        override fun now() = now
     }
     private val files = FakeFiles()
     private val jobs = FirebaseJobRepository(auth, documents, files, Telemetry.None, clock)
@@ -191,6 +193,25 @@ class FirebaseJobsTest {
         }
         documents.delete("trips/truck")
         assertEquals(listOf(1, 0), seen)
+    }
+
+    @Test
+    fun aListingComesDownAfterAnHour() = runTest {
+        seed()
+        auth.userId.value = "truck"
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        val mine = mutableListOf<Int>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            trips.observeMyTrips().collect { mine += (it as Outcome.Success).value.size }
+        }
+        now += Trip.LISTING_TIME
+        testScheduler.advanceTimeBy(Trip.LISTING_TIME)
+        testScheduler.runCurrent()
+        assertEquals(listOf(1, 0), mine)
+
+        auth.userId.value = "customer"
+        val found = trips.observeMatches(request.copy(scheduledFor = null)).first() as Outcome.Success<List<TripMatch>>
+        assertEquals(0, found.value.size)
     }
 
     @Test

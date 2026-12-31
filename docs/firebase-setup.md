@@ -157,6 +157,15 @@ Open `http://localhost:5050/?emulator`. Make the first owner in the emulator's d
 | `companies/{uid}` | business name, truck, `status`, where it is taking jobs |
 | `users/{uid}/devices/{token}` | `ANDROID` or `IOS`; removed on sign-out |
 
+A listing lasts 1 hour. The app hides it after that, and the `stopOldListings` function deletes it (it runs
+every 5 minutes, through Cloud Scheduler), so deploy both after changing either:
+
+```bash
+firebase deploy --only functions,firestore:rules
+```
+
+Taking a job takes the listing down too (`stopListingOfBusyTruck`, as well as the app). Closing the app does not.
+
 Trips are in `trips/{provider id}` and tows in `jobs/{id}`. Names and phone numbers for a tow are in
 `jobs/{id}/contacts`, readable only by the two sides once a truck has accepted. Any signed-in person can see
 which trucks are listed and where they are heading, and any approved company can see an unclaimed request,

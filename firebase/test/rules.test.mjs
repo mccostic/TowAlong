@@ -106,6 +106,7 @@ test('only an approved company can list a truck, under its own name', async () =
   await assertFails(setDoc(doc(as('b'), 'trips/b'), trip))
   await companies()
   await assertSucceeds(setDoc(doc(as('b'), 'trips/b'), trip))
+  await assertFails(setDoc(doc(as('b'), 'trips/b'), { ...trip, departure: Date.now() + 3_600_000 }))
   await assertFails(setDoc(doc(as('b'), 'trips/c'), trip))
   await assertFails(setDoc(doc(as('b'), 'trips/b'), { ...trip, providerName: 'Someone Else' }))
   await assertSucceeds(getDocs(collection(as('a'), 'trips')))

@@ -144,7 +144,11 @@ service cloud.firestore {
            'destinationLng', 'route', 'departure', 'truckType', 'maxWeightKg', 'maxDetourKm', 'priceCad'])
         && request.resource.data.providerName
           == get(/databases/$(database)/documents/companies/$(uid)).data.businessName
-        && request.resource.data.route is list;
+        && request.resource.data.route is list
+        // A listing lasts from when it set off, so that can't be put in the future. A phone's clock may be a
+        // few minutes out.
+        && request.resource.data.departure is int
+        && request.resource.data.departure <= request.time.toMillis() + 10 * 60 * 1000;
       allow delete: if isMe(uid) || staff(['OWNER', 'MANAGER']);
     }
 

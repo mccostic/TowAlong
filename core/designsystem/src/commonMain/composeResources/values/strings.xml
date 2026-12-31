@@ -254,7 +254,7 @@
     <string name="on_job_alert">You're on a job, so your listing has stopped and no new jobs are offered until it's done.</string>
     <string name="heading_somewhere">Heading somewhere?</string>
     <string name="youre_listed">You're listed: %1$s → %2$s</string>
-    <string name="listed_help">Customers along the way can book you. Bookings appear under Jobs.</string>
+    <string name="listed_help">Customers along the way can book you for 1 hour. Bookings appear under Jobs.</string>
     <string name="stop_listing">Stop listing</string>
     <string name="heading_intro">Set your destination as you're about to leave, and customers will see you.</string>
     <string name="leaving_from">Leaving from</string>

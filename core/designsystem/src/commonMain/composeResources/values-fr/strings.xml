@@ -254,7 +254,7 @@
     <string name="on_job_alert">Vous avez un travail en cours : votre affichage est arrêté et aucune offre n'est envoyée avant la fin.</string>
     <string name="heading_somewhere">Vous allez quelque part?</string>
     <string name="youre_listed">Vous êtes affiché : %1$s → %2$s</string>
-    <string name="listed_help">Les clients sur votre route peuvent vous réserver. Les réservations apparaissent sous Travaux.</string>
+    <string name="listed_help">Les clients sur votre route peuvent vous réserver pendant 1 heure. Les réservations apparaissent sous Travaux.</string>
     <string name="stop_listing">Retirer l'affichage</string>
     <string name="heading_intro">Indiquez votre destination avant de partir et les clients vous verront.</string>
     <string name="leaving_from">Départ de</string>

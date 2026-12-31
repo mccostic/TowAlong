@@ -18,7 +18,15 @@ data class Trip(
     val priceCad: Int?,
     /** What customers have made of the company so far. */
     val rating: Rating = Rating(),
-)
+) {
+    /** When the listing comes down by itself. */
+    val expiresAt: Instant get() = departure + LISTING_TIME
+
+    companion object {
+        /** As long as a listing lasts. The server holds the same number, in `firebase/functions/expire.js`. */
+        val LISTING_TIME = 1.hours
+    }
+}
 
 /** "I'm here, heading there." The truck is taken to be leaving now. */
 data class TripDraft(
