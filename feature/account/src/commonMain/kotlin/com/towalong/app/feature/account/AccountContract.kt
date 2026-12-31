@@ -1,5 +1,6 @@
 package com.towalong.app.feature.account
 
+import com.towalong.app.model.Rating
 import com.towalong.app.model.AppError
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.Role
@@ -11,6 +12,8 @@ data class AccountState(
     val role: Role = Role.CUSTOMER,
     /** The registered company; null for customers, and for a company that hasn't applied yet. */
     val company: ProviderDetails? = null,
+    /** What the company's customers have made of it. Null until known. */
+    val rating: Rating? = null,
     /** Until the saved details arrive. */
     val loading: Boolean = true,
     val busy: Boolean = false,
@@ -31,6 +34,7 @@ sealed interface AccountIntent {
 
 sealed interface AccountMutation {
     data object NothingToLoad : AccountMutation
+    data class Rated(val rating: Rating) : AccountMutation
     data class Loaded(val name: String, val phone: String, val role: Role?, val company: ProviderDetails? = null) : AccountMutation
     data class RolePicked(val value: Role) : AccountMutation
     data class Name(val value: String) : AccountMutation

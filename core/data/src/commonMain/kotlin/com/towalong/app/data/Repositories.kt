@@ -1,5 +1,6 @@
 package com.towalong.app.data
 
+import com.towalong.app.model.Rating
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
@@ -104,4 +105,7 @@ interface JobRepository {
     suspend fun photo(path: String): Outcome<ByteArray>
     suspend fun cancel(jobId: String): Outcome<Unit>
     suspend fun rate(jobId: String, stars: Int): Outcome<Unit>
+
+    /** A company's stars from all its customers, again as more come in. */
+    fun observeRating(providerId: String): Flow<Rating>
 }

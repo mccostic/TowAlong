@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.model.Rating
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Problem
 import kotlin.test.assertIs
@@ -201,6 +202,18 @@ class FirebaseJobsTest {
         val company = documents.get("companies/truck")!!
         assertEquals("Moncton", company["availableName"])
         assertEquals(RoadNetwork.town("Moncton").location.lat, company["availableLat"])
+    }
+
+    @Test
+    fun aListedTruckIsShownWithItsStars() = runTest {
+        seed()
+        auth.userId.value = "truck"
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        documents.set("ratings/truck", mapOf("count" to 2L, "total" to 9L))
+
+        auth.userId.value = "customer"
+        val found = trips.observeMatches(request.copy(scheduledFor = null)).first() as Outcome.Success<List<TripMatch>>
+        assertEquals(Rating(count = 2, total = 9), found.value.single().trip.rating)
     }
 
     @Test

@@ -365,4 +365,7 @@
     <string name="distance_m">%1$s m</string>
     <string name="tap_a_truck">Tap a truck on the map to see it and book.</string>
     <string name="list_view">List</string>
+    <string name="rating_summary">%1$d.%2$d (%3$d)</string>
+    <string name="rating_summary_spoken">Rated %1$d.%2$d out of 5 by %3$d</string>
+    <string name="no_ratings">No ratings yet</string>
 </resources>

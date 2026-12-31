@@ -83,6 +83,7 @@ class JobDetailViewModel(
                 mutate(mutation)
                 loadPictures()
                 followTruck()
+                followRating()
             }
         }
     }
@@ -90,6 +91,11 @@ class JobDetailViewModel(
     private fun followTruck() {
         if (state.value.job?.status?.isTracked != true) return
         launchOnce("truck") { jobs.observeTruck(jobId).collect { mutate(JobDetailMutation.TruckMoved(it)) } }
+    }
+
+    private fun followRating() {
+        val provider = state.value.job?.providerId?.takeIf { state.value.isCustomer } ?: return
+        launchOnce("rating") { jobs.observeRating(provider).collect { mutate(JobDetailMutation.Rated(it)) } }
     }
 
     private fun loadPictures() {
@@ -140,6 +146,7 @@ class JobDetailViewModel(
             userId = mutation.userId, job = mutation.job, replacement = mutation.replacement, loading = false,
         )
         is JobDetailMutation.TruckMoved -> state.copy(truck = mutation.at)
+        is JobDetailMutation.Rated -> state.copy(companyRating = mutation.rating)
         is JobDetailMutation.Picture ->
             state.copy(pictures = state.pictures + (mutation.path to mutation.bytes), missing = state.missing - mutation.path)
         is JobDetailMutation.PictureMissing -> state.copy(missing = state.missing + mutation.path)

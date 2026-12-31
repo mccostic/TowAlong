@@ -1,5 +1,6 @@
 package com.towalong.app.designsystem.components
 
+import androidx.compose.ui.semantics.contentDescription
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
@@ -79,5 +80,23 @@ fun TowAlongRating(rating: Int, modifier: Modifier = Modifier, onRate: ((Int) ->
                 TowAlongIconButton(icon, stringResource(Res.string.rate_star, star), { onRate(star) })
             }
         }
+    }
+}
+
+/** A company's average, as in "★ 4.8 (12)". [tenths] is the average times ten. */
+@Composable
+fun TowAlongRatingSummary(tenths: Int, count: Int, modifier: Modifier = Modifier) {
+    if (count == 0) {
+        TowAlongText(stringResource(Res.string.no_ratings), modifier, role = TextRole.BodySmall, muted = true)
+        return
+    }
+    val spoken = stringResource(Res.string.rating_summary_spoken, tenths / 10, tenths % 10, count)
+    Row(
+        modifier.clearAndSetSemantics { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TowAlongIcon(TowAlongIcons.StarFilled, null, size = TowAlong.spacing.lg, tint = TowAlong.colors.primary)
+        TowAlongText(stringResource(Res.string.rating_summary, tenths / 10, tenths % 10, count), role = TextRole.BodySmall)
     }
 }

@@ -470,3 +470,11 @@ test('a truck can be booked only while it is listed', async () => {
   await seed('trips/b', { providerName: 'Bo Towing' })
   await assertSucceeds(booking('listed'))
 })
+
+test('anyone signed in can read a rating, and nobody can write one', async () => {
+  await companies()
+  await seed('ratings/b', { count: 1, total: 5 })
+  await assertSucceeds(getDoc(doc(as('a'), 'ratings/b')))
+  await assertFails(setDoc(doc(as('b'), 'ratings/b'), { count: 100, total: 500 }))
+  await assertFails(updateDoc(doc(as('a'), 'ratings/b'), { total: 1 }))
+})

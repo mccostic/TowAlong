@@ -1,12 +1,17 @@
 package com.towalong.app.feature.account
 
+import com.towalong.app.data.JobRepository
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 
-class AccountViewModel(private val auth: AuthRepository, private val profiles: ProfileRepository) :
+class AccountViewModel(
+    private val auth: AuthRepository,
+    private val profiles: ProfileRepository,
+    private val jobs: JobRepository,
+) :
     MviViewModel<AccountIntent, AccountMutation, AccountState, Nothing>(AccountState()) {
 
     init {
@@ -14,6 +19,9 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
         launch {
             profiles.observeProfile().collect { outcome ->
                 val profile = (outcome as? Outcome.Success)?.value
+                if (profile?.provider != null) {
+                    launchOnce("rating") { jobs.observeRating(profile.userId).collect { mutate(AccountMutation.Rated(it)) } }
+                }
                 mutate(
                     if (profile == null) {
                         AccountMutation.NothingToLoad
@@ -48,6 +56,7 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
     override fun reduce(state: AccountState, mutation: AccountMutation): AccountState = when (mutation) {
         // A slow load must not overwrite what the user has started typing.
         AccountMutation.NothingToLoad -> state.copy(loading = false)
+        is AccountMutation.Rated -> state.copy(rating = mutation.rating)
         is AccountMutation.Loaded -> state.copy(
             loading = false,
             name = state.name.ifEmpty { mutation.name },

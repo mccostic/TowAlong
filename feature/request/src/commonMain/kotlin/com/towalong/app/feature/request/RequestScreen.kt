@@ -1,5 +1,6 @@
 package com.towalong.app.feature.request
 
+import com.towalong.app.designsystem.components.TowAlongRatingSummary
 import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -436,6 +437,7 @@ private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent)
             leading = { TowAlongAvatar(trip.providerName) },
             trailing = { trip.priceCad?.let { TowAlongBadge(stringResource(Res.string.asking, it), tone = Tone.Success) } },
         )
+        TowAlongRatingSummary(trip.rating.tenths, trip.rating.count)
         TowAlongText(stringResource(Res.string.heading_now, trip.origin.name, trip.destination.name))
         TowAlongButton(stringResource(Res.string.book_truck), { onIntent(RequestIntent.Book(match)) }, Modifier.fillMaxWidth(), enabled = !busy)
     }
