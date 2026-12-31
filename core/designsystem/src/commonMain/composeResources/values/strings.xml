@@ -372,4 +372,5 @@
     <string name="waiting_for_driver">Waiting for the driver to accept. No other truck can take it.</string>
     <string name="job_declined">Declined</string>
     <string name="booking_declined">The driver you booked didn't accept. Send it to any truck nearby, or cancel.</string>
+    <string name="build_label">Build: %1$s</string>
 </resources>

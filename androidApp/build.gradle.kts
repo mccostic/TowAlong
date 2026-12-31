@@ -16,6 +16,17 @@ if (file("google-services.json").exists()) {
 val releaseKey = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
+val version = Properties().apply { rootProject.file("version.properties").inputStream().use(::load) }
+val featureSuffix: String = version.getProperty("versionNameSuffix").trim()
+require(featureSuffix.matches(Regex("(-[a-z0-9]+)+"))) {
+    "versionNameSuffix in version.properties must be like -payment, not \"$featureSuffix\""
+}
+// Zero where there is no git history, such as a downloaded zip.
+val commits = providers.exec {
+    commandLine("git", "rev-list", "--count", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().toIntOrNull() ?: 0 }
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17
@@ -47,9 +58,25 @@ android {
         applicationId = "com.towalong.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        // Given by scripts/distribute-android.sh, so that testers can tell one build from the next.
-        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
-        versionName = "1.0"
+        // See version.properties.
+        versionCode = version.getProperty("buildNumberBase").trim().toInt() + commits.get()
+        versionName = version.getProperty("versionName").trim()
+    }
+    // All three are the same app to Android and Firebase, so one google-services.json serves them.
+    flavorDimensions += "env"
+    productFlavors {
+        create("feature") {
+            dimension = "env"
+            isDefault = true
+            versionNameSuffix = featureSuffix
+        }
+        create("uat") {
+            dimension = "env"
+            versionNameSuffix = "-uat"
+        }
+        create("prod") {
+            dimension = "env"
+        }
     }
     packaging {
         resources {

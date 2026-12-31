@@ -81,7 +81,7 @@ internal fun MainScaffold(isCompany: Boolean) {
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob, onOpenMap = openMap) }
             composable<DriveRoute> { DriveScreen(onOpenMap = openMap, bookings = { BookingRequests(openJob) }) }
             composable<RequestsMapRoute> { RequestsMapScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
-            composable<SettingsRoute> { SettingsScreen(isCompany) }
+            composable<SettingsRoute> { SettingsScreen(isCompany, rememberBuildLabel()) }
             composable<AccountRoute> {
                 // The component gallery is a development aid, so only demo builds link to it.
                 AccountScreen(

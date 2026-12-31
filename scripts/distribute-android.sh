@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Android release and hands it to testers through Firebase App Distribution.
+# Builds the Android feature release and hands it to testers through Firebase App Distribution.
 # Needs the Firebase CLI, signed in: npm install -g firebase-tools && firebase login
 # and your release key, named in keystore.properties: see docs/firebase-setup.md.
 #
@@ -23,8 +23,14 @@ command -v firebase >/dev/null || { echo "Install the Firebase CLI first: npm in
 app_id=$(sed -n 's/.*"mobilesdk_app_id": *"\([^"]*\)".*/\1/p' "$config" | head -1)
 project=$(sed -n 's/.*"project_id": *"\([^"]*\)".*/\1/p' "$config" | head -1)
 
-# Each commit counts one up, so a newer build always has a higher number.
-./gradlew :androidApp:assembleRelease -PversionCode="$(git rev-list --count HEAD)"
+./gradlew :androidApp:assembleFeatureRelease
 
-firebase appdistribution:distribute androidApp/build/outputs/apk/release/androidApp-release.apk \
-  --project "$project" --app "$app_id" --groups "$group" --release-notes "$notes"
+# The name and number the build gave itself (see version.properties).
+out=androidApp/build/outputs/apk/feature/release
+version=$(sed -n 's/.*"versionName": *"\([^"]*\)".*/\1/p' "$out/output-metadata.json")
+code=$(sed -n 's/.*"versionCode": *\([0-9]*\).*/\1/p' "$out/output-metadata.json")
+label="Build: $version($code)"
+echo "$label"
+
+firebase appdistribution:distribute "$out/androidApp-feature-release.apk" \
+  --project "$project" --app "$app_id" --groups "$group" --release-notes "$label"$'\n'"$notes"
