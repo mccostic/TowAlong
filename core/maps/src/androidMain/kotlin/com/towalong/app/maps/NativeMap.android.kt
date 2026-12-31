@@ -55,8 +55,16 @@ import com.mapbox.maps.extension.compose.annotation.generated.PolylineAnnotation
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.LatLng
 
-@Composable
-internal actual fun isMapAvailable(): Boolean = rememberMapboxToken() != null
+internal actual fun mapEngine(config: MapsConfig): MapEngine = when (config.provider) {
+    MapProvider.MAPBOX -> MapboxEngine(config.key != null)
+    MapProvider.GOOGLE -> GoogleMapEngine(config.key != null)
+}
+
+private class MapboxEngine(override val available: Boolean) : MapEngine {
+    @Composable
+    override fun Map(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) =
+        MapboxView(scene, onCenter, modifier, route, onReady, onPin, camera, onDrag)
+}
 
 private fun LatLng.point() = Point.fromLngLat(lng, lat)
 
@@ -64,7 +72,7 @@ private fun LatLng.point() = Point.fromLngLat(lng, lat)
 // for misplaced ones. They are where Mapbox's documentation puts them.
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
+private fun MapboxView(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
     val viewport = rememberMapViewportState {
         setCameraOptions {
             center(scene.center.point())

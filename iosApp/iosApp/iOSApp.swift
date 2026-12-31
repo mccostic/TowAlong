@@ -1,3 +1,4 @@
+import GoogleMaps
 import Shared
 import SwiftUI
 import UserNotifications
@@ -7,7 +8,12 @@ struct iOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
-        NativeMaps.shared.provider = MapboxMapProvider()
+        NativeMaps.shared.mapbox = MapboxMapProvider()
+        // Google's needs its key before any map is made, and there is no Google map without one.
+        if let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String, !key.isEmpty {
+            GMSServices.provideAPIKey(key)
+            NativeMaps.shared.google = GoogleMapProvider()
+        }
     }
 
     var body: some Scene {

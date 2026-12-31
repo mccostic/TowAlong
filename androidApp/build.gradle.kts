@@ -61,6 +61,8 @@ android {
         // See version.properties.
         versionCode = version.getProperty("buildNumberBase").trim().toInt() + commits.get()
         versionName = version.getProperty("versionName").trim()
+        // Whose maps: "mapbox" or "google". See gradle.properties and docs/maps.md.
+        resValue("string", "map_provider", providers.gradleProperty("towalong.mapProvider").getOrElse("mapbox"))
     }
     // All three are the same app to Android and Firebase, so one google-services.json serves them.
     flavorDimensions += "env"
@@ -112,5 +114,6 @@ android {
     }
     buildFeatures {
         compose = true
+        resValues = true
     }
 }

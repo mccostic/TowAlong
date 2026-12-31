@@ -17,6 +17,7 @@ import com.towalong.app.feature.drive.driveModule
 import com.towalong.app.feature.jobs.jobsModule
 import com.towalong.app.feature.request.requestModule
 import com.towalong.app.firebase.FirebaseBackend
+import com.towalong.app.maps.MapsConfig
 import com.towalong.app.maps.mapsModule
 import com.towalong.app.network.networkModule
 import kotlin.time.Clock
@@ -68,7 +69,7 @@ private var started = false
 
 internal fun initKoin(
     firebase: Boolean,
-    mapboxToken: String?,
+    maps: MapsConfig,
     debugging: Boolean = false,
     languages: LanguageStore? = null,
 ) {
@@ -77,7 +78,7 @@ internal fun initKoin(
     demoMode = !firebase
     startKoin {
         modules(
-            appModule, module { single { LanguageSettings(languages) } }, networkModule(debugging), mapsModule(mapboxToken), if (firebase) firebaseModule else demoModule,
+            appModule, module { single { LanguageSettings(languages) } }, networkModule(debugging), mapsModule(maps), if (firebase) firebaseModule else demoModule,
             authModule, accountModule, requestModule, jobsModule, driveModule, settingsModule,
         )
     }

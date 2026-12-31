@@ -4,6 +4,9 @@ plugins {
 }
 
 kotlin {
+    // For the default map keys and provider.
+    android { androidResources.enable = true }
+
     sourceSets {
         commonMain.dependencies {
             api(project(":core:data"))
@@ -23,6 +26,8 @@ kotlin {
             implementation(libs.play.services.location)
             implementation(libs.mapbox.maps)
             implementation(libs.mapbox.maps.compose)
+            implementation(libs.google.maps)
+            implementation(libs.google.maps.compose)
             implementation(libs.kotlinx.coroutines.play.services)
         }
     }

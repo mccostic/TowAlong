@@ -50,12 +50,12 @@ import com.towalong.app.designsystem.theme.TowAlongTheme
 import com.towalong.app.feature.account.AccountScreen
 import com.towalong.app.feature.auth.AuthScreen
 import com.towalong.app.feature.auth.OnboardingScreen
-import com.towalong.app.maps.rememberMapboxToken
+import com.towalong.app.maps.rememberMapsConfig
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun App() {
-    initKoin(rememberFirebaseStarted(), rememberMapboxToken(), rememberIsDebugBuild(), rememberLanguageStore())
+    initKoin(rememberFirebaseStarted(), rememberMapsConfig(), rememberIsDebugBuild(), rememberLanguageStore())
     val language by koinInject<LanguageSettings>().language.collectAsStateWithLifecycle()
     ProvideAppLanguage(language?.tag) {
         TowAlongTheme {

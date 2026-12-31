@@ -30,9 +30,14 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSError
 import platform.darwin.NSObject
 
+/** Set in Configuration/Config.xcconfig and Secrets.xcconfig, and read through Info.plist. */
 @Composable
-actual fun rememberMapboxToken(): String? = remember {
-    (NSBundle.mainBundle.objectForInfoDictionaryKey("MBXAccessToken") as? String)?.ifBlank { null }
+actual fun rememberMapsConfig(): MapsConfig = remember {
+    fun text(key: String) = (NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String)?.ifBlank { null }
+    when (val provider = MapProvider.named(text("MapProvider"))) {
+        MapProvider.MAPBOX -> MapsConfig(provider, text("MBXAccessToken"))
+        MapProvider.GOOGLE -> text("GMSApiKey").let { MapsConfig(provider, it, text("GMSServicesKey") ?: it) }
+    }
 }
 
 /** Less than this is the fix wandering, not the truck moving. */

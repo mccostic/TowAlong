@@ -5,10 +5,6 @@ import com.towalong.app.model.LatLng
 import androidx.compose.runtime.Composable
 import com.towalong.app.data.DeviceLocation
 
-/** The public Mapbox token the app was built with, or null. */
-@Composable
-expect fun rememberMapboxToken(): String?
-
 internal expect fun deviceLocation(): DeviceLocation
 
 /** Where the phone is, each time it moves, also while the app is in the background. */
