@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,6 +16,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.theme.TowAlong
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** A square thumbnail. With no [bytes] it shimmers while they are fetched, unless they are [unavailable]. */
 @Composable

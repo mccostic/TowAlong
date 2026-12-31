@@ -1,43 +1,43 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import kotlin.math.roundToInt
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import com.towalong.app.designsystem.styles.ChipStyle
-import com.towalong.app.designsystem.theme.TowAlong
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.style.rememberUpdatedStyleState
-import androidx.compose.foundation.style.styleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.vector.ImageVector
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.style.rememberUpdatedStyleState
+import androidx.compose.foundation.style.styleable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
+import com.towalong.app.designsystem.styles.ChipStyle
+import com.towalong.app.designsystem.theme.TowAlong
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 @Composable
 fun TowAlongChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
@@ -62,7 +62,13 @@ fun TowAlongChip(label: String, selected: Boolean, onClick: () -> Unit, modifier
 
 /** Pick one of a few options, wrapping onto as many lines as needed. */
 @Composable
-fun <T> TowAlongChoiceGroup(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> TowAlongChoiceGroup(
+    options: List<T>,
+    selected: T?,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     FlowRow(
         modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
@@ -106,7 +112,9 @@ fun <T> TowAlongScrollingChoices(
             options.forEach { option ->
                 val isSelected = option == selected
                 TowAlongChip(
-                    label(option), isSelected, { onSelect(option) },
+                    label(option),
+                    isSelected,
+                    { onSelect(option) },
                     if (isSelected) {
                         Modifier.onGloballyPositioned {
                             val start = it.positionInParent().x.roundToInt()
@@ -119,12 +127,22 @@ fun <T> TowAlongScrollingChoices(
             }
         }
         if (scroll.canScrollBackward) {
-            MoreThisWay(TowAlongIcons.ChevronLeft, stringResource(Res.string.earlier_options), start = true, Modifier.align(Alignment.CenterStart)) {
+            MoreThisWay(
+                TowAlongIcons.ChevronLeft,
+                stringResource(Res.string.earlier_options),
+                start = true,
+                Modifier.align(Alignment.CenterStart),
+            ) {
                 move(-1)
             }
         }
         if (scroll.canScrollForward) {
-            MoreThisWay(TowAlongIcons.ChevronRight, stringResource(Res.string.more_options), start = false, Modifier.align(Alignment.CenterEnd)) {
+            MoreThisWay(
+                TowAlongIcons.ChevronRight,
+                stringResource(Res.string.more_options),
+                start = false,
+                Modifier.align(Alignment.CenterEnd),
+            ) {
                 move(1)
             }
         }
@@ -132,13 +150,7 @@ fun <T> TowAlongScrollingChoices(
 }
 
 @Composable
-private fun MoreThisWay(
-    icon: ImageVector,
-    description: String,
-    start: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
+private fun MoreThisWay(icon: ImageVector, description: String, start: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val solid = TowAlong.colors.background
     val clear = solid.copy(alpha = 0f)
     Box(

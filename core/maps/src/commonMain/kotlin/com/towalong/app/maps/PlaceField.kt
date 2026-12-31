@@ -1,11 +1,5 @@
 package com.towalong.app.maps
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.designsystem.patterns.message
-import com.towalong.app.designsystem.components.Tone
-import com.towalong.app.designsystem.components.TowAlongAlert
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -22,7 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.RouteStop
 import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongActionRow
+import com.towalong.app.designsystem.components.TowAlongAlert
 import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongFullScreen
 import com.towalong.app.designsystem.components.TowAlongIcons
@@ -32,11 +28,15 @@ import com.towalong.app.designsystem.components.TowAlongRouteCard
 import com.towalong.app.designsystem.components.TowAlongSheetHeader
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.patterns.message
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.Place
 import com.towalong.app.mvi.CollectEffects
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** One end of what the search screen is filling in. */
 private data class End(val label: String, val placeholder: String, val place: Place?)
@@ -48,7 +48,10 @@ fun PlaceField(label: String, placeholder: String, selected: Place?, onSelect: (
     TowAlongText(label, role = TextRole.Label)
     TowAlongRouteCard(listOf(RouteStop(label, selected?.name, placeholder, onClick = { open = true })))
     if (open) {
-        SearchScreen(stringResource(Res.string.location), listOf(End(label, placeholder, selected)), 0, { onSelect(it.single()) }) { open = false }
+        SearchScreen(stringResource(Res.string.location), listOf(End(label, placeholder, selected)), 0, { onSelect(it.single()) }) {
+            open =
+                false
+        }
     }
 }
 
@@ -72,20 +75,16 @@ fun PlaceRouteFields(
     )
     editing?.let { first ->
         SearchScreen(
-            stringResource(Res.string.route), listOf(End(fromLabel, fromPlaceholder, from), End(toLabel, toPlaceholder, to)), first,
+            stringResource(Res.string.route),
+            listOf(End(fromLabel, fromPlaceholder, from), End(toLabel, toPlaceholder, to)),
+            first,
             { onChange(it[0], it[1]) },
         ) { editing = null }
     }
 }
 
 @Composable
-private fun SearchScreen(
-    title: String,
-    ends: List<End>,
-    first: Int,
-    onChange: (List<Place?>) -> Unit,
-    onDismiss: () -> Unit,
-) {
+private fun SearchScreen(title: String, ends: List<End>, first: Int, onChange: (List<Place?>) -> Unit, onDismiss: () -> Unit) {
     val model: PlaceViewModel = koinViewModel(key = ends.joinToString { it.label })
     val state by model.state.collectAsStateWithLifecycle()
     var active by remember { mutableStateOf(first) }
@@ -144,14 +143,17 @@ private fun SearchScreen(
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = TowAlong.spacing.lg)) {
             TowAlongActionRow(
-                TowAlongIcons.Navigation, if (state.locating) stringResource(Res.string.finding_you) else stringResource(Res.string.current_location), locate,
+                TowAlongIcons.Navigation,
+                if (state.locating) stringResource(Res.string.finding_you) else stringResource(Res.string.current_location),
+                locate,
             )
             TowAlongDivider()
             Column(verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
                 if (!mapAvailable) {
                     TowAlongText(
                         stringResource(Res.string.no_map_key),
-                        role = TextRole.BodySmall, muted = true,
+                        role = TextRole.BodySmall,
+                        muted = true,
                     )
                 }
                 state.error?.let { TowAlongAlert(it.message(), tone = Tone.Danger) }

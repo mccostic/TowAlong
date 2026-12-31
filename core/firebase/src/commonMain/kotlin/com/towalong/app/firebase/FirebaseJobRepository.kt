@@ -1,30 +1,29 @@
 package com.towalong.app.firebase
 
-import com.towalong.app.model.Rating
-import com.towalong.app.model.LatLng
-import com.towalong.app.data.expiring
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.delay
-import com.towalong.app.model.Problem
-import com.towalong.app.model.Availability
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.Telemetry
+import com.towalong.app.data.expiring
 import com.towalong.app.model.AppError
+import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
+import com.towalong.app.model.Rating
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.distanceKmTo
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -34,6 +33,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.retryWhen
 
 private const val CONTACT_TRIES = 5
 private val CONTACT_RETRY = 1.seconds
@@ -126,8 +126,14 @@ internal class FirebaseJobRepository(
                 }
             }
             val job = Job(
-                id = id, customerId = uid, request = request, status = JobStatus.OPEN, createdAt = clock.now(),
-                offeredTo = match?.trip?.providerId, tripId = match?.trip?.id, photos = paths,
+                id = id,
+                customerId = uid,
+                request = request,
+                status = JobStatus.OPEN,
+                createdAt = clock.now(),
+                offeredTo = match?.trip?.providerId,
+                tripId = match?.trip?.id,
+                photos = paths,
             )
             val user = documents.get("users/$uid")
             documents.write(
@@ -161,11 +167,10 @@ internal class FirebaseJobRepository(
         }
     }
 
-    override suspend fun decline(jobId: String): Outcome<Unit> =
-        change {
-            val refusal = mapOf("status" to JobStatus.DECLINED.name, "offeredTo" to "", "tripId" to "", "declinedBy" to userId())
-            documents.update(path(jobId), refusal)
-        }
+    override suspend fun decline(jobId: String): Outcome<Unit> = change {
+        val refusal = mapOf("status" to JobStatus.DECLINED.name, "offeredTo" to "", "tripId" to "", "declinedBy" to userId())
+        documents.update(path(jobId), refusal)
+    }
 
     override suspend fun sendToAnyTruck(jobId: String): Outcome<Unit> =
         update(jobId, mapOf("status" to JobStatus.OPEN.name, "offeredTo" to "", "tripId" to ""))
@@ -217,11 +222,9 @@ internal class FirebaseJobRepository(
         }
     }
 
-    override suspend fun photo(path: String): Outcome<ByteArray> =
-        telemetry.attempt { files.download(path, DocumentFile.MAX_BYTES) }
+    override suspend fun photo(path: String): Outcome<ByteArray> = telemetry.attempt { files.download(path, DocumentFile.MAX_BYTES) }
 
-    override suspend fun cancel(jobId: String): Outcome<Unit> =
-        update(jobId, mapOf("status" to JobStatus.CANCELLED.name))
+    override suspend fun cancel(jobId: String): Outcome<Unit> = update(jobId, mapOf("status" to JobStatus.CANCELLED.name))
 
     override suspend fun rate(jobId: String, stars: Int): Outcome<Unit> =
         if (stars in 1..5) update(jobId, mapOf("rating" to stars)) else Outcome.Failure(AppError.Invalid(Problem.RATING_OUT_OF_RANGE))

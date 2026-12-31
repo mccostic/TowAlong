@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 
 /** Whose maps the app is built to use: the map drawn, the places searched and the roads followed. */
 enum class MapProvider {
-    MAPBOX, GOOGLE;
+    MAPBOX,
+    GOOGLE,
+    ;
 
     companion object {
         /** Mapbox unless it says Google. */
@@ -13,11 +15,7 @@ enum class MapProvider {
 }
 
 /** [key] draws the map, and [servicesKey] searches and routes over HTTP. Mapbox uses one token for both. */
-data class MapsConfig(
-    val provider: MapProvider = MapProvider.MAPBOX,
-    val key: String? = null,
-    val servicesKey: String? = key,
-)
+data class MapsConfig(val provider: MapProvider = MapProvider.MAPBOX, val key: String? = null, val servicesKey: String? = key)
 
 /** What the app was built with. */
 @Composable

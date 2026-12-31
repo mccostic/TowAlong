@@ -1,6 +1,5 @@
 package com.towalong.app
 
-import com.towalong.app.maps.MapsConfig
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.towalong.app.feature.request.VehicleCatalog
+import com.towalong.app.maps.MapsConfig
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.VehicleClass
 import org.junit.Rule
@@ -38,6 +38,7 @@ class AppFlowTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+
     /** A form's button is pinned under the scrolling content, so there is nothing to scroll to. */
     private fun press(text: String) = compose.onNodeWithText(text).assertIsDisplayed().performClick()
     private fun type(label: String, value: String) =

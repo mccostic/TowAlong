@@ -10,8 +10,10 @@ enum class ProviderStatus { NONE, PENDING, APPROVED, REJECTED, SUSPENDED }
 enum class Availability {
     /** Can be listed, booked and offered jobs nearby. */
     AVAILABLE,
+
     /** Has a job to do; comes back by itself when that is delivered or cancelled. */
     ON_JOB,
+
     /** Switched off by the company. */
     NOT_AVAILABLE,
 }

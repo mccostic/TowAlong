@@ -8,22 +8,27 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 /** No effects: signing in changes the session, and the app's root follows the session. */
-class AuthViewModel(private val auth: AuthRepository) :
-    MviViewModel<AuthIntent, AuthMutation, AuthState, Nothing>(AuthState()) {
+class AuthViewModel(private val auth: AuthRepository) : MviViewModel<AuthIntent, AuthMutation, AuthState, Nothing>(AuthState()) {
 
     override fun handle(intent: AuthIntent) {
         when (intent) {
             is AuthIntent.PhoneChanged -> mutate(AuthMutation.Phone(intent.value))
+
             AuthIntent.SendCode -> toE164(state.value.phone)?.let(::send)
+
             is AuthIntent.CodeChanged -> {
                 val before = state.value.code
                 mutate(AuthMutation.Code(intent.value))
                 // The sixth digit is the last thing to type, so don't make them press a button too.
                 if (intent.value.length == CODE_LENGTH && intent.value != before) confirm()
             }
+
             AuthIntent.Confirm -> confirm()
+
             AuthIntent.Resend -> state.value.run { if (resendIn == 0) sentTo?.let(::send) }
+
             AuthIntent.ChangeNumber -> mutate(AuthMutation.Restart)
+
             AuthIntent.Google -> google()
         }
     }

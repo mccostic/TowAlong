@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -43,6 +40,9 @@ import com.towalong.app.designsystem.theme.LocalContentColor
 import com.towalong.app.designsystem.theme.TowAlong
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /**
  * A banner that drops from the top of the screen, over whatever is there, and leaves by itself or at a tap.
@@ -111,6 +111,9 @@ private val SHOWN_FOR = 10.seconds
 
 private object TopOfWindow : PopupPositionProvider {
     override fun calculatePosition(
-        anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
     ) = IntOffset((windowSize.width - popupContentSize.width) / 2, 0)
 }

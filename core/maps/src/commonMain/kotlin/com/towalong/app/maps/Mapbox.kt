@@ -1,20 +1,15 @@
 package com.towalong.app.maps
 
-import kotlin.time.Duration.Companion.seconds
-import com.towalong.app.data.Trip
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.dropped_pin
-import towalong.core.designsystem.generated.resources.Res
-import org.jetbrains.compose.resources.getString
 import androidx.compose.ui.text.intl.Locale
-import com.towalong.app.model.Problem
 import com.towalong.app.data.PlaceSearch
 import com.towalong.app.data.PlaceSuggestion
 import com.towalong.app.data.Router
+import com.towalong.app.data.Trip
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
+import com.towalong.app.model.Problem
 import com.towalong.app.network.AppLogger
 import com.towalong.app.network.safeApiCall
 import io.ktor.client.HttpClient
@@ -23,21 +18,24 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.encodeURLPathPart
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.getString
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
+import towalong.core.designsystem.generated.resources.dropped_pin
 
 private const val SEARCH = "https://api.mapbox.com/search/searchbox/v1"
 private const val DIRECTIONS = "https://api.mapbox.com/directions/v5/mapbox/driving"
 
 /** Mapbox Search Box and Directions over HTTP. [token] is the public `pk.` one. */
 @OptIn(ExperimentalUuidApi::class)
-class Mapbox(
-    private val http: HttpClient,
-    private val logger: AppLogger,
-    private val token: String,
-) : PlaceSearch, Router {
+class Mapbox(private val http: HttpClient, private val logger: AppLogger, private val token: String) :
+    PlaceSearch,
+    Router {
 
     /** Names and addresses come back in the language the app is being read in. */
     private fun language() = if (Locale.current.language == "fr") "fr" else "en"
@@ -45,21 +43,20 @@ class Mapbox(
     // Mapbox bills a run of keystrokes and the choice that ends it as one "session".
     private var session = Uuid.random().toString()
 
-    override suspend fun suggest(query: String, near: LatLng?): Outcome<List<PlaceSuggestion>> =
-        fetch<Suggestions, _>("$SEARCH/suggest", {
-            parameter("q", query)
-            parameter("session_token", session)
-            parameter("country", "CA,US")
-            parameter("language", language())
-            parameter("limit", 6)
-            if (near != null) {
-                parameter("proximity", "${near.lng},${near.lat}")
-                // Without an origin the results come back with no distances.
-                parameter("origin", "${near.lng},${near.lat}")
-            }
-        }) { found ->
-            found.suggestions.map { PlaceSuggestion(it.id, it.name, it.address ?: it.area.orEmpty(), it.distance?.let { m -> m / 1000 }) }
+    override suspend fun suggest(query: String, near: LatLng?): Outcome<List<PlaceSuggestion>> = fetch<Suggestions, _>("$SEARCH/suggest", {
+        parameter("q", query)
+        parameter("session_token", session)
+        parameter("country", "CA,US")
+        parameter("language", language())
+        parameter("limit", 6)
+        if (near != null) {
+            parameter("proximity", "${near.lng},${near.lat}")
+            // Without an origin the results come back with no distances.
+            parameter("origin", "${near.lng},${near.lat}")
         }
+    }) { found ->
+        found.suggestions.map { PlaceSuggestion(it.id, it.name, it.address ?: it.area.orEmpty(), it.distance?.let { m -> m / 1000 }) }
+    }
 
     override suspend fun resolve(suggestion: PlaceSuggestion): Outcome<Place> =
         fetch<Features, _>("$SEARCH/retrieve/${suggestion.id.encodeURLPathPart()}", {
@@ -71,34 +68,26 @@ class Mapbox(
             Place(suggestion.name, LatLng(lat, lng))
         }
 
-    override suspend fun placeAt(location: LatLng): Outcome<Place> =
-        fetch<Features, _>("$SEARCH/reverse", {
-            parameter("longitude", location.lng)
-            parameter("latitude", location.lat)
-            parameter("limit", 1)
-            parameter("language", language())
-        }) { found ->
-            // The point stays exactly where the phone or pin was; only the name comes from Mapbox.
-            Place(found.features.firstOrNull()?.properties?.name ?: getString(Res.string.dropped_pin), location)
-        }
+    override suspend fun placeAt(location: LatLng): Outcome<Place> = fetch<Features, _>("$SEARCH/reverse", {
+        parameter("longitude", location.lng)
+        parameter("latitude", location.lat)
+        parameter("limit", 1)
+        parameter("language", language())
+    }) { found ->
+        // The point stays exactly where the phone or pin was; only the name comes from Mapbox.
+        Place(found.features.firstOrNull()?.properties?.name ?: getString(Res.string.dropped_pin), location)
+    }
 
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
         directions(DIRECTIONS, from, to, "simplified") { it.points() }
 
-    override suspend fun path(from: Place, to: Place): Outcome<List<LatLng>> =
-        directions(DIRECTIONS, from, to, "full") { it.points() }
+    override suspend fun path(from: Place, to: Place): Outcome<List<LatLng>> = directions(DIRECTIONS, from, to, "full") { it.points() }
 
     // The time allows for the traffic there is now.
     override suspend fun trip(from: Place, to: Place): Outcome<Trip> =
         directions("$DIRECTIONS-traffic", from, to, "full") { Trip(it.points(), it.duration.seconds) }
 
-    private suspend fun <T> directions(
-        url: String,
-        from: Place,
-        to: Place,
-        overview: String,
-        read: (Road) -> T,
-    ): Outcome<T> {
+    private suspend fun <T> directions(url: String, from: Place, to: Place, overview: String, read: (Road) -> T): Outcome<T> {
         val ends = listOf(from, to).joinToString(";") { "${it.location.lng},${it.location.lat}" }
         val found = fetch<Directions, _>("$url/$ends", {
             parameter("geometries", "geojson")
@@ -106,6 +95,7 @@ class Mapbox(
         }) { it }
         return when (found) {
             is Outcome.Failure -> found
+
             is Outcome.Success -> {
                 val road = found.value.routes.firstOrNull()
                     ?: return Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE))
@@ -157,7 +147,11 @@ private data class Properties(val name: String? = null)
 private data class Directions(val routes: List<Road> = emptyList())
 
 @Serializable
-private data class Road(val geometry: Line, /** Seconds. */ val duration: Double = 0.0) {
+private data class Road(
+    val geometry: Line,
+    /** Seconds. */
+    val duration: Double = 0.0,
+) {
     fun points() = geometry.coordinates.map { (lng, lat) -> LatLng(lat, lng) }
 }
 

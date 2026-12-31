@@ -1,14 +1,14 @@
 package com.towalong.app.designsystem.styles
 
-import androidx.compose.foundation.style.contentPadding
-import androidx.compose.foundation.style.animate
-import com.towalong.app.designsystem.theme.tokens
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.style.Style
 import androidx.compose.foundation.style.StyleScope
+import androidx.compose.foundation.style.animate
+import androidx.compose.foundation.style.contentPadding
 import androidx.compose.foundation.style.focused
 import androidx.compose.foundation.style.pressed
 import androidx.compose.ui.graphics.Color
+import com.towalong.app.designsystem.theme.tokens
 
 private fun StyleScope.cardBase() {
     shape(RoundedCornerShape(tokens.shapes.lg))
@@ -28,6 +28,16 @@ enum class CardVariant(internal val style: Style) {
             focused { borderColor(tokens.colors.focus) }
         },
     ),
-    Filled(Style { cardBase(); background(tokens.colors.surfaceMuted) }),
-    Highlighted(Style { cardBase(); background(tokens.colors.primaryMuted) }),
+    Filled(
+        Style {
+            cardBase()
+            background(tokens.colors.surfaceMuted)
+        },
+    ),
+    Highlighted(
+        Style {
+            cardBase()
+            background(tokens.colors.primaryMuted)
+        },
+    ),
 }

@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +36,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.towalong.app.designsystem.theme.TowAlong
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /**
  * One end of a journey, or the only place wanted. [label] is for screen readers. Without [onType] the row
@@ -60,11 +60,7 @@ data class RouteStop(
  * The places of a journey in one card, joined by a line. [highlighted] draws the card as being edited.
  */
 @Composable
-fun TowAlongRouteCard(
-    stops: List<RouteStop>,
-    modifier: Modifier = Modifier,
-    highlighted: Boolean = false,
-) {
+fun TowAlongRouteCard(stops: List<RouteStop>, modifier: Modifier = Modifier, highlighted: Boolean = false) {
     val shape = RoundedCornerShape(TowAlong.shapes.lg)
     Column(
         modifier.fillMaxWidth().clip(shape).background(TowAlong.colors.surface).border(

@@ -1,16 +1,16 @@
 package com.towalong.app.designsystem.components
 
-import towalong.core.designsystem.generated.resources.tow_truck
-import towalong.core.designsystem.generated.resources.Res
-import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.vectorResource
+import towalong.core.designsystem.generated.resources.Res
+import towalong.core.designsystem.generated.resources.tow_truck
 
 /** A small line-icon set drawn for this app, so no icon library is needed. */
 object TowAlongIcons {
@@ -31,6 +31,7 @@ object TowAlongIcons {
         "M5 17H3v-5l2.5-5h11l3 5H21v5h-2 M9 17h6 M3 12h16.5 M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
     )
     val List = icon("List", "M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01")
+
     /** A tow truck, drawn in design/tow_truck.svg. */
     val Truck: ImageVector
         @Composable get() = vectorResource(Res.drawable.tow_truck)

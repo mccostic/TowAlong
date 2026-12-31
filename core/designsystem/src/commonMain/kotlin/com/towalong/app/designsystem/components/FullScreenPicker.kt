@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +27,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Dialog
 import com.towalong.app.designsystem.theme.LocalContentColor
 import com.towalong.app.designsystem.theme.TowAlong
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 private const val PLACEHOLDER_ROWS = 10
 
@@ -87,9 +87,13 @@ internal fun <T> FullScreenPicker(
                         // Someone who asked to search wants to type; someone shown a failure should read it first.
                         LaunchedEffect(Unit) { if (message == null) focus.requestFocus() }
                         TowAlongTextField(
-                            filter, { filter = it }, stringResource(Res.string.search),
+                            filter,
+                            { filter = it },
+                            stringResource(Res.string.search),
                             Modifier.padding(top = TowAlong.spacing.md).focusRequester(focus),
-                            placeholder = stringResource(Res.string.type_to_search), leadingIcon = TowAlongIcons.Search, showLabel = false,
+                            placeholder = stringResource(Res.string.type_to_search),
+                            leadingIcon = TowAlongIcons.Search,
+                            showLabel = false,
                         )
                     }
                     if (message != null) {
@@ -103,7 +107,11 @@ internal fun <T> FullScreenPicker(
                             }
                         }
                     } else if (shown.isEmpty() && !offerTyped && message == null) {
-                        TowAlongEmptyState(TowAlongIcons.Search, stringResource(Res.string.nothing_found), stringResource(Res.string.try_spelling))
+                        TowAlongEmptyState(
+                            TowAlongIcons.Search,
+                            stringResource(Res.string.nothing_found),
+                            stringResource(Res.string.try_spelling),
+                        )
                     } else {
                         LazyColumn(Modifier.fillMaxWidth()) {
                             if (offerTyped) {
@@ -121,7 +129,13 @@ internal fun <T> FullScreenPicker(
                                     optionLabel(option),
                                     Modifier.padding(vertical = TowAlong.spacing.xs),
                                     onClick = { onSelect(option) },
-                                    trailing = { if (option == selected) TowAlongIcon(TowAlongIcons.Check, stringResource(Res.string.selected)) },
+                                    trailing = {
+                                        if (option ==
+                                            selected
+                                        ) {
+                                            TowAlongIcon(TowAlongIcons.Check, stringResource(Res.string.selected))
+                                        }
+                                    },
                                 )
                                 if (index < shown.lastIndex) TowAlongDivider()
                             }

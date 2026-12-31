@@ -1,8 +1,5 @@
 package com.towalong.app.feature.auth
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,17 +9,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongAlert
 import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongCodeField
+import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
-import com.towalong.app.designsystem.components.TowAlongCodeField
-import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 @Composable
 fun AuthScreen(demoMode: Boolean, viewModel: AuthViewModel = koinViewModel()) {
@@ -53,8 +53,11 @@ internal fun AuthContent(state: AuthState, demoMode: Boolean, onIntent: (AuthInt
 @Composable
 private fun PhoneStep(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     TowAlongTextField(
-        state.phone, { onIntent(AuthIntent.PhoneChanged(it)) }, stringResource(Res.string.phone_number),
-        leadingIcon = TowAlongIcons.Phone, keyboardType = KeyboardType.Phone,
+        state.phone,
+        { onIntent(AuthIntent.PhoneChanged(it)) },
+        stringResource(Res.string.phone_number),
+        leadingIcon = TowAlongIcons.Phone,
+        keyboardType = KeyboardType.Phone,
         helper = stringResource(Res.string.phone_helper),
     )
 }
@@ -62,13 +65,21 @@ private fun PhoneStep(state: AuthState, onIntent: (AuthIntent) -> Unit) {
 @Composable
 private fun PhoneActions(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     TowAlongButton(
-        stringResource(Res.string.text_me_code), { onIntent(AuthIntent.SendCode) }, Modifier.fillMaxWidth(),
-        size = ButtonSize.Large, loading = state.busy == AuthWork.PHONE, enabled = state.canSend,
+        stringResource(Res.string.text_me_code),
+        { onIntent(AuthIntent.SendCode) },
+        Modifier.fillMaxWidth(),
+        size = ButtonSize.Large,
+        loading = state.busy == AuthWork.PHONE,
+        enabled = state.canSend,
     )
     TowAlongButton(
-        stringResource(Res.string.continue_google), { onIntent(AuthIntent.Google) }, Modifier.fillMaxWidth(),
-        variant = ButtonVariant.Outline, size = ButtonSize.Large,
-        loading = state.busy == AuthWork.GOOGLE, enabled = state.busy == null,
+        stringResource(Res.string.continue_google),
+        { onIntent(AuthIntent.Google) },
+        Modifier.fillMaxWidth(),
+        variant = ButtonVariant.Outline,
+        size = ButtonSize.Large,
+        loading = state.busy == AuthWork.GOOGLE,
+        enabled = state.busy == null,
     )
 }
 
@@ -82,16 +93,24 @@ private fun CodeStep(state: AuthState, sentTo: String, onIntent: (AuthIntent) ->
 @Composable
 private fun CodeActions(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     TowAlongButton(
-        stringResource(Res.string.sign_in), { onIntent(AuthIntent.Confirm) }, Modifier.fillMaxWidth(),
-        size = ButtonSize.Large, loading = state.busy == AuthWork.PHONE, enabled = state.canConfirm,
+        stringResource(Res.string.sign_in),
+        { onIntent(AuthIntent.Confirm) },
+        Modifier.fillMaxWidth(),
+        size = ButtonSize.Large,
+        loading = state.busy == AuthWork.PHONE,
+        enabled = state.canConfirm,
     )
     TowAlongButton(
         if (state.resendIn > 0) stringResource(Res.string.send_again_in, state.resendIn) else stringResource(Res.string.send_again),
-        { onIntent(AuthIntent.Resend) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost,
+        { onIntent(AuthIntent.Resend) },
+        Modifier.fillMaxWidth(),
+        variant = ButtonVariant.Ghost,
         enabled = state.resendIn == 0 && state.busy == null,
     )
     TowAlongButton(
-        stringResource(Res.string.other_number), { onIntent(AuthIntent.ChangeNumber) }, Modifier.fillMaxWidth(),
+        stringResource(Res.string.other_number),
+        { onIntent(AuthIntent.ChangeNumber) },
+        Modifier.fillMaxWidth(),
         variant = ButtonVariant.Ghost,
     )
 }

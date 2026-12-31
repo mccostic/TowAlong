@@ -6,53 +6,53 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import com.towalong.app.designsystem.components.TowAlongDateTimeField
-import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.isDialog
-import com.towalong.app.designsystem.components.TowAlongBottomSheet
-import com.towalong.app.designsystem.components.TowAlongText
-import com.towalong.app.designsystem.components.TowAlongToast
-import com.towalong.app.designsystem.components.TowAlongBanner
-import kotlin.test.assertTrue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
-import com.towalong.app.designsystem.components.TowAlongScrollingChoices
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import com.towalong.app.designsystem.components.TowAlongBanner
+import com.towalong.app.designsystem.components.TowAlongBottomSheet
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCheckbox
 import com.towalong.app.designsystem.components.TowAlongChoiceGroup
 import com.towalong.app.designsystem.components.TowAlongCodeField
+import com.towalong.app.designsystem.components.TowAlongDateTimeField
 import com.towalong.app.designsystem.components.TowAlongPasswordField
 import com.towalong.app.designsystem.components.TowAlongRating
+import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSelect
 import com.towalong.app.designsystem.components.TowAlongSwitch
+import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
+import com.towalong.app.designsystem.components.TowAlongToast
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.theme.TowAlongTheme
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,8 +66,7 @@ class ComponentsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun show(content: @androidx.compose.runtime.Composable () -> Unit) =
-        compose.setContent { TowAlongTheme { content() } }
+    private fun show(content: @androidx.compose.runtime.Composable () -> Unit) = compose.setContent { TowAlongTheme { content() } }
 
     @Test
     fun aButtonClicksAndASmallOneStillHasAFullTouchTarget() {
@@ -104,8 +103,7 @@ class ComponentsTest {
                 TowAlongPasswordField("secret", {}, "Password")
             }
         }
-        fun height(label: String) =
-            compose.onNode(hasSetTextAction() and hasText(label)).getUnclippedBoundsInRoot().run { bottom - top }
+        fun height(label: String) = compose.onNode(hasSetTextAction() and hasText(label)).getUnclippedBoundsInRoot().run { bottom - top }
         assertEquals(height("Name"), height("Password"))
         compose.onNodeWithContentDescription("Show password").performClick()
         compose.onNodeWithContentDescription("Hide password").assertIsDisplayed()

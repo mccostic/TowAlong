@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.JointType
+import com.google.android.gms.maps.model.LatLng as GoogleLatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.android.gms.maps.model.RoundCap
@@ -47,7 +48,6 @@ import org.jetbrains.compose.resources.painterResource
 import towalong.core.designsystem.generated.resources.Res
 import towalong.core.designsystem.generated.resources.map_car
 import towalong.core.designsystem.generated.resources.map_tow_truck
-import com.google.android.gms.maps.model.LatLng as GoogleLatLng
 
 /** Google counts zoom from tiles half the size of Mapbox's, which the rest of the app speaks in. */
 private const val ZOOM_OFFSET = 1f
@@ -58,8 +58,16 @@ private fun LatLng.google() = GoogleLatLng(lat, lng)
 
 internal class GoogleMapEngine(override val available: Boolean) : MapEngine {
     @Composable
-    override fun Map(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) =
-        GoogleMapView(scene, onCenter, modifier, route, onReady, onPin, camera, onDrag)
+    override fun Map(
+        scene: MapScene,
+        onCenter: (LatLng) -> Unit,
+        modifier: Modifier,
+        route: RouteDrawing,
+        onReady: () -> Unit,
+        onPin: (String) -> Unit,
+        camera: CameraControl,
+        onDrag: () -> Unit,
+    ) = GoogleMapView(scene, onCenter, modifier, route, onReady, onPin, camera, onDrag)
 }
 
 /** The vehicles seen from above, ready to be drawn into markers. */
@@ -121,8 +129,11 @@ private fun GoogleMapView(
         cameraPositionState = position,
         properties = remember { MapProperties(mapStyleOptions = MapStyleOptions(GOOGLE_MAP_STYLE)) },
         uiSettings = MapUiSettings(
-            zoomControlsEnabled = false, mapToolbarEnabled = false, myLocationButtonEnabled = false,
-            rotationGesturesEnabled = !northUp, tiltGesturesEnabled = !northUp,
+            zoomControlsEnabled = false,
+            mapToolbarEnabled = false,
+            myLocationButtonEnabled = false,
+            rotationGesturesEnabled = !northUp,
+            tiltGesturesEnabled = !northUp,
         ),
         // Keeps what is fitted clear of the edges and the buttons.
         contentPadding = if (fitting) {
@@ -165,8 +176,13 @@ private fun Drawing(route: RouteDrawing, pictures: VehiclePictures, onPin: (Stri
         listOf(Color.White to 7.dp, accent to 4.dp).forEachIndexed { i, (color, width) ->
             val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { width.toPx() }
             Polyline(
-                points, color = color, width = pixels, zIndex = i.toFloat(), jointType = JointType.ROUND,
-                startCap = RoundCap(), endCap = RoundCap(),
+                points,
+                color = color,
+                width = pixels,
+                zIndex = i.toFloat(),
+                jointType = JointType.ROUND,
+                startCap = RoundCap(),
+                endCap = RoundCap(),
             )
         }
     }
@@ -181,7 +197,8 @@ private fun Drawing(route: RouteDrawing, pictures: VehiclePictures, onPin: (Stri
 @GoogleMapComposable
 private fun LetterMarker(at: LatLng, letter: String, fill: Color, onFill: Color) {
     MarkerComposable(
-        letter, fill,
+        letter,
+        fill,
         state = rememberUpdatedMarkerState(at.google()),
         anchor = Offset(0.5f, 1f),
         zIndex = 2f,

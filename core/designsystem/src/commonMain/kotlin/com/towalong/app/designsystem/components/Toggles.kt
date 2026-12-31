@@ -1,6 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -28,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.towalong.app.designsystem.theme.TowAlong
 
 /** The whole row is the control: bigger target, and the label is read with the state. */
 @Composable
@@ -43,7 +43,13 @@ private fun ControlRow(label: String, enabled: Boolean, modifier: Modifier, cont
 }
 
 @Composable
-fun TowAlongCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun TowAlongCheckbox(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
     val shape = RoundedCornerShape(TowAlong.shapes.sm)
     ControlRow(label, enabled, modifier.toggleable(checked, enabled, Role.Checkbox, onValueChange = onCheckedChange)) {
         Box(
@@ -58,7 +64,13 @@ fun TowAlongCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean)
 }
 
 @Composable
-fun <T> TowAlongRadioGroup(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> TowAlongRadioGroup(
+    options: List<T>,
+    selected: T?,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.selectableGroup()) {
         options.forEach { option ->
             val on = option == selected
@@ -76,7 +88,13 @@ fun <T> TowAlongRadioGroup(options: List<T>, selected: T?, label: @Composable (T
 }
 
 @Composable
-fun TowAlongSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun TowAlongSwitch(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
     val duration = tween<Color>(TowAlong.motion.fast)
     val track by animateColorAsState(if (checked) TowAlong.colors.primary else TowAlong.colors.borderStrong, duration)
     val thumbOffset by animateDpAsState(if (checked) 20.dp else 0.dp, tween(TowAlong.motion.fast))

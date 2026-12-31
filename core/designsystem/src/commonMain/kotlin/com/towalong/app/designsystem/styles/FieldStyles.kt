@@ -1,13 +1,13 @@
 package com.towalong.app.designsystem.styles
 
-import androidx.compose.foundation.style.contentPaddingVertical
-import androidx.compose.foundation.style.contentPaddingHorizontal
-import androidx.compose.foundation.style.animate
-import com.towalong.app.designsystem.theme.tokens
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.style.Style
+import androidx.compose.foundation.style.animate
+import androidx.compose.foundation.style.contentPaddingHorizontal
+import androidx.compose.foundation.style.contentPaddingVertical
 import androidx.compose.foundation.style.disabled
 import androidx.compose.foundation.style.focused
+import com.towalong.app.designsystem.theme.tokens
 
 /** The box around text inputs, selects and code fields. */
 internal val FieldStyle = Style {

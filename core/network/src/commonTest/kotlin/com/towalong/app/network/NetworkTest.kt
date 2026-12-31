@@ -29,10 +29,9 @@ class NetworkTest {
     private fun client(status: HttpStatusCode, logRequests: Boolean = true) =
         HttpClientFactory(logger, logRequests).create(MockEngine { respond("{}", status) })
 
-    private suspend fun call(status: HttpStatusCode, logRequests: Boolean = true) =
-        safeApiCall("Maps", logger) {
-            client(status, logRequests).get("https://example.test/a?access_token=pk.secret&q=x").bodyAsText()
-        }
+    private suspend fun call(status: HttpStatusCode, logRequests: Boolean = true) = safeApiCall("Maps", logger) {
+        client(status, logRequests).get("https://example.test/a?access_token=pk.secret&q=x").bodyAsText()
+    }
 
     @Test
     fun requestsAreLoggedWithoutTheirToken() = runTest {

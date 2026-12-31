@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import com.towalong.app.designsystem.styles.FieldErrorStyle
-import com.towalong.app.designsystem.styles.FieldStyle
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.KeyboardType
+import com.towalong.app.designsystem.styles.FieldErrorStyle
+import com.towalong.app.designsystem.styles.FieldStyle
+import com.towalong.app.designsystem.theme.TowAlong
 
 /** One-time codes: a single real input drawn as [length] boxes, so paste and autofill keep working. */
 @Composable

@@ -1,13 +1,13 @@
 package com.towalong.app
 
-import com.towalong.app.firebase.createJobsChannel
-import androidx.compose.ui.platform.LocalContext
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.towalong.app.firebase.createJobsChannel
 
 @Composable
 internal actual fun AskForNotifications() {

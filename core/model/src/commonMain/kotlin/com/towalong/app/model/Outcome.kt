@@ -5,6 +5,7 @@ sealed interface AppError {
     data object Network : AppError
     data object SignedOut : AppError
     data object NotAllowed : AppError
+
     /** Someone else got there first, or the job moved on. */
     data object Conflict : AppError
     data class Invalid(val problem: Problem) : AppError

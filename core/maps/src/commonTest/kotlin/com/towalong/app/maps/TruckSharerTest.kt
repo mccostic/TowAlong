@@ -9,6 +9,8 @@ import com.towalong.app.model.LatLng
 import com.towalong.app.model.Role
 import com.towalong.app.model.Truck
 import com.towalong.app.model.TruckType
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -17,8 +19,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TruckSharerTest {
@@ -28,7 +28,13 @@ class TruckSharerTest {
         demo.sendCode("+15065550100")
         demo.confirmCode("123456")
         demo.saveContact("Bo", "+15065550100", Role.TOWING_COMPANY)
-        demo.applyAsProvider("Beer", Truck(TruckType.FLATBED, 3500), DocumentKind.entries.associateWith { DocumentFile("a.jpg", byteArrayOf(1)) })
+        demo.applyAsProvider(
+            "Beer",
+            Truck(TruckType.FLATBED, 3500),
+            DocumentKind.entries.associateWith {
+                DocumentFile("a.jpg", byteArrayOf(1))
+            },
+        )
 
         val phone = MutableSharedFlow<LatLng>()
         var following = false

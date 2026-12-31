@@ -22,8 +22,13 @@ class MviViewModelTest {
         override fun handle(intent: String) {
             when (intent) {
                 "add" -> mutate(1)
+
                 "announce" -> emit("done")
-                "save" -> launchOnce("save") { saves++; gate.await() }
+
+                "save" -> launchOnce("save") {
+                    saves++
+                    gate.await()
+                }
             }
         }
 

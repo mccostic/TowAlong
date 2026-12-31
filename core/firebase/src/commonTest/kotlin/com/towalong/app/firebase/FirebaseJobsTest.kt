@@ -1,16 +1,15 @@
 package com.towalong.app.firebase
 
-import com.towalong.app.model.Rating
-import com.towalong.app.model.LatLng
-import com.towalong.app.model.Problem
-import kotlin.test.assertIs
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TownPlaces
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
+import com.towalong.app.model.Rating
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.Trip
@@ -22,14 +21,15 @@ import com.towalong.app.model.VehicleSize
 import com.towalong.app.model.VehicleStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,12 +45,20 @@ class FirebaseJobsTest {
     private val trips = FirebaseTripRepository(auth, documents, Telemetry.None, TownPlaces, clock)
 
     private val request = TowRequest(
-        RoadNetwork.town("Salisbury"), RoadNetwork.town("Fredericton"),
+        RoadNetwork.town("Salisbury"),
+        RoadNetwork.town("Fredericton"),
         Vehicle(
-            "Honda", "Civic", "Flat battery", VehicleClass.CAR, 1324,
-            status = VehicleStatus.ROLLS, year = 2020, size = VehicleSize(463, 188, 142),
+            "Honda",
+            "Civic",
+            "Flat battery",
+            VehicleClass.CAR,
+            1324,
+            status = VehicleStatus.ROLLS,
+            year = 2020,
+            size = VehicleSize(463, 188, 142),
         ),
-        note = "Blue one", scheduledFor = Instant.parse("2027-01-11T09:00:00Z"),
+        note = "Blue one",
+        scheduledFor = Instant.parse("2027-01-11T09:00:00Z"),
     )
 
     private suspend fun seed() {
@@ -59,9 +67,14 @@ class FirebaseJobsTest {
         documents.set(
             "companies/truck",
             mapOf(
-                "businessName" to "Bo Towing", "truckType" to "FLATBED", "maxWeightKg" to 3500L,
-                "status" to "APPROVED", "availableName" to "Moncton", "availableLat" to 46.0878,
-                "availableLng" to -64.7782, "availableRadiusKm" to 50L,
+                "businessName" to "Bo Towing",
+                "truckType" to "FLATBED",
+                "maxWeightKg" to 3500L,
+                "status" to "APPROVED",
+                "availableName" to "Moncton",
+                "availableLat" to 46.0878,
+                "availableLng" to -64.7782,
+                "availableRadiusKm" to 50L,
             ),
         )
     }

@@ -1,14 +1,14 @@
 package com.towalong.app.data
 
-import com.towalong.app.model.Rating
-import com.towalong.app.model.LatLng
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.Profile
+import com.towalong.app.model.Rating
 import com.towalong.app.model.Role
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.Trip
@@ -42,13 +42,16 @@ interface AuthRepository {
 interface ProfileRepository {
     /** The signed-in user's profile, re-emitted whenever it changes. */
     fun observeProfile(): Flow<Outcome<Profile>>
+
     /** [role] is recorded the first time and ignored after that. */
     suspend fun saveContact(name: String, phone: String, role: Role): Outcome<Unit>
+
     /**
      * Sends the company for review, with every one of [DocumentKind]; a person approves it outside the app.
      * Also how one that was turned down tries again.
      */
     suspend fun applyAsProvider(businessName: String, truck: Truck, documents: Map<DocumentKind, DocumentFile>): Outcome<Unit>
+
     /** A null [at] stops "nearby now" jobs. */
     suspend fun setAvailability(at: Place?, radiusKm: Int): Outcome<Unit>
 
@@ -62,9 +65,11 @@ interface ProfileRepository {
 interface TripRepository {
     /** The signed-in provider's current listing, gone once the truck should have arrived. */
     fun observeMyTrips(): Flow<Outcome<List<Trip>>>
+
     /** Lists the truck, replacing any listing it already has. */
     suspend fun post(draft: TripDraft): Outcome<Unit>
     suspend fun withdraw(tripId: String): Outcome<Unit>
+
     /** Trips that can take [request], best first, sent again as trucks list themselves and stop. */
     fun observeMatches(request: TowRequest): Flow<Outcome<List<TripMatch>>>
 }
@@ -76,8 +81,10 @@ interface JobRepository {
     /** Open jobs an available, approved provider could take right now. */
     fun observeNearbyJobs(): Flow<Outcome<List<Job>>>
 
-    /** With a [match] the job goes to that truck only; without one every suitable truck nearby sees it. */
-    /** [photos] has one list for each of the request's vehicles, in order, or is empty. */
+    /**
+     * With a [match] the job goes to that truck only; without one every suitable truck nearby sees it.
+     * [photos] has one list for each of the request's vehicles, in order, or is empty.
+     */
     suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>> = emptyList()): Outcome<Job>
 
     /** First provider wins; everyone after gets [com.towalong.app.model.AppError.Conflict]. */

@@ -1,21 +1,22 @@
 package com.towalong.app.feature.jobs
 
-import kotlinx.coroutines.flow.filterNotNull
-import com.towalong.app.model.Availability
-import com.towalong.app.model.ProviderStatus
-import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
+import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Session
 import com.towalong.app.model.AppError
+import com.towalong.app.model.Availability
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.filterNotNull
 
-class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) : MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState()) {
+class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) :
+    MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState()) {
 
     init {
         launch {
@@ -48,20 +49,23 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) : MviViewM
 
     override fun reduce(state: JobsState, mutation: JobsMutation): JobsState = when (mutation) {
         is JobsMutation.Loaded -> state.copy(jobs = mutation.jobs, error = null)
+
         is JobsMutation.NearbyLoaded -> state.copy(nearby = mutation.jobs)
+
         is JobsMutation.Located -> state.copy(
-            at = mutation.at, approved = mutation.approved, availability = mutation.availability, me = mutation.me,
+            at = mutation.at,
+            approved = mutation.approved,
+            availability = mutation.availability,
+            me = mutation.me,
         )
+
         // Keep showing the last good list.
         is JobsMutation.Failed -> state.copy(error = mutation.error)
     }
 }
 
-class JobDetailViewModel(
-    private val jobId: String,
-    auth: AuthRepository,
-    private val jobs: JobRepository,
-) : MviViewModel<JobDetailIntent, JobDetailMutation, JobDetailState, Nothing>(JobDetailState()) {
+class JobDetailViewModel(private val jobId: String, auth: AuthRepository, private val jobs: JobRepository) :
+    MviViewModel<JobDetailIntent, JobDetailMutation, JobDetailState, Nothing>(JobDetailState()) {
 
     init {
         launch {
@@ -121,8 +125,11 @@ class JobDetailViewModel(
         if (intent is JobDetailIntent.TakeProof) {
             val problem = intent.photo.photoProblem
             mutate(
-                if (problem == null) JobDetailMutation.Proof(intent.photo)
-                else JobDetailMutation.Failed(AppError.Invalid(problem)),
+                if (problem == null) {
+                    JobDetailMutation.Proof(intent.photo)
+                } else {
+                    JobDetailMutation.Failed(AppError.Invalid(problem))
+                },
             )
             return
         }
@@ -130,14 +137,22 @@ class JobDetailViewModel(
             mutate(JobDetailMutation.Working)
             val outcome = when (intent) {
                 JobDetailIntent.Accept -> jobs.accept(jobId)
+
                 JobDetailIntent.Decline -> jobs.decline(jobId)
+
                 JobDetailIntent.SendToAnyTruck -> jobs.sendToAnyTruck(jobId)
+
                 // Delivery is its own step, with a picture.
-                JobDetailIntent.Advance -> state.value.job?.status?.next
-                    ?.takeIf { it != JobStatus.DELIVERED }?.let { jobs.advance(jobId, it) }
+                JobDetailIntent.Advance ->
+                    state.value.job?.status?.next
+                        ?.takeIf { it != JobStatus.DELIVERED }?.let { jobs.advance(jobId, it) }
+
                 JobDetailIntent.Deliver -> state.value.proof?.let { jobs.deliver(jobId, it) }
+
                 JobDetailIntent.Cancel -> jobs.cancel(jobId)
+
                 is JobDetailIntent.Rate -> jobs.rate(jobId, intent.stars)
+
                 is JobDetailIntent.TakeProof, JobDetailIntent.DismissError -> null
             }
             val done = if (intent == JobDetailIntent.Decline) JobDetailMutation.Declined else JobDetailMutation.Done
@@ -148,18 +163,31 @@ class JobDetailViewModel(
     override fun reduce(state: JobDetailState, mutation: JobDetailMutation): JobDetailState = when (mutation) {
         // A reload must not wipe the error from the action that just failed.
         is JobDetailMutation.Loaded -> state.copy(
-            userId = mutation.userId, job = mutation.job, replacement = mutation.replacement, loading = false,
+            userId = mutation.userId,
+            job = mutation.job,
+            replacement = mutation.replacement,
+            loading = false,
         )
+
         is JobDetailMutation.TruckMoved -> state.copy(truck = mutation.at)
+
         is JobDetailMutation.Rated -> state.copy(companyRating = mutation.rating)
+
         is JobDetailMutation.Picture ->
             state.copy(pictures = state.pictures + (mutation.path to mutation.bytes), missing = state.missing - mutation.path)
+
         is JobDetailMutation.PictureMissing -> state.copy(missing = state.missing + mutation.path)
+
         is JobDetailMutation.Proof -> state.copy(proof = mutation.photo, error = null)
+
         JobDetailMutation.Working -> state.copy(busy = true, error = null)
+
         JobDetailMutation.ErrorSeen -> state.copy(error = null)
+
         JobDetailMutation.Done -> state.copy(busy = false)
+
         JobDetailMutation.Declined -> state.copy(busy = false, declined = true)
+
         is JobDetailMutation.Failed -> state.copy(busy = false, loading = false, error = mutation.error)
     }
 }

@@ -1,24 +1,24 @@
 package com.towalong.app.firebase
 
-import com.towalong.app.model.Problem
 import com.towalong.app.data.Telemetry
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
-import com.towalong.app.model.Truck
-import com.towalong.app.model.TruckType
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
+import com.towalong.app.model.Truck
+import com.towalong.app.model.TruckType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -97,8 +97,7 @@ internal class FakeFiles : FileSdk {
         contents[path] = bytes
     }
 
-    override suspend fun download(path: String, maxBytes: Int): ByteArray =
-        contents[path] ?: throw FirebaseFailure(AppError.NotAllowed)
+    override suspend fun download(path: String, maxBytes: Int): ByteArray = contents[path] ?: throw FirebaseFailure(AppError.NotAllowed)
 }
 
 private class FakeMessaging : MessagingSdk {

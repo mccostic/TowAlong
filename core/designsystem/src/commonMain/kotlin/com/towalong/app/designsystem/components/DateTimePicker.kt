@@ -1,9 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringArrayResource
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +46,10 @@ import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /**
  * A moment in the future, or none. What is before [now] cannot be chosen; one chosen earlier that [now] has
@@ -75,7 +75,10 @@ fun TowAlongDateTimeField(
     }
     if (open) {
         DateTimePicker(
-            value, now, zone, emptyText,
+            value,
+            now,
+            zone,
+            emptyText,
             onChoose = {
                 open = false
                 onChange(it)
@@ -108,7 +111,9 @@ private fun DateTimePicker(
 
     val calendar: @Composable () -> Unit = {
         Calendar(
-            month, date, today,
+            month,
+            date,
+            today,
             onMonth = { month = it },
             onDay = {
                 date = it
@@ -158,7 +163,11 @@ private fun DateTimePicker(
                 TowAlongText(stringResource(Res.string.error_time_passed), role = TextRole.BodySmall, color = TowAlong.colors.danger)
             }
             TowAlongButton(
-                ready?.let { stringResource(Res.string.set_time, it.label(zone)) } ?: stringResource(Res.string.choose_time), { onChoose(ready) }, Modifier.fillMaxWidth(),
+                ready?.let {
+                    stringResource(Res.string.set_time, it.label(zone))
+                } ?: stringResource(Res.string.choose_time),
+                { onChoose(ready) },
+                Modifier.fillMaxWidth(),
                 enabled = ready != null,
             )
             TowAlongButton(emptyText, { onChoose(null) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost)
@@ -167,23 +176,30 @@ private fun DateTimePicker(
 }
 
 @Composable
-private fun Calendar(
-    month: LocalDate,
-    selected: LocalDate,
-    today: LocalDate,
-    onMonth: (LocalDate) -> Unit,
-    onDay: (LocalDate) -> Unit,
-) {
+private fun Calendar(month: LocalDate, selected: LocalDate, today: LocalDate, onMonth: (LocalDate) -> Unit, onDay: (LocalDate) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = TowAlong.spacing.lg)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TowAlongIconButton(
-                TowAlongIcons.ChevronLeft, stringResource(Res.string.previous_month), { onMonth(month.minus(DatePeriod(months = 1))) },
+                TowAlongIcons.ChevronLeft,
+                stringResource(Res.string.previous_month),
+                { onMonth(month.minus(DatePeriod(months = 1))) },
                 enabled = month > today,
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TowAlongText(stringResource(Res.string.month_year, month.month.title().replaceFirstChar { it.uppercase() }, month.year), role = TextRole.Subtitle)
+                TowAlongText(
+                    stringResource(
+                        Res.string.month_year,
+                        month.month.title().replaceFirstChar {
+                            it.uppercase()
+                        },
+                        month.year,
+                    ),
+                    role = TextRole.Subtitle,
+                )
             }
-            TowAlongIconButton(TowAlongIcons.ChevronRight, stringResource(Res.string.next_month), { onMonth(month.plus(DatePeriod(months = 1))) })
+            TowAlongIconButton(TowAlongIcons.ChevronRight, stringResource(Res.string.next_month), {
+                onMonth(month.plus(DatePeriod(months = 1)))
+            })
         }
         Row {
             stringArrayResource(Res.array.weekday_initials).forEach {

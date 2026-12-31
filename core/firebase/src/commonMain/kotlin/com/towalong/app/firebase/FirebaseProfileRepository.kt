@@ -1,6 +1,5 @@
 package com.towalong.app.firebase
 
-import com.towalong.app.model.Problem
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Telemetry
 import com.towalong.app.model.AppError
@@ -8,6 +7,7 @@ import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
+import com.towalong.app.model.Problem
 import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
@@ -51,11 +51,7 @@ internal class FirebaseProfileRepository(
         }
     }
 
-    override suspend fun applyAsProvider(
-        businessName: String,
-        truck: Truck,
-        documents: Map<DocumentKind, DocumentFile>,
-    ): Outcome<Unit> {
+    override suspend fun applyAsProvider(businessName: String, truck: Truck, documents: Map<DocumentKind, DocumentFile>): Outcome<Unit> {
         if (!documents.keys.containsAll(DocumentKind.entries)) {
             return Outcome.Failure(AppError.Invalid(Problem.MISSING_DOCUMENTS))
         }

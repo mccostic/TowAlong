@@ -1,37 +1,13 @@
 package com.towalong.app.feature.jobs
 
-import com.towalong.app.designsystem.components.TowAlongRatingSummary
-import com.towalong.app.model.Rating
-import com.towalong.app.maps.RoutePreview
-import com.towalong.app.maps.LiveTruckMap
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.model.Availability
-import com.towalong.app.designsystem.styles.ButtonSize
-import androidx.compose.foundation.layout.ColumnScope
-import com.towalong.app.designsystem.components.TowAlongDivider
-import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.seconds
-import androidx.compose.runtime.LaunchedEffect
-import com.towalong.app.designsystem.patterns.message
-import com.towalong.app.designsystem.components.Tone
-import com.towalong.app.designsystem.components.TowAlongAlert
-import com.towalong.app.designsystem.patterns.JobCardSkeleton
-import com.towalong.app.designsystem.components.TowAlongSkeletonButton
-import com.towalong.app.designsystem.components.TowAlongSkeletonText
-import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import com.towalong.app.designsystem.components.TowAlongPhoto
-import com.towalong.app.designsystem.components.rememberPhotoPicker
-import com.towalong.app.designsystem.theme.TowAlong
-import com.towalong.app.maps.RouteDistance
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,35 +15,61 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongAlert
 import com.towalong.app.designsystem.components.TowAlongAvatar
 import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCard
 import com.towalong.app.designsystem.components.TowAlongDialog
+import com.towalong.app.designsystem.components.TowAlongDivider
 import com.towalong.app.designsystem.components.TowAlongEmptyState
 import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongListItem
+import com.towalong.app.designsystem.components.TowAlongLoading
+import com.towalong.app.designsystem.components.TowAlongPhoto
 import com.towalong.app.designsystem.components.TowAlongRating
+import com.towalong.app.designsystem.components.TowAlongRatingSummary
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
+import com.towalong.app.designsystem.components.rememberPhotoPicker
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.patterns.JobCard
+import com.towalong.app.designsystem.patterns.JobCardSkeleton
+import com.towalong.app.designsystem.patterns.message
 import com.towalong.app.designsystem.patterns.tone
 import com.towalong.app.designsystem.routeLabel
+import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.styles.CardVariant
+import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.maps.LiveTruckMap
+import com.towalong.app.maps.RouteDistance
+import com.towalong.app.maps.RoutePreview
+import com.towalong.app.model.Availability
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.Rating
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 @Composable
 fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, onOpenMap: () -> Unit = {}, viewModel: JobsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TowAlongScaffold(topBar = { TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs)) }) {
+    TowAlongScaffold(topBar = {
+        TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs))
+    }) {
         TowAlongScreen {
             val jobs = state.jobs
             // With no list to show, the reason stays on the page.
@@ -90,7 +92,8 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, onOpenMap: () ->
             }
             if (jobs.isEmpty()) {
                 TowAlongEmptyState(
-                    TowAlongIcons.List, stringResource(Res.string.no_jobs),
+                    TowAlongIcons.List,
+                    stringResource(Res.string.no_jobs),
                     if (isCompany) stringResource(Res.string.no_jobs_company) else stringResource(Res.string.no_jobs_customer),
                 )
             }
@@ -126,17 +129,26 @@ private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit, onOpenMap:
     val nearby = state.nearby
     if (state.availability == Availability.AVAILABLE) {
         TowAlongButton(
-            stringResource(Res.string.see_on_map), onOpenMap, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline, icon = TowAlongIcons.Pin,
+            stringResource(Res.string.see_on_map),
+            onOpenMap,
+            Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline,
+            icon = TowAlongIcons.Pin,
         )
     }
     when {
         state.availability == Availability.NOT_AVAILABLE ->
             TowAlongText(stringResource(Res.string.nearby_off), muted = true)
+
         state.availability == Availability.ON_JOB ->
             TowAlongText(stringResource(Res.string.nearby_busy), muted = true)
+
         at == null -> TowAlongText(stringResource(Res.string.nearby_set_place), muted = true)
+
         nearby == null -> TowAlongLoading { JobCardSkeleton() }
+
         nearby.isEmpty() -> TowAlongText(stringResource(Res.string.nearby_none, at.name), muted = true)
+
         else -> nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
     }
 }
@@ -178,7 +190,11 @@ internal fun JobDetailContent(
                 if (state.loading) {
                     JobDetailSkeleton()
                 } else {
-                    TowAlongEmptyState(TowAlongIcons.Info, stringResource(Res.string.not_available_title), stringResource(Res.string.job_gone))
+                    TowAlongEmptyState(
+                        TowAlongIcons.Info,
+                        stringResource(Res.string.not_available_title),
+                        stringResource(Res.string.job_gone),
+                    )
                 }
                 return@TowAlongScreen
             }
@@ -192,7 +208,9 @@ internal fun JobDetailContent(
                     TowAlongText(stringResource(Res.string.waiting_for_driver), muted = true)
                 }
                 TowAlongButton(
-                    stringResource(Res.string.send_nearby), { onIntent(JobDetailIntent.SendToAnyTruck) }, Modifier.fillMaxWidth(),
+                    stringResource(Res.string.send_nearby),
+                    { onIntent(JobDetailIntent.SendToAnyTruck) },
+                    Modifier.fillMaxWidth(),
                     // The main thing to do once turned down; only a way out while still waiting.
                     variant = if (job.status == JobStatus.DECLINED) ButtonVariant.Primary else ButtonVariant.Outline,
                     loading = state.busy,
@@ -215,13 +233,20 @@ internal fun JobDetailContent(
                     replacement != null && !replacementEnded -> {
                         TowAlongText(stringResource(Res.string.requested_again), muted = true)
                         TowAlongButton(
-                            stringResource(Res.string.view_new_request), { onOpenJob(replacement.id) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline,
+                            stringResource(Res.string.view_new_request),
+                            {
+                                onOpenJob(replacement.id)
+                            },
+                            Modifier.fillMaxWidth(),
+                            variant = ButtonVariant.Outline,
                         )
                     }
+
                     replacement == null && job.request.repeatOf == null -> {
                         TowAlongText(stringResource(Res.string.request_again_help), muted = true)
                         TowAlongButton(stringResource(Res.string.request_again), { onRequestAgain(job.id) }, Modifier.fillMaxWidth())
                     }
+
                     // Asked twice and still no truck: from here it is a new request.
                     else -> {
                         TowAlongText(stringResource(Res.string.start_new_request), muted = true)
@@ -265,7 +290,12 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<Str
             if (photos.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(TowAlong.spacing.sm)) {
                     photos.forEachIndexed { i, path ->
-                        TowAlongPhoto(pictures[path], stringResource(Res.string.vehicle_photo_named, vehicle.name, i + 1), unavailable = path in missing)
+                        TowAlongPhoto(
+                            pictures[path],
+                            stringResource(Res.string.vehicle_photo_named, vehicle.name, i + 1),
+                            unavailable =
+                                path in missing,
+                        )
                     }
                 }
             }
@@ -319,8 +349,12 @@ private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent
     val next = job.status.next ?: return
     if (next == JobStatus.DELIVERED) {
         TowAlongButton(
-            stringResource(Res.string.confirm_delivery), { onIntent(JobDetailIntent.Deliver) }, Modifier.fillMaxWidth(),
-            size = ButtonSize.Large, loading = state.busy, enabled = state.proof != null,
+            stringResource(Res.string.confirm_delivery),
+            { onIntent(JobDetailIntent.Deliver) },
+            Modifier.fillMaxWidth(),
+            size = ButtonSize.Large,
+            loading = state.busy,
+            enabled = state.proof != null,
         )
     } else {
         val label = when (next) {
@@ -329,8 +363,11 @@ private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent
             else -> stringResource(Res.string.mark_as, next.label)
         }
         TowAlongButton(
-            label, { onIntent(JobDetailIntent.Advance) }, Modifier.fillMaxWidth(),
-            size = ButtonSize.Large, loading = state.busy,
+            label,
+            { onIntent(JobDetailIntent.Advance) },
+            Modifier.fillMaxWidth(),
+            size = ButtonSize.Large,
+            loading = state.busy,
         )
     }
 }
@@ -339,11 +376,16 @@ private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent
 private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
     var confirmingCancel by remember { mutableStateOf(false) }
     if (job.status == JobStatus.OPEN && !state.isCustomer) {
-        TowAlongButton(stringResource(Res.string.accept_job), { onIntent(JobDetailIntent.Accept) }, Modifier.fillMaxWidth(), loading = state.busy)
+        TowAlongButton(stringResource(Res.string.accept_job), {
+            onIntent(JobDetailIntent.Accept)
+        }, Modifier.fillMaxWidth(), loading = state.busy)
         if (job.offeredTo == state.userId) {
             TowAlongButton(
-                stringResource(Res.string.decline), { onIntent(JobDetailIntent.Decline) }, Modifier.fillMaxWidth(),
-                variant = ButtonVariant.Outline, enabled = !state.busy,
+                stringResource(Res.string.decline),
+                { onIntent(JobDetailIntent.Decline) },
+                Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Outline,
+                enabled = !state.busy,
             )
         }
     }
@@ -358,14 +400,27 @@ private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent)
         val proof = state.proof
         if (proof != null) TowAlongPhoto(proof.bytes, stringResource(Res.string.delivery_photo))
         TowAlongButton(
-            if (proof == null) stringResource(Res.string.add_delivery_photo) else stringResource(Res.string.choose_another), takeProof, Modifier.fillMaxWidth(),
-            variant = ButtonVariant.Outline, icon = TowAlongIcons.Upload, enabled = !state.busy,
+            if (proof ==
+                null
+            ) {
+                stringResource(Res.string.add_delivery_photo)
+            } else {
+                stringResource(Res.string.choose_another)
+            },
+            takeProof,
+            Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline,
+            icon = TowAlongIcons.Upload,
+            enabled = !state.busy,
         )
     }
     if (state.isCustomer && job.status.customerCanCancel) {
         TowAlongButton(
-            stringResource(Res.string.cancel_request), { confirmingCancel = true }, Modifier.fillMaxWidth(),
-            variant = ButtonVariant.Outline, enabled = !state.busy,
+            stringResource(Res.string.cancel_request),
+            { confirmingCancel = true },
+            Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline,
+            enabled = !state.busy,
         )
     }
     if (confirmingCancel) {
@@ -383,7 +438,16 @@ private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent)
         )
     }
     if (state.isCustomer && job.status == JobStatus.DELIVERED) {
-        TowAlongText(if (job.rating == null) stringResource(Res.string.rate_tow) else stringResource(Res.string.your_rating), role = TextRole.Subtitle)
+        TowAlongText(
+            if (job.rating ==
+                null
+            ) {
+                stringResource(Res.string.rate_tow)
+            } else {
+                stringResource(Res.string.your_rating)
+            },
+            role = TextRole.Subtitle,
+        )
         TowAlongRating(
             job.rating ?: 0,
             onRate = if (job.rating == null) { stars -> onIntent(JobDetailIntent.Rate(stars)) } else null,

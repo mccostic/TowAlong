@@ -1,59 +1,59 @@
 package com.towalong.app.maps
 
-import com.mapbox.maps.plugin.viewport.data.OverviewViewportStateOptions
-import com.mapbox.maps.EdgeInsets
-import com.mapbox.geojson.LineString
-import androidx.compose.ui.platform.LocalDensity
-import com.mapbox.maps.plugin.gestures.gestures
-import com.mapbox.maps.plugin.gestures.OnMoveListener
-import com.mapbox.maps.plugin.animation.MapAnimationOptions
-import com.mapbox.maps.dsl.cameraOptions
-import com.mapbox.android.gestures.MoveGestureDetector
-import androidx.compose.runtime.remember
-import towalong.core.designsystem.generated.resources.map_tow_truck
-import towalong.core.designsystem.generated.resources.map_car
-import towalong.core.designsystem.generated.resources.Res
-import org.jetbrains.compose.resources.painterResource
-import com.mapbox.maps.plugin.gestures.generated.GesturesSettings
-import com.mapbox.maps.extension.compose.style.MapStyle
-import com.mapbox.maps.extension.compose.rememberMapState
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.Image
-import androidx.compose.runtime.key
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.towalong.app.designsystem.components.TextRole
-import com.towalong.app.designsystem.components.TowAlongText
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import com.mapbox.android.gestures.MoveGestureDetector
+import com.mapbox.geojson.LineString
 import com.mapbox.geojson.Point
+import com.mapbox.maps.EdgeInsets
+import com.mapbox.maps.ViewAnnotationAnchor
+import com.mapbox.maps.dsl.cameraOptions
 import com.mapbox.maps.extension.compose.MapEffect
 import com.mapbox.maps.extension.compose.MapboxMap
-import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
-import com.mapbox.maps.ViewAnnotationAnchor
 import com.mapbox.maps.extension.compose.MapboxMapComposable
+import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
 import com.mapbox.maps.extension.compose.annotation.ViewAnnotation
+import com.mapbox.maps.extension.compose.annotation.generated.PolylineAnnotation
+import com.mapbox.maps.extension.compose.rememberMapState
+import com.mapbox.maps.extension.compose.style.MapStyle
 import com.mapbox.maps.extension.style.layers.properties.generated.LineJoin
+import com.mapbox.maps.plugin.animation.MapAnimationOptions
+import com.mapbox.maps.plugin.gestures.OnMoveListener
+import com.mapbox.maps.plugin.gestures.generated.GesturesSettings
+import com.mapbox.maps.plugin.gestures.gestures
+import com.mapbox.maps.plugin.viewport.data.OverviewViewportStateOptions
 import com.mapbox.maps.viewannotation.annotationAnchor
 import com.mapbox.maps.viewannotation.geometry
 import com.mapbox.maps.viewannotation.viewAnnotationOptions
-import com.mapbox.maps.extension.compose.annotation.generated.PolylineAnnotation
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.LatLng
+import org.jetbrains.compose.resources.painterResource
+import towalong.core.designsystem.generated.resources.Res
+import towalong.core.designsystem.generated.resources.map_car
+import towalong.core.designsystem.generated.resources.map_tow_truck
 
 internal actual fun mapEngine(config: MapsConfig): MapEngine = when (config.provider) {
     MapProvider.MAPBOX -> MapboxEngine(config.key != null)
@@ -62,8 +62,16 @@ internal actual fun mapEngine(config: MapsConfig): MapEngine = when (config.prov
 
 private class MapboxEngine(override val available: Boolean) : MapEngine {
     @Composable
-    override fun Map(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) =
-        MapboxView(scene, onCenter, modifier, route, onReady, onPin, camera, onDrag)
+    override fun Map(
+        scene: MapScene,
+        onCenter: (LatLng) -> Unit,
+        modifier: Modifier,
+        route: RouteDrawing,
+        onReady: () -> Unit,
+        onPin: (String) -> Unit,
+        camera: CameraControl,
+        onDrag: () -> Unit,
+    ) = MapboxView(scene, onCenter, modifier, route, onReady, onPin, camera, onDrag)
 }
 
 private fun LatLng.point() = Point.fromLngLat(lng, lat)
@@ -72,7 +80,16 @@ private fun LatLng.point() = Point.fromLngLat(lng, lat)
 // for misplaced ones. They are where Mapbox's documentation puts them.
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
-private fun MapboxView(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
+private fun MapboxView(
+    scene: MapScene,
+    onCenter: (LatLng) -> Unit,
+    modifier: Modifier,
+    route: RouteDrawing,
+    onReady: () -> Unit,
+    onPin: (String) -> Unit,
+    camera: CameraControl,
+    onDrag: () -> Unit,
+) {
     val viewport = rememberMapViewportState {
         setCameraOptions {
             center(scene.center.point())
@@ -85,8 +102,10 @@ private fun MapboxView(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Mo
             // The overview works the zoom out from the size of the map, once it has one.
             val padding = with(density) {
                 EdgeInsets(
-                    FIT_TOP.dp.toPx().toDouble(), FIT_LEFT.dp.toPx().toDouble(),
-                    FIT_BOTTOM.dp.toPx().toDouble(), FIT_RIGHT.dp.toPx().toDouble(),
+                    FIT_TOP.dp.toPx().toDouble(),
+                    FIT_LEFT.dp.toPx().toDouble(),
+                    FIT_BOTTOM.dp.toPx().toDouble(),
+                    FIT_RIGHT.dp.toPx().toDouble(),
                 )
             }
             viewport.transitionToOverviewState(
@@ -139,10 +158,17 @@ private fun MapboxView(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Mo
     // Looking around for cars, the map stays north up, which keeps the vehicles on it pointing right.
     val browsing = route.browsing
     val mapState = rememberMapState {
-        if (browsing || route.truck != null) gesturesSettings = GesturesSettings { rotateEnabled = false; pitchEnabled = false }
+        if (browsing || route.truck != null) {
+            gesturesSettings = GesturesSettings {
+                rotateEnabled = false
+                pitchEnabled = false
+            }
+        }
     }
     MapboxMap(
-        modifier, mapViewportState = viewport, mapState = mapState,
+        modifier,
+        mapViewportState = viewport,
+        mapState = mapState,
         style = { MapStyle(style = TOWALONG_MAP_STYLE) },
         // A press on the map itself, not on a car, puts away whatever was picked.
         onMapClickListener = {

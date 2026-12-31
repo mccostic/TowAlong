@@ -1,7 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import com.towalong.app.designsystem.theme.LocalContentColor
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,11 +15,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import com.towalong.app.designsystem.theme.LocalContentColor
+import com.towalong.app.designsystem.theme.TowAlong
 
 @Composable
 fun TowAlongSpinner(modifier: Modifier = Modifier, size: Dp = TowAlong.sizes.icon, color: Color = LocalContentColor.current) {
     val angle by rememberInfiniteTransition().animateFloat(
-        0f, 360f, infiniteRepeatable(tween(TowAlong.motion.slow, easing = LinearEasing)),
+        0f,
+        360f,
+        infiniteRepeatable(tween(TowAlong.motion.slow, easing = LinearEasing)),
     )
     Canvas(modifier.size(size).progressSemantics()) {
         val width = this.size.minDimension / 10

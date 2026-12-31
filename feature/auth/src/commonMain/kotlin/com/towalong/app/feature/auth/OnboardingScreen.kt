@@ -1,9 +1,5 @@
 package com.towalong.app.feature.auth
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +41,10 @@ import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.theme.TowAlongTheme
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 private const val SLIDE_MILLIS = 5_000f
 
@@ -115,7 +115,10 @@ fun OnboardingScreen(onJoin: () -> Unit, onSignIn: () -> Unit) {
                 key(page) { SlideHero(slide.scene, Modifier.weight(1f).fillMaxWidth()) }
                 TowAlongButton(stringResource(Res.string.join), onJoin, Modifier.fillMaxWidth(), size = ButtonSize.Large)
                 TowAlongButton(
-                    stringResource(Res.string.have_account), onSignIn, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost,
+                    stringResource(Res.string.have_account),
+                    onSignIn,
+                    Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Ghost,
                 )
             }
         }

@@ -19,7 +19,7 @@ internal class PlatformLogger(private val debugging: Boolean) : AppLogger {
 
 internal expect fun writeLog(isError: Boolean, tag: String, message: String)
 
-private val SECRETS = Regex("((?:access_token|api_key|apikey|key|token)=)[^&\\s\"'\\]]+", RegexOption.IGNORE_CASE)
+private val SECRETS = Regex("""((?:access_token|api_key|apikey|key|token)=)[^&\s"'\]]+""", RegexOption.IGNORE_CASE)
 
 /** Keys and tokens travel in URLs, which show up in request logs and in exception messages. */
 internal fun redact(message: String): String = SECRETS.replace(message) { it.groupValues[1] + "***" }

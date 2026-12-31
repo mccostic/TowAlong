@@ -1,28 +1,28 @@
 package com.towalong.app.maps
 
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.channels.awaitClose
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationListener
-import android.os.Looper
-import com.towalong.app.model.Problem
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.google.android.gms.location.LocationListener
+import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.towalong.app.data.DeviceLocation
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 private lateinit var appContext: Context
@@ -43,6 +43,7 @@ actual fun rememberMapsConfig(): MapsConfig {
         }
         when (val provider = MapProvider.named(text("map_provider"))) {
             MapProvider.MAPBOX -> MapsConfig(provider, text("mapbox_access_token"))
+
             MapProvider.GOOGLE -> text("google_maps_api_key").let {
                 MapsConfig(provider, it, text("google_maps_services_key") ?: it)
             }

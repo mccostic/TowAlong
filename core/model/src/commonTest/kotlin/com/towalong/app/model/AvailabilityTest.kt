@@ -11,12 +11,17 @@ class AvailabilityTest {
     private val company = ProviderDetails("Bo Towing", Truck(TruckType.FLATBED, 3500), ProviderStatus.APPROVED)
 
     private fun job(status: JobStatus, scheduledFor: Instant? = null) = Job(
-        "j", "a",
+        "j",
+        "a",
         TowRequest(
-            Place("A", LatLng(46.0, -64.0)), Place("B", LatLng(45.0, -66.0)),
-            Vehicle("Honda", "Civic", "", VehicleClass.CAR, 1324, VehicleStatus.ROLLS), scheduledFor = scheduledFor,
+            Place("A", LatLng(46.0, -64.0)),
+            Place("B", LatLng(45.0, -66.0)),
+            Vehicle("Honda", "Civic", "", VehicleClass.CAR, 1324, VehicleStatus.ROLLS),
+            scheduledFor = scheduledFor,
         ),
-        status, now, providerId = "b",
+        status,
+        now,
+        providerId = "b",
     )
 
     private fun of(job: Job) = company.availability("b", listOf(job))

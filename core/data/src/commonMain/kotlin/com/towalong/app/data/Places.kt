@@ -1,12 +1,12 @@
 package com.towalong.app.data
 
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.distanceKmTo
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 
 /** [distanceKm] is from where the person is, when that is known. */
 data class PlaceSuggestion(val id: String, val name: String, val detail: String = "", val distanceKm: Double? = null)

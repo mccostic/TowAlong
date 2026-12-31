@@ -1,19 +1,19 @@
 package com.towalong.app.designsystem.patterns
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import androidx.compose.runtime.Composable
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.components.TowAlongCard
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.routeLabel
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 val JobStatus.tone: Tone
     get() = when (this) {

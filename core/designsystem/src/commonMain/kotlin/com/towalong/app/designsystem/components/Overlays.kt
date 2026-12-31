@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,6 +43,9 @@ import com.towalong.app.designsystem.theme.LocalContentColor
 import com.towalong.app.designsystem.theme.TowAlong
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** A question that has to be answered before going on. */
 @Composable
@@ -69,7 +69,9 @@ fun TowAlongDialog(
                 TowAlongText(title, role = TextRole.Title)
                 TowAlongText(message, muted = true)
                 TowAlongButton(
-                    confirmLabel, onConfirm, Modifier.fillMaxWidth(),
+                    confirmLabel,
+                    onConfirm,
+                    Modifier.fillMaxWidth(),
                     variant = if (destructive) ButtonVariant.Destructive else ButtonVariant.Primary,
                 )
                 TowAlongButton(dismissLabel, onDismiss, Modifier.fillMaxWidth(), variant = ButtonVariant.Ghost)
@@ -86,7 +88,10 @@ fun TowAlongBottomSheet(title: String, onDismiss: () -> Unit, content: @Composab
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Box(
                 Modifier.fillMaxSize().clickable(
-                    remember { MutableInteractionSource() }, indication = null, onClickLabel = closeLabel, onClick = onDismiss,
+                    remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = closeLabel,
+                    onClick = onDismiss,
                 ),
             )
             val top = TowAlong.shapes.lg
@@ -128,7 +133,10 @@ fun TowAlongToast(message: String?, onDismiss: () -> Unit, modifier: Modifier = 
     val position = remember(lift) {
         object : PopupPositionProvider {
             override fun calculatePosition(
-                anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
             ) = IntOffset(
                 (windowSize.width - popupContentSize.width) / 2,
                 windowSize.height - popupContentSize.height - lift,

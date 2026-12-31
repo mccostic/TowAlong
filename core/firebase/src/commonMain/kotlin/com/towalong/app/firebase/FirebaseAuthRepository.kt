@@ -10,19 +10,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 /** The SDK keeps the signed-in user on the device (Keychain on iOS), so restarting stays signed in. */
-internal class FirebaseAuthRepository(
-    private val auth: AuthSdk,
-    private val telemetry: Telemetry,
-    private val devices: DeviceRegistry,
-) : AuthRepository {
+internal class FirebaseAuthRepository(private val auth: AuthSdk, private val telemetry: Telemetry, private val devices: DeviceRegistry) :
+    AuthRepository {
 
     override val session: Flow<Session> = auth.userId
         .distinctUntilChanged()
         .onEach(telemetry::identify)
         .map { if (it == null) Session.SignedOut else Session.SignedIn(it) }
 
-    override suspend fun sendCode(phone: String): Outcome<Unit> =
-        telemetry.attempt(WAITING_FOR_THE_PERSON) { auth.sendCode(phone) }
+    override suspend fun sendCode(phone: String): Outcome<Unit> = telemetry.attempt(WAITING_FOR_THE_PERSON) { auth.sendCode(phone) }
 
     override suspend fun confirmCode(code: String): Outcome<Unit> = telemetry.attempt {
         auth.confirmCode(code)

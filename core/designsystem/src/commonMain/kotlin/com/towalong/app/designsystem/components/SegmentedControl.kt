@@ -1,7 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import com.towalong.app.designsystem.theme.LocalContentColor
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -18,10 +16,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import com.towalong.app.designsystem.theme.LocalContentColor
+import com.towalong.app.designsystem.theme.TowAlong
 
 /** Two to four equal options that switch what is shown. */
 @Composable
-fun <T> TowAlongSegmentedControl(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> TowAlongSegmentedControl(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val outer = RoundedCornerShape(TowAlong.shapes.md)
     val inner = RoundedCornerShape(TowAlong.shapes.sm)
     Row(modifier.fillMaxWidth().background(TowAlong.colors.surfaceMuted, outer).padding(TowAlong.spacing.xs).selectableGroup()) {

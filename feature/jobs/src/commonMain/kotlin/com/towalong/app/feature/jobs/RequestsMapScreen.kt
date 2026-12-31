@@ -1,6 +1,5 @@
 package com.towalong.app.feature.jobs
 
-import com.towalong.app.model.Job
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,10 +24,11 @@ import com.towalong.app.maps.AreaMap
 import com.towalong.app.maps.MapPin
 import com.towalong.app.maps.PlaceField
 import com.towalong.app.maps.headingTo
+import com.towalong.app.model.Job
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import towalong.core.designsystem.generated.resources.Res
 import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** The open requests around where the company is: a car at each pick-up, its details below once pressed. */
 @Composable
@@ -43,12 +43,20 @@ fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel
             Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm), Arrangement.spacedBy(spacing.sm)) {
                 AppErrorBanner(state.error)
                 if (state.located) {
-                    PlaceField(stringResource(Res.string.take_jobs_near), stringResource(Res.string.choose_where), at) { onIntent(RequestsMapIntent.Look(it, state.radiusKm)) }
+                    PlaceField(stringResource(Res.string.take_jobs_near), stringResource(Res.string.choose_where), at) {
+                        onIntent(RequestsMapIntent.Look(it, state.radiusKm))
+                    }
                 }
                 if (at != null) {
                     RadiusChoice(state.radiusKm) { onIntent(RequestsMapIntent.Look(at, it)) }
                     TowAlongText(
-                        if (state.requests == null) stringResource(Res.string.looking_for_requests) else stringResource(Res.string.requests_found, requests.size, state.radiusKm),
+                        if (state.requests ==
+                            null
+                        ) {
+                            stringResource(Res.string.looking_for_requests)
+                        } else {
+                            stringResource(Res.string.requests_found, requests.size, state.radiusKm)
+                        },
                         muted = true,
                     )
                 }

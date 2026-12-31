@@ -126,14 +126,22 @@ private suspend fun <T> translating(block: suspend () -> T): T = try {
     throw FirebaseFailure(
         when {
             code == "ERROR_INVALID_VERIFICATION_CODE" -> AuthProblem.WRONG_CODE.error
+
             code == "ERROR_SESSION_EXPIRED" -> AuthProblem.CODE_EXPIRED.error
+
             code == "ERROR_INVALID_PHONE_NUMBER" -> AuthProblem.BAD_PHONE.error
+
             // Reported as error 17006, "region not enabled", with no code of its own.
             e.message.orEmpty().contains("region enabled") -> AuthProblem.REGION_BLOCKED.error
+
             code == "ERROR_OPERATION_NOT_ALLOWED" -> AuthProblem.SIGN_IN_NOT_SET_UP.error
+
             e.message.orEmpty().contains("BILLING_NOT_ENABLED") -> AuthProblem.TEXTS_NOT_ENABLED.error
+
             e is FirebaseTooManyRequestsException -> AuthProblem.TOO_MANY_REQUESTS.error
+
             e is FirebaseNetworkException -> AppError.Network
+
             else -> AppError.Unexpected(e.message)
         },
     )

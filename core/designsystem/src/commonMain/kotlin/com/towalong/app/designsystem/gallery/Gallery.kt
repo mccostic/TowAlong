@@ -1,10 +1,8 @@
+// It shows every component.
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.towalong.app.designsystem.gallery
 
-import com.towalong.app.designsystem.patterns.JobCardSkeleton
-import com.towalong.app.designsystem.components.TowAlongSkeletonButton
-import com.towalong.app.designsystem.components.TowAlongSkeletonField
-import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
-import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
@@ -13,6 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.towalong.app.designsystem.components.*
+import com.towalong.app.designsystem.components.TowAlongLoading
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonField
+import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
+import com.towalong.app.designsystem.patterns.JobCardSkeleton
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.styles.CardVariant
@@ -37,11 +40,10 @@ fun DesignSystemGallery(onBack: () -> Unit, initial: GallerySection = GallerySec
 }
 
 @Composable
-private fun Row(content: @Composable () -> Unit) =
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
-    ) { content() }
+private fun Row(content: @Composable () -> Unit) = FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
+    verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.sm),
+) { content() }
 
 @Composable
 private fun Basics() {
@@ -71,7 +73,9 @@ private fun Inputs() {
     var choice by remember { mutableStateOf("Car") }
     var town by remember { mutableStateOf<String?>(null) }
 
-    TowAlongTextField(text, { text = it }, "Text field", placeholder = "Placeholder", helper = "Helper text", leadingIcon = TowAlongIcons.Person)
+    TowAlongTextField(text, {
+        text = it
+    }, "Text field", placeholder = "Placeholder", helper = "Helper text", leadingIcon = TowAlongIcons.Person)
     TowAlongTextField("506", {}, "With an error", error = "Enter all 10 digits")
     TowAlongTextField("", {}, "Text area", singleLine = false, minLines = 3)
     TowAlongPasswordField(password, { password = it }, "Password")
@@ -116,7 +120,9 @@ private fun FeedbackSamples() {
     TowAlongToast(toast, { toast = null })
 
     if (dialog) {
-        TowAlongDialog("Cancel this request?", "The truck will be told.", "Cancel request", { dialog = false }, { dialog = false }, "Keep it", destructive = true)
+        TowAlongDialog("Cancel this request?", "The truck will be told.", "Cancel request", {
+            dialog = false
+        }, { dialog = false }, "Keep it", destructive = true)
     }
     if (sheet) TowAlongBottomSheet("Bottom sheet", { sheet = false }) { TowAlongText("Content goes here.") }
 }

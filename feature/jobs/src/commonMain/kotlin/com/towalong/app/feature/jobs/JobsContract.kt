@@ -1,13 +1,13 @@
 package com.towalong.app.feature.jobs
 
-import com.towalong.app.model.JobStatus
-import com.towalong.app.model.Rating
-import com.towalong.app.model.LatLng
-import com.towalong.app.model.Availability
-import com.towalong.app.model.Place
 import com.towalong.app.model.AppError
+import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
+import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
+import com.towalong.app.model.Place
+import com.towalong.app.model.Rating
 
 data class JobsState(
     val jobs: List<Job>? = null,
