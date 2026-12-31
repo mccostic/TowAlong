@@ -130,6 +130,11 @@ service cloud.firestore {
       return text(data[prefix + 'Name']) || (data[prefix + 'Name'] is string && data[prefix + 'Name'].size() <= 300);
     }
 
+    // A company's stars, added up by a Cloud Function so that nobody can write their own.
+    match /ratings/{uid} {
+      allow read: if request.auth != null;
+    }
+
     // A truck listing where it is heading. Any signed-in person can see who is heading where.
     match /trips/{uid} {
       allow read: if request.auth != null;

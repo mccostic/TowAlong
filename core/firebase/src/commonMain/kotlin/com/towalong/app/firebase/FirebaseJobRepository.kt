@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.model.Rating
 import com.towalong.app.model.LatLng
 import com.towalong.app.data.expiring
 import kotlin.time.Duration.Companion.seconds
@@ -217,6 +218,12 @@ internal class FirebaseJobRepository(
 
     override suspend fun rate(jobId: String, stars: Int): Outcome<Unit> =
         if (stars in 1..5) update(jobId, mapOf("rating" to stars)) else Outcome.Failure(AppError.Invalid(Problem.RATING_OUT_OF_RANGE))
+
+    override fun observeRating(providerId: String): Flow<Rating> = documents.observe("$RATINGS/$providerId")
+        .map(::ratingOf)
+        // Shown as not rated yet, which is better than an error over a job.
+        .catch { emit(Rating()) }
+        .distinctUntilChanged()
 
     private suspend fun update(jobId: String, fields: Map<String, Any?>) = change { documents.update(path(jobId), fields) }
 

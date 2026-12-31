@@ -30,7 +30,7 @@ class AccountViewModelTest {
     fun aCompanysDetailsAppearOnceItRegisters() = runTest {
         val backend = DemoBackend()
         backend.saveContact("Bo", "5065550124", Role.TOWING_COMPANY)
-        val viewModel = AccountViewModel(backend, backend)
+        val viewModel = AccountViewModel(backend, backend, backend)
         assertNull(viewModel.state.value.company)
 
         val papers = DocumentKind.entries.associateWith { DocumentFile("a.pdf", byteArrayOf(1)) }

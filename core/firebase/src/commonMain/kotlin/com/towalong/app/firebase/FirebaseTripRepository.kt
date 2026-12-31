@@ -1,5 +1,7 @@
 package com.towalong.app.firebase
 
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import com.towalong.app.model.Problem
 import com.towalong.app.data.Router
 import com.towalong.app.data.Telemetry
@@ -75,7 +77,11 @@ internal class FirebaseTripRepository(
     override suspend fun withdraw(tripId: String): Outcome<Unit> = telemetry.attempt { documents.delete(path(tripId)) }
 
     override fun observeMatches(request: TowRequest): Flow<Outcome<List<TripMatch>>> = signedIn { uid ->
-        documents.observeWhere("trips").map { RouteMatcher.rank(others(uid, it), request) }.distinctUntilChanged()
+        // Trucks can be booked without their stars, so failing to read those must not empty the list.
+        val ratings = documents.observeWhere(RATINGS).catch { emit(emptyMap()) }
+        combine(documents.observeWhere("trips"), ratings) { trips, rated ->
+            RouteMatcher.rank(others(uid, trips).map { it.copy(rating = ratingOf(rated[it.providerId])) }, request)
+        }.distinctUntilChanged()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

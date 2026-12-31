@@ -1,5 +1,6 @@
 package com.towalong.app.data.demo
 
+import com.towalong.app.model.Rating
 import com.towalong.app.model.LatLng
 import com.towalong.app.data.expiring
 import com.towalong.app.model.Problem
@@ -194,7 +195,8 @@ class DemoBackend(
     }
 
     override fun observeMatches(request: TowRequest): Flow<Outcome<List<TripMatch>>> = db.map { db ->
-        Outcome.Success(RouteMatcher.rank(db.trips.filter { it.providerId != db.me }, request))
+        val trips = db.trips.filter { it.providerId != db.me }.map { it.copy(rating = db.ratingOf(it.providerId)) }
+        Outcome.Success(RouteMatcher.rank(trips, request))
     }.distinctUntilChanged()
 
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
@@ -308,6 +310,13 @@ class DemoBackend(
 
     private fun approvedProvider(): ProviderDetails? =
         db.value.profile.provider?.takeIf { it.status == ProviderStatus.APPROVED }
+
+    override fun observeRating(providerId: String): Flow<Rating> = db.map { it.ratingOf(providerId) }.distinctUntilChanged()
+
+    private fun Db.ratingOf(providerId: String): Rating {
+        val stars = jobs.filter { it.providerId == providerId }.mapNotNull { it.rating }
+        return Rating(stars.size, stars.sum())
+    }
 
     private fun <T> watch(select: (Db) -> T): Flow<Outcome<T>> =
         db.map { Outcome.Success(select(it)) }.distinctUntilChanged()

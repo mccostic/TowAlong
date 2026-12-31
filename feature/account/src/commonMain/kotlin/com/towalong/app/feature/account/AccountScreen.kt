@@ -1,5 +1,7 @@
 package com.towalong.app.feature.account
 
+import com.towalong.app.designsystem.components.TowAlongRatingSummary
+import com.towalong.app.model.Rating
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
@@ -90,7 +92,7 @@ internal fun AccountContent(
                     { onIntent(AccountIntent.RoleChanged(it)) },
                 )
             } else if (isCompany) {
-                Company(state.company)
+                Company(state.company, state.rating)
             } else {
                 TowAlongBadge(stringResource(Res.string.customer), tone = Tone.Info)
             }
@@ -121,7 +123,7 @@ internal fun AccountContent(
 
 /** What the company registered. What it can change about its work is on the Settings tab. */
 @Composable
-private fun Company(company: ProviderDetails?) {
+private fun Company(company: ProviderDetails?, rating: Rating?) {
     if (company == null) {
         TowAlongAlert(stringResource(Res.string.register_company_alert))
         return
@@ -132,6 +134,7 @@ private fun Company(company: ProviderDetails?) {
             supporting = stringResource(Res.string.up_to_kg, company.truck.type.label, company.truck.maxWeightKg),
             leading = { TowAlongAvatar(company.businessName) },
         )
+        rating?.let { TowAlongRatingSummary(it.tenths, it.count) }
         when (company.status) {
             ProviderStatus.APPROVED -> TowAlongBadge(stringResource(Res.string.approved), tone = Tone.Success)
             ProviderStatus.REJECTED -> TowAlongBadge(stringResource(Res.string.not_approved), tone = Tone.Danger)

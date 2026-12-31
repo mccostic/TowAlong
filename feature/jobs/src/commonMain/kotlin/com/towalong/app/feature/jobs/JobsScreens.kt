@@ -1,5 +1,7 @@
 package com.towalong.app.feature.jobs
 
+import com.towalong.app.designsystem.components.TowAlongRatingSummary
+import com.towalong.app.model.Rating
 import com.towalong.app.maps.RoutePreview
 import com.towalong.app.maps.LiveTruckMap
 import org.jetbrains.compose.resources.stringResource
@@ -172,7 +174,7 @@ internal fun JobDetailContent(
                 // Nobody on the road yet: where it starts and where it is going.
                 RoutePreview(job.request.pickup, job.request.dropoff)
             }
-            Details(job, state.pictures, state.missing)
+            Details(job, state.pictures, state.missing, state.companyRating)
             if (state.isCustomer && job.status == JobStatus.EXPIRED) {
                 val replacement = state.replacement
                 val replacementEnded = replacement?.status.let { it == JobStatus.EXPIRED || it == JobStatus.CANCELLED }
@@ -216,7 +218,7 @@ private fun JobDetailSkeleton() {
 }
 
 @Composable
-private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<String>) {
+private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<String>, companyRating: Rating?) {
     TowAlongCard {
         val vehicles = job.request.vehicles
         vehicles.forEachIndexed { index, vehicle ->
@@ -247,12 +249,12 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<Str
         TowAlongText(stringResource(Res.string.delivery_photo), role = TextRole.Subtitle)
         TowAlongPhoto(pictures[path], stringResource(Res.string.delivery_photo), unavailable = path in missing)
     }
-    Contact(job)
+    Contact(job, companyRating)
 }
 
 /** The other side's name and number, which arrive a moment after a job that has been taken. */
 @Composable
-private fun Contact(job: Job) {
+private fun Contact(job: Job, companyRating: Rating?) {
     val name = job.contactName
     val phone = job.contactPhone
     // A truck has the customer's name before it has their number.
@@ -260,6 +262,7 @@ private fun Contact(job: Job) {
         TowAlongCard(variant = CardVariant.Highlighted) {
             val shown = name ?: stringResource(Res.string.contact)
             TowAlongListItem(shown, supporting = phone, leading = { TowAlongAvatar(shown) })
+            companyRating?.let { TowAlongRatingSummary(it.tenths, it.count) }
         }
         return
     }

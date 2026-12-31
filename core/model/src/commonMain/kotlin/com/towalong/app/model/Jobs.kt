@@ -16,6 +16,8 @@ data class Trip(
     val maxDetourKm: Int,
     /** The provider's own asking price; the app does not price jobs. */
     val priceCad: Int?,
+    /** What customers have made of the company so far. */
+    val rating: Rating = Rating(),
 )
 
 /** "I'm here, heading there." The truck is taken to be leaving now. */

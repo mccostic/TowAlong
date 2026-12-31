@@ -365,4 +365,7 @@
     <string name="distance_m">%1$s m</string>
     <string name="tap_a_truck">Touchez un camion sur la carte pour le voir et le réserver.</string>
     <string name="list_view">Liste</string>
+    <string name="rating_summary">%1$d,%2$d (%3$d)</string>
+    <string name="rating_summary_spoken">Noté %1$d,%2$d sur 5 par %3$d</string>
+    <string name="no_ratings">Aucune évaluation</string>
 </resources>
