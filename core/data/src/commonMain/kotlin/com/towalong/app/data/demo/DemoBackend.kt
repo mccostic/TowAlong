@@ -250,7 +250,14 @@ class DemoBackend(
     }
 
     override suspend fun decline(jobId: String) =
-        onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == me }) { it.copy(offeredTo = null, tripId = null) }
+        onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == me }) {
+            it.copy(status = JobStatus.DECLINED, offeredTo = null, tripId = null)
+        }
+
+    override suspend fun sendToAnyTruck(jobId: String) =
+        onJob(jobId, { it.customerId == me && it.asOf(clock.now()).status.isUnclaimed && it.canGoToAnyTruck }) {
+            it.copy(status = JobStatus.OPEN, offeredTo = null, tripId = null)
+        }
 
     override suspend fun advance(jobId: String, to: JobStatus) =
         onJob(jobId, { to != JobStatus.DELIVERED && it.providerId == me && it.status.next == to }) { it.copy(status = to) }
@@ -284,7 +291,7 @@ class DemoBackend(
     }
 
     override suspend fun expire(jobId: String) =
-        onJob(jobId, { it.customerId == me && it.status == JobStatus.OPEN && it.asOf(clock.now()).status == JobStatus.EXPIRED }) {
+        onJob(jobId, { it.customerId == me && it.status.isUnclaimed && it.asOf(clock.now()).status == JobStatus.EXPIRED }) {
             it.copy(status = JobStatus.EXPIRED)
         }
 

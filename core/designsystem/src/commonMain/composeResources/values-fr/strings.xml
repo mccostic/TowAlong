@@ -368,4 +368,8 @@
     <string name="rating_summary">%1$d,%2$d (%3$d)</string>
     <string name="rating_summary_spoken">Noté %1$d,%2$d sur 5 par %3$d</string>
     <string name="no_ratings">Aucune évaluation</string>
+    <string name="booking_requests">Demandes de réservation</string>
+    <string name="waiting_for_driver">En attente de l’acceptation du conducteur. Aucune autre remorqueuse ne peut la prendre.</string>
+    <string name="job_declined">Refusée</string>
+    <string name="booking_declined">Le conducteur réservé n’a pas accepté. Envoyez la demande à toute remorqueuse à proximité, ou annulez.</string>
 </resources>

@@ -17,7 +17,7 @@ fun Flow<List<Job>>.expiring(clock: Clock): Flow<List<Job>> = flatMapLatest { jo
         var now = clock.now()
         while (true) {
             emit(jobs.map { it.asOf(now) })
-            val next = jobs.filter { it.status == JobStatus.OPEN && it.expiresAt > now }.minOfOrNull { it.expiresAt } ?: break
+            val next = jobs.filter { it.status.isUnclaimed && it.expiresAt > now }.minOfOrNull { it.expiresAt } ?: break
             delay(next - now)
             // Not before the moment waited for, whatever the clock says.
             now = maxOf(clock.now(), next)

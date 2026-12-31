@@ -1,5 +1,6 @@
 package com.towalong.app
 
+import com.towalong.app.feature.jobs.BookingRequests
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import com.towalong.app.maps.ShareTruckLocation
@@ -78,7 +79,7 @@ internal fun MainScaffold(isCompany: Boolean) {
         NavHost(navigation, startDestination = tabs.first().route) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob, onOpenMap = openMap) }
-            composable<DriveRoute> { DriveScreen(onOpenMap = openMap) }
+            composable<DriveRoute> { DriveScreen(onOpenMap = openMap, bookings = { BookingRequests(openJob) }) }
             composable<RequestsMapRoute> { RequestsMapScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
             composable<SettingsRoute> { SettingsScreen(isCompany) }
             composable<AccountRoute> {

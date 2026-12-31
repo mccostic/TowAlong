@@ -223,7 +223,7 @@ function companyActions(c) {
 // Jobs
 
 // Nobody took it in time; the apps and the rules work this out the same way.
-const statusOf = (job) => job.status === 'OPEN' &&
+const statusOf = (job) => ['OPEN', 'DECLINED'].includes(job.status) &&
   Date.now() >= (job.scheduledFor > 0 ? job.scheduledFor + 3600000 : job.createdAt + 86400000) ? 'EXPIRED' : job.status
 
 function jobs() {
@@ -241,7 +241,7 @@ function jobs() {
         badge(statusOf(job)),
         button(open ? 'Hide' : 'Contacts', () => openJob(open ? null : job.id))),
       open && h('div', { class: 'details' }, !contacts ? h('p', { class: 'muted' }, 'Loading…') : contacts.map((line) => h('p', {}, line))),
-      can(state.role, 'cancelJobs') && ['OPEN', 'ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED'].includes(statusOf(job)) &&
+      can(state.role, 'cancelJobs') && ['OPEN', 'DECLINED', 'ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED'].includes(statusOf(job)) &&
         h('div', { class: 'actions' }, button('Cancel job', () => confirm('Cancel this job? Neither side can undo it.') &&
           act(() => updateDoc(doc(db, 'jobs', job.id), { status: 'CANCELLED' })), 'danger')))
   })]

@@ -174,8 +174,24 @@ test('a booked job is for that truck until it declines', async () => {
   await assertSucceeds(getDocs(query(collection(as('b'), 'jobs'), where('offeredTo', '==', 'b'))))
   await assertFails(getDoc(doc(as('c'), 'jobs/j')))
   await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
-  await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { offeredTo: '', tripId: '' }))
+  // Turning it down hands it back to the customer, not on to everyone.
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { offeredTo: '', tripId: '' }))
+  await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DECLINED', offeredTo: '', tripId: '' }))
+  await assertFails(getDoc(doc(as('c'), 'jobs/j')))
+  await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'OPEN' }))
+  await assertSucceeds(updateDoc(doc(as('a'), 'jobs/j'), { status: 'OPEN', offeredTo: '', tripId: '' }))
   await assertSucceeds(getDoc(doc(as('c'), 'jobs/j')))
+})
+
+test('a customer can stop waiting on the truck booked, but only while there is time', async () => {
+  await companies()
+  const release = () => updateDoc(doc(as('a'), 'jobs/j'), { status: 'OPEN', offeredTo: '', tripId: '' })
+  await seed('jobs/j', { ...job, offeredTo: 'b', tripId: 'b' })
+  await assertSucceeds(release())
+  await seed('jobs/j', { ...job, status: 'DECLINED' })
+  await assertSucceeds(updateDoc(doc(as('a'), 'jobs/j'), { status: 'CANCELLED' }))
+  await seed('jobs/j', { ...job, status: 'DECLINED', createdAt: Date.now() - 2 * 86400000 })
+  await assertFails(release())
 })
 
 test('an application needs every document, and can be sent again until approved', async () => {

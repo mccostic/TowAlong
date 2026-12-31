@@ -50,7 +50,10 @@ data class TowRequest(
 }
 
 enum class JobStatus {
-    OPEN, ACCEPTED,
+    OPEN,
+    /** The truck the customer booked turned it down; it waits for the customer to say what next. */
+    DECLINED,
+    ACCEPTED,
     /** On the way to the pick-up. */
     EN_ROUTE,
     /** At the pick-up, before the vehicle is on the truck. */
@@ -75,11 +78,14 @@ enum class JobStatus {
             LOADED -> IN_TRANSIT
             IN_TRANSIT -> ARRIVED
             ARRIVED -> DELIVERED
-            OPEN, DELIVERED, CANCELLED, EXPIRED -> null
+            OPEN, DECLINED, DELIVERED, CANCELLED, EXPIRED -> null
         }
 
+    /** No truck has it yet, so it can still run out of time. */
+    val isUnclaimed: Boolean get() = this == OPEN || this == DECLINED
+
     /** Once the vehicle is on the truck it has to be delivered. */
-    val customerCanCancel: Boolean get() = this == OPEN || this == ACCEPTED || this == EN_ROUTE || this == AT_PICKUP
+    val customerCanCancel: Boolean get() = this == OPEN || this == DECLINED || this == ACCEPTED || this == EN_ROUTE || this == AT_PICKUP
 
     /** While the truck is out on the job, its position is shared and shown on a map. */
     val isTracked: Boolean get() = this == EN_ROUTE || this == AT_PICKUP || this == LOADED || this == IN_TRANSIT || this == ARRIVED
@@ -118,10 +124,13 @@ data class Job(
         get() = request.scheduledFor?.plus(LATE_ACCEPTANCE) ?: (createdAt + ASAP_LIFETIME)
 
     /** The job as it stands at [now]: one still waiting for a truck past its time has expired. */
-    fun asOf(now: Instant): Job = if (status == JobStatus.OPEN && now >= expiresAt) copy(status = JobStatus.EXPIRED) else this
+    fun asOf(now: Instant): Job = if (status.isUnclaimed && now >= expiresAt) copy(status = JobStatus.EXPIRED) else this
 
     /** Whether [provider] has taken this job and it is neither delivered nor cancelled. */
-    fun keepsBusy(provider: String): Boolean = providerId == provider && status != JobStatus.OPEN && !status.isFinished
+    fun keepsBusy(provider: String): Boolean = providerId == provider && !status.isUnclaimed && !status.isFinished
+
+    /** Whether the customer can give up on the one truck booked and offer this to all of them. */
+    val canGoToAnyTruck: Boolean get() = status == JobStatus.DECLINED || (status == JobStatus.OPEN && offeredTo != null)
 
     fun photosOf(vehicle: Int): List<String> = photos.getOrElse(vehicle) { emptyList() }
 
