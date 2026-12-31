@@ -20,18 +20,11 @@ fun isTrucksMapShown(): Boolean = isMapAvailable()
 data class TruckMark(val id: String, val at: LatLng, val towards: LatLng, val label: String)
 
 /**
- * The trucks that can take a tow, where each is leaving from, with the pick-up and drop-off. [onSelect] is told
- * the one pressed, or null when the map itself is. [fallback] stands in where there is no map.
+ * The trucks that can take a tow, where each is leaving from, around [pickup]. [onSelect] is told the one pressed,
+ * or null when the map itself is. [fallback] stands in where there is no map.
  */
 @Composable
-fun TrucksMap(
-    pickup: Place,
-    dropoff: Place,
-    trucks: List<TruckMark>,
-    selected: String?,
-    onSelect: (String?) -> Unit,
-    fallback: @Composable () -> Unit,
-) {
+fun TrucksMap(pickup: Place, trucks: List<TruckMark>, selected: String?, onSelect: (String?) -> Unit, fallback: @Composable () -> Unit) {
     if (!isMapAvailable()) return fallback()
     // Framed around the pick-up and the trucks: it is who is near that matters. A truck that leaves or joins
     // moves nothing unless it changes where they are spread.
@@ -43,7 +36,8 @@ fun TrucksMap(
     ControlledMap(
         scene,
         Modifier.fillMaxWidth().height(320.dp),
-        RouteDrawing(pickup = pickup.location, dropoff = dropoff.location, browsing = true, pins = pins),
+        // The trucks alone: the customer knows where they are.
+        RouteDrawing(browsing = true, pins = pins),
         onPin = { id -> onSelect(id.ifEmpty { null }) },
         fullScreenTitle = stringResource(Res.string.map),
     )
