@@ -30,6 +30,9 @@ googleMapsCompose = "10.1.0"
 playServicesLocation = "21.4.0"
 robolectric = "4.18.1"
 junit = "4.13.2"
+spotless = "8.9.0"
+ktlint = "1.8.0"
+detekt = "2.0.0-alpha.8"
 
 [libraries]
 androidx-lifecycle-viewmodelCompose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
@@ -89,6 +92,8 @@ gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", ve
 gradlePlugin-android = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
 
 [plugins]
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
