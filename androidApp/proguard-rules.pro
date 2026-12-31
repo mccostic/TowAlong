@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Crash reports need line numbers to be readable. Crashlytics turns the renamed names back with the mapping file it
+# uploads on every release build.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
