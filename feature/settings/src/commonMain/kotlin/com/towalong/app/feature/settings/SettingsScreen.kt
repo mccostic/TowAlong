@@ -40,14 +40,19 @@ import com.towalong.app.model.ProviderStatus
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun SettingsScreen(isCompany: Boolean, viewModel: SettingsViewModel = koinViewModel()) {
+fun SettingsScreen(isCompany: Boolean, build: String? = null, viewModel: SettingsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsContent(isCompany, state, viewModel::onIntent)
+    SettingsContent(isCompany, state, viewModel::onIntent, build)
 }
 
 /** The language for everyone, and for a company how it is working: whether it takes jobs, where and with what. */
 @Composable
-internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent: (SettingsIntent) -> Unit) {
+internal fun SettingsContent(
+    isCompany: Boolean,
+    state: SettingsState,
+    onIntent: (SettingsIntent) -> Unit,
+    build: String? = null,
+) {
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.tab_settings)) }) {
         val company = state.company
         val truck = state.truck
@@ -86,7 +91,10 @@ internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent:
             }
             // Above the truck, whose Save button has nothing to do with it.
             Language(state.language) { onIntent(SettingsIntent.LanguageChanged(it)) }
-            if (!isCompany) return@TowAlongScreen
+            if (!isCompany) {
+                Build(build)
+                return@TowAlongScreen
+            }
             TowAlongDivider()
             if (canChangeTruck && truck != null) {
                 fun change(changed: Truck) = onIntent(SettingsIntent.TruckChanged(changed))
@@ -99,8 +107,15 @@ internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent:
                 // Errors otherwise show beside the Save button.
                 AppErrorBanner(state.error)
             }
+            Build(build)
         }
     }
+}
+
+/** For testers to quote. */
+@Composable
+private fun Build(build: String?) {
+    if (build != null) TowAlongText(stringResource(Res.string.build_label, build), muted = true)
 }
 
 /** Until one is picked, the one the phone is set to is shown as chosen. */

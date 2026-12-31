@@ -194,7 +194,11 @@ including its addresses.
 
 6. Add the key's SHA-1 and SHA-256 to the Android app in **Project settings**, or phone and Google sign-in will fail.
    `./gradlew :androidApp:signingReport` prints them, under `Variant: release`.
-7. Each time: `scripts/distribute-android.sh "What to try"`.
+7. Each time: `scripts/distribute-android.sh "What to try"`. It sends the feature release build.
+
+The version testers see, such as `Build: 2.5.0.1-payment(640065)`, comes from `version.properties`. Change
+`featureName` there when you start on a new feature. There are three flavors: `feature`, `uat` and `prod`
+(for example `./gradlew :androidApp:assembleProdRelease`). All use the same app ID and Firebase project.
 
 **Back up the key and its password somewhere safe.** Neither is in the repository, and an app can only be updated by a
 build signed with the same key.
