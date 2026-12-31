@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -60,6 +61,9 @@ internal class GoogleMapEngine(override val available: Boolean) : MapEngine {
     override fun Map(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) =
         GoogleMapView(scene, onCenter, modifier, route, onReady, onPin, camera, onDrag)
 }
+
+/** The vehicles seen from above, ready to be drawn into markers. */
+private class VehiclePictures(val tow: Painter, val car: Painter)
 
 @Composable
 private fun GoogleMapView(
@@ -109,6 +113,9 @@ private fun GoogleMapView(
     Reports(position, onCenter, onDrag)
     // Looking around for cars, the map stays north up, which keeps the vehicles on it pointing right.
     val northUp = route.browsing || route.truck != null
+    // Loaded out here, never inside a marker: asked for there, Compose parks the main thread for a picture that
+    // only that thread can finish loading, and the app freezes.
+    val pictures = VehiclePictures(painterResource(Res.drawable.map_tow_truck), painterResource(Res.drawable.map_car))
     GoogleMap(
         modifier,
         cameraPositionState = position,
@@ -129,7 +136,7 @@ private fun GoogleMapView(
             onReady()
         },
     ) {
-        Drawing(route, onPin)
+        Drawing(route, pictures, onPin)
     }
 }
 
@@ -148,14 +155,14 @@ private fun Reports(position: CameraPositionState, onCenter: (LatLng) -> Unit, o
 
 @Composable
 @GoogleMapComposable
-private fun Drawing(route: RouteDrawing, onPin: (String) -> Unit) {
+private fun Drawing(route: RouteDrawing, pictures: VehiclePictures, onPin: (String) -> Unit) {
     val accent: Color = TowAlong.colors.route
     val ink: Color = TowAlong.colors.content
     val paper: Color = TowAlong.colors.background
     if (route.line.size > 1) {
         val points = route.line.map { it.google() }
         // A white line under the coloured one edges it.
-        listOf(Color.White to 14.dp, accent to 8.dp).forEachIndexed { i, (color, width) ->
+        listOf(Color.White to 7.dp, accent to 4.dp).forEachIndexed { i, (color, width) ->
             val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { width.toPx() }
             Polyline(
                 points, color = color, width = pixels, zIndex = i.toFloat(), jointType = JointType.ROUND,
@@ -163,10 +170,10 @@ private fun Drawing(route: RouteDrawing, onPin: (String) -> Unit) {
             )
         }
     }
-    route.pins.forEach { pin -> key(pin.id) { CarMarker(pin, accent) { onPin(pin.id) } } }
+    route.pins.forEach { pin -> key(pin.id) { CarMarker(pin, pictures, accent) { onPin(pin.id) } } }
     route.pickup?.let { LetterMarker(it, "A", accent, Color.White) }
     route.dropoff?.let { LetterMarker(it, "B", ink, paper) }
-    route.truck?.let { TruckMarker(it, route.truckHeading) }
+    route.truck?.let { TruckMarker(it, route.truckHeading, pictures.tow) }
 }
 
 /** A lettered pin standing on [at], as on the Mapbox map. */
@@ -195,7 +202,7 @@ private fun LetterMarker(at: LatLng, letter: String, fill: Color, onFill: Color)
 /** A car turned to its heading. The one picked has a glow under it. */
 @Composable
 @GoogleMapComposable
-private fun CarMarker(pin: MapPin, accent: Color, onClick: () -> Unit) {
+private fun CarMarker(pin: MapPin, pictures: VehiclePictures, accent: Color, onClick: () -> Unit) {
     MarkerComposable(
         pin.selected, pin.tow,
         state = rememberUpdatedMarkerState(pin.at.google()),
@@ -214,9 +221,9 @@ private fun CarMarker(pin: MapPin, accent: Color, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             if (pin.tow) {
-                Image(painterResource(Res.drawable.map_tow_truck), null, Modifier.size(width = 24.dp, height = 44.dp))
+                Image(pictures.tow, null, Modifier.size(width = 24.dp, height = 44.dp))
             } else {
-                Image(painterResource(Res.drawable.map_car), null, Modifier.size(width = 32.dp, height = 59.dp))
+                Image(pictures.car, null, Modifier.size(width = 32.dp, height = 59.dp))
             }
         }
     }
@@ -225,7 +232,7 @@ private fun CarMarker(pin: MapPin, accent: Color, onClick: () -> Unit) {
 /** The tow truck being followed, centred on where it is and facing where it is going. */
 @Composable
 @GoogleMapComposable
-private fun TruckMarker(at: LatLng, heading: Float) {
+private fun TruckMarker(at: LatLng, heading: Float, picture: Painter) {
     MarkerComposable(
         state = rememberUpdatedMarkerState(at.google()),
         anchor = Offset(0.5f, 0.5f),
@@ -234,6 +241,6 @@ private fun TruckMarker(at: LatLng, heading: Float) {
         zIndex = 5f,
         contentDescription = "Tow truck",
     ) {
-        Image(painterResource(Res.drawable.map_tow_truck), null, Modifier.size(width = 24.dp, height = 44.dp))
+        Image(picture, null, Modifier.size(width = 24.dp, height = 44.dp))
     }
 }

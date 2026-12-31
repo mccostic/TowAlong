@@ -138,7 +138,7 @@
     <string name="route">Route</string>
     <string name="finding_you">Finding you…</string>
     <string name="current_location">Choose current location</string>
-    <string name="no_mapbox">This build has no Mapbox token, so only New Brunswick towns can be searched.</string>
+    <string name="no_map_key">This build has no map key, so only New Brunswick towns can be searched.</string>
     <string name="go_to_my_location">Go to my location</string>
     <string name="move_map">Move the map to the spot</string>
     <string name="confirm_location">Confirm location</string>

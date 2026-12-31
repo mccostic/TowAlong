@@ -150,7 +150,7 @@ private fun SearchScreen(
             Column(verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
                 if (!mapAvailable) {
                     TowAlongText(
-                        stringResource(Res.string.no_mapbox),
+                        stringResource(Res.string.no_map_key),
                         role = TextRole.BodySmall, muted = true,
                     )
                 }
