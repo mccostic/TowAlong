@@ -17,9 +17,9 @@ val releaseKey = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 val version = Properties().apply { rootProject.file("version.properties").inputStream().use(::load) }
-val featureName: String = version.getProperty("featureName").trim()
-require(featureName.matches(Regex("[a-z0-9]+(-[a-z0-9]+)*"))) {
-    "featureName in version.properties must be lower-case letters, digits and dashes, not \"$featureName\""
+val featureSuffix: String = version.getProperty("versionNameSuffix").trim()
+require(featureSuffix.matches(Regex("(-[a-z0-9]+)+"))) {
+    "versionNameSuffix in version.properties must be like -payment, not \"$featureSuffix\""
 }
 // Zero where there is no git history, such as a downloaded zip.
 val commits = providers.exec {
@@ -68,7 +68,7 @@ android {
         create("feature") {
             dimension = "env"
             isDefault = true
-            versionNameSuffix = "-$featureName"
+            versionNameSuffix = featureSuffix
         }
         create("uat") {
             dimension = "env"
