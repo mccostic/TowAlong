@@ -15,6 +15,14 @@ import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
+/** As much of one message as is logged: about a screenful. */
+private const val LOGGED_CHARS = 4_000
+
+// A long route's reply is hundreds of thousands of characters, and writing it all out, on the main thread, stalls the app.
+private fun shortened(message: String): String =
+    if (message.length <= LOGGED_CHARS) message
+    else message.take(LOGGED_CHARS) + "\n… ${message.length - LOGGED_CHARS} more characters not logged"
+
 /** Builds the app's HTTP client. With [logRequests], every request and reply is written to [logger]. */
 class HttpClientFactory(private val logger: AppLogger, private val logRequests: Boolean) {
 
@@ -43,7 +51,7 @@ class HttpClientFactory(private val logger: AppLogger, private val logRequests: 
         if (logRequests) {
             install(Logging) {
                 logger = object : Logger {
-                    override fun log(message: String) = this@HttpClientFactory.logger.debug("Http", redact(message))
+                    override fun log(message: String) = this@HttpClientFactory.logger.debug("Http", redact(shortened(message)))
                 }
                 level = LogLevel.ALL
                 sanitizeHeader { it == HttpHeaders.Authorization || it == "X-Goog-Api-Key" }

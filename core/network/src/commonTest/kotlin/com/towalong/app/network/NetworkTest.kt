@@ -48,6 +48,16 @@ class NetworkTest {
     }
 
     @Test
+    fun aLongReplyIsCutShortInTheLogButNotForTheCaller() = runTest {
+        val body = "x".repeat(100_000)
+        val http = HttpClientFactory(logger, logRequests = true).create(MockEngine { respond(body) })
+
+        assertEquals(body, http.get("https://example.test/long").bodyAsText())
+        assertTrue(lines.any { "more characters not logged" in it })
+        assertTrue(lines.all { it.length < 4_100 })
+    }
+
+    @Test
     fun nothingIsLoggedAboutASuccessfulRequestInRelease() = runTest {
         call(HttpStatusCode.OK, logRequests = false)
         assertTrue(lines.isEmpty())
