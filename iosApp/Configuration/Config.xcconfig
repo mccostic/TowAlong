@@ -12,6 +12,12 @@ GOOGLE_URL_SCHEME=towalong-google-unset
 // "Encoded App ID" in Project settings, starting "app-1-".
 FIREBASE_URL_SCHEME=towalong-firebase-unset
 
+// Whose maps the app uses: mapbox or google.
+MAP_PROVIDER=mapbox
+// Google's keys, if you use it, go in Secrets.xcconfig too.
+GOOGLE_MAPS_API_KEY=
+GOOGLE_MAPS_SERVICES_KEY=
+
 // Your public Mapbox token goes in Secrets.xcconfig, next to this file, which is not committed.
 MAPBOX_ACCESS_TOKEN=
 #include? "Secrets.xcconfig"

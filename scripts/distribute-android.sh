@@ -16,7 +16,9 @@ config=androidApp/google-services.json
 
 command -v firebase >/dev/null || { echo "Install the Firebase CLI first: npm install -g firebase-tools" >&2; exit 1; }
 [ -f "$config" ] || { echo "$config is missing, so the app would only run in demo mode." >&2; exit 1; }
-[ -f androidApp/src/main/res/values/mapbox.xml ] || { echo "androidApp/src/main/res/values/mapbox.xml is missing, so there would be no map." >&2; exit 1; }
+provider=$(sed -n 's/^towalong.mapProvider=//p' gradle.properties)
+if [ "$provider" = google ]; then keys=google_maps.xml; else keys=mapbox.xml; fi
+[ -f "androidApp/src/main/res/values/$keys" ] || { echo "androidApp/src/main/res/values/$keys is missing, so there would be no map: see docs/maps.md." >&2; exit 1; }
 [ -f keystore.properties ] || { echo "keystore.properties is missing: see 'Sending test builds' in docs/firebase-setup.md." >&2; exit 1; }
 
 # The app's Firebase ID, read from its own settings.

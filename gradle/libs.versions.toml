@@ -25,6 +25,8 @@ credentials = "1.6.0"
 googleId = "1.2.1"
 ktor = "3.6.3"
 mapbox = "11.26.0"
+googleMaps = "20.1.0"
+googleMapsCompose = "10.1.0"
 playServicesLocation = "21.4.0"
 robolectric = "4.18.1"
 junit = "4.13.2"
@@ -79,6 +81,8 @@ ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "kto
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 # The ndk27 builds support the 16 KB memory pages Google Play requires.
+google-maps = { module = "com.google.android.gms:play-services-maps", version.ref = "googleMaps" }
+google-maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "googleMapsCompose" }
 mapbox-maps = { module = "com.mapbox.maps:android-ndk27", version.ref = "mapbox" }
 mapbox-maps-compose = { module = "com.mapbox.extension:maps-compose-ndk27", version.ref = "mapbox" }
 gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

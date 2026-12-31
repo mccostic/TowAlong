@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A1F1B0000000000000000001 /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = A1F1B0000000000000000002 /* KotlinMultiplatformLinkedPackage */; };
 		A1F1B0000000000000000007 /* MapboxMaps in Frameworks */ = {isa = PBXBuildFile; productRef = A1F1B0000000000000000006 /* MapboxMaps */; };
+		A1F1B0000000000000000007 /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = A1F1B0000000000000000009 /* GoogleMaps */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -48,6 +49,7 @@
 			files = (
 				A1F1B0000000000000000001 /* KotlinMultiplatformLinkedPackage in Frameworks */,
 				A1F1B0000000000000000007 /* MapboxMaps in Frameworks */,
+				A1F1B0000000000000000007 /* GoogleMaps in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -95,6 +97,7 @@
 			packageProductDependencies = (
 				A1F1B0000000000000000002 /* KotlinMultiplatformLinkedPackage */,
 				A1F1B0000000000000000006 /* MapboxMaps */,
+				A1F1B0000000000000000009 /* GoogleMaps */,
 			);
 			productName = iosApp;
 			productReference = DF1E17581672F90C8C171218 /* TowAlong.app */;
@@ -127,6 +130,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A1F1B0000000000000000005 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */,
+				A1F1B0000000000000000008 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */,
 				A1F1B0000000000000000003 /* XCLocalSwiftPackageReference "KotlinMultiplatformLinkedPackage" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -429,6 +433,14 @@
 				minimumVersion = 11.26.0;
 			};
 		};
+		A1F1B0000000000000000008 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googlemaps/ios-maps-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.4.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -440,6 +452,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1F1B0000000000000000005 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */;
 			productName = MapboxMaps;
+		};
+		A1F1B0000000000000000009 /* GoogleMaps */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F1B0000000000000000008 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */;
+			productName = GoogleMaps;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

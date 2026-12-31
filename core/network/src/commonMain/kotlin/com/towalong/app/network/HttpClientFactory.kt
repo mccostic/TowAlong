@@ -46,7 +46,7 @@ class HttpClientFactory(private val logger: AppLogger, private val logRequests: 
                     override fun log(message: String) = this@HttpClientFactory.logger.debug("Http", redact(message))
                 }
                 level = LogLevel.ALL
-                sanitizeHeader { it == HttpHeaders.Authorization }
+                sanitizeHeader { it == HttpHeaders.Authorization || it == "X-Goog-Api-Key" }
             }
         }
     }

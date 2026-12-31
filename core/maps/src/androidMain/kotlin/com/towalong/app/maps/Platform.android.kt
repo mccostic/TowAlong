@@ -27,15 +27,26 @@ import kotlinx.coroutines.tasks.await
 
 private lateinit var appContext: Context
 
-/** Mapbox's own resource name, so its map view finds the token too. */
+/**
+ * The keys are string resources, in files that are not committed. `mapbox_access_token` is Mapbox's own
+ * name, and `google_maps_api_key` is the one the manifest reads, so both map views find theirs too.
+ */
 @SuppressLint("DiscouragedApi")
 @Composable
-actual fun rememberMapboxToken(): String? {
+actual fun rememberMapsConfig(): MapsConfig {
     val context = LocalContext.current.applicationContext
     return remember {
         appContext = context
-        val id = context.resources.getIdentifier("mapbox_access_token", "string", context.packageName)
-        if (id == 0) null else context.getString(id).ifBlank { null }
+        fun text(name: String): String? {
+            val id = context.resources.getIdentifier(name, "string", context.packageName)
+            return if (id == 0) null else context.getString(id).ifBlank { null }
+        }
+        when (val provider = MapProvider.named(text("map_provider"))) {
+            MapProvider.MAPBOX -> MapsConfig(provider, text("mapbox_access_token"))
+            MapProvider.GOOGLE -> text("google_maps_api_key").let {
+                MapsConfig(provider, it, text("google_maps_services_key") ?: it)
+            }
+        }
     }
 }
 

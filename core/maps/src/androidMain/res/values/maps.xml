@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Defaults, each replaced by the app where it has a value. See docs/maps.md. -->
+<resources>
+    <string name="map_provider" translatable="false">mapbox</string>
+    <string name="google_maps_api_key" translatable="false" />
+    <string name="google_maps_services_key" translatable="false" />
+</resources>

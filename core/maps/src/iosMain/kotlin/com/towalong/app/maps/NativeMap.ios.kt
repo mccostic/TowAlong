@@ -12,8 +12,8 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIView
 
 /*
- * Mapbox's iOS SDK is Swift only, which Kotlin cannot call. The app implements these in Swift and
- * hands them over at launch.
+ * Mapbox's iOS SDK is Swift only, which Kotlin cannot call, and Google's is linked by the app too. The app
+ * implements these in Swift for each and hands them over at launch.
  */
 
 interface MapViewHandle {
@@ -42,22 +42,34 @@ interface MapViewProvider {
 }
 
 object NativeMaps {
-    var provider: MapViewProvider? = null
+    var mapbox: MapViewProvider? = null
+    var google: MapViewProvider? = null
+}
+
+internal actual fun mapEngine(config: MapsConfig): MapEngine = when (config.provider) {
+    MapProvider.MAPBOX -> SwiftMapEngine(NativeMaps.mapbox.takeIf { config.key != null }, TOWALONG_MAP_STYLE)
+    MapProvider.GOOGLE -> SwiftMapEngine(NativeMaps.google.takeIf { config.key != null }, GOOGLE_MAP_STYLE)
+}
+
+private class SwiftMapEngine(private val provider: MapViewProvider?, private val style: String) : MapEngine {
+    override val available get() = provider != null
+
+    @Composable
+    override fun Map(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
+        val map = provider ?: return
+        SwiftMap(map, style, scene, onCenter, modifier, route, onReady, onPin, camera, onDrag)
+    }
 }
 
 @Composable
-internal actual fun isMapAvailable(): Boolean = NativeMaps.provider != null && rememberMapboxToken() != null
-
-@Composable
-internal actual fun NativeMap(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
-    val provider = NativeMaps.provider ?: return
+private fun SwiftMap(provider: MapViewProvider, style: String, scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
     val report = rememberUpdatedState(onCenter)
     val ready = rememberUpdatedState(onReady)
     val pressed = rememberUpdatedState(onPin)
     val dragged = rememberUpdatedState(onDrag)
     val map = remember {
         provider.makeMap(
-            style = TOWALONG_MAP_STYLE,
+            style = style,
             onCenter = { latitude, longitude -> report.value(LatLng(latitude, longitude)) },
             onReady = { ready.value() },
             onPin = { pressed.value(it) },

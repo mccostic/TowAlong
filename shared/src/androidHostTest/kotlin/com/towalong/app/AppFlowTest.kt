@@ -1,5 +1,6 @@
 package com.towalong.app
 
+import com.towalong.app.maps.MapsConfig
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -55,7 +56,7 @@ class AppFlowTest {
     @Test
     fun createAnAccountBookATruckAndSignOut() {
         // The vehicle list comes from the network, which a test must not depend on.
-        initKoin(firebase = false, mapboxToken = null)
+        initKoin(firebase = false, maps = MapsConfig())
         loadKoinModules(module { single<VehicleCatalog> { FixedCatalog } })
         // The slides advance by themselves, so the screen is never idle: step the clock by hand.
         compose.mainClock.autoAdvance = false

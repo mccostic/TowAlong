@@ -22,6 +22,7 @@ admin/public/app.js
 .firebase/
 # Your Mapbox token
 androidApp/src/main/res/values/mapbox.xml
+androidApp/src/main/res/values/google_maps.xml
 iosApp/Configuration/Secrets.xcconfig
 
 # Emulator logs
