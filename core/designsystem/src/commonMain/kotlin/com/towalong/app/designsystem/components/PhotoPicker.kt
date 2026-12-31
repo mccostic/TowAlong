@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +17,9 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberCameraPickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /**
  * Returns a function that asks for pictures: one from the camera, or up to [max] from the library. They come

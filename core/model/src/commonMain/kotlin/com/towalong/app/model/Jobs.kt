@@ -18,14 +18,18 @@ data class Trip(
     val priceCad: Int?,
     /** What customers have made of the company so far. */
     val rating: Rating = Rating(),
-)
+) {
+    /** When the listing comes down by itself. */
+    val expiresAt: Instant get() = departure + LISTING_TIME
+
+    companion object {
+        /** As long as a listing lasts. The server holds the same number, in `firebase/functions/expire.js`. */
+        val LISTING_TIME = 1.hours
+    }
+}
 
 /** "I'm here, heading there." The truck is taken to be leaving now. */
-data class TripDraft(
-    val origin: Place,
-    val destination: Place,
-    val priceCad: Int?,
-)
+data class TripDraft(val origin: Place, val destination: Place, val priceCad: Int?)
 
 data class TowRequest(
     val pickup: Place,
@@ -43,6 +47,7 @@ data class TowRequest(
 
     companion object {
         const val MAX_VEHICLES = 4
+
         /** For each vehicle. */
         const val MAX_PHOTOS = 4
         const val MAX_NOTE = 1000
@@ -51,21 +56,30 @@ data class TowRequest(
 
 enum class JobStatus {
     OPEN,
+
     /** The truck the customer booked turned it down; it waits for the customer to say what next. */
     DECLINED,
     ACCEPTED,
+
     /** On the way to the pick-up. */
     EN_ROUTE,
+
     /** At the pick-up, before the vehicle is on the truck. */
     AT_PICKUP,
     LOADED,
+
     /** Loaded and on the way to the drop-off. */
     IN_TRANSIT,
+
     /** At the drop-off, where the delivery picture is taken. */
     ARRIVED,
-    DELIVERED, CANCELLED,
+    DELIVERED,
+    CANCELLED,
+
     /** Nobody took it in time. It follows from the times, see [Job.asOf], and is stored only once asked for again. */
-    EXPIRED;
+    EXPIRED,
+
+    ;
 
     val isFinished: Boolean get() = this == DELIVERED || this == CANCELLED || this == EXPIRED
 

@@ -1,10 +1,10 @@
 package com.towalong.app.maps
 
-import com.towalong.app.model.Problem
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
+import com.towalong.app.model.Problem
 import com.towalong.app.network.AppLogger
 import com.towalong.app.network.HttpClientFactory
 import io.ktor.client.engine.mock.MockEngine
@@ -22,11 +22,10 @@ private object Quiet : AppLogger {
 }
 
 class MapboxTest {
-    private fun mapbox(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
-        run {
-            val engine = MockEngine { respond(body, status, headersOf(HttpHeaders.ContentType, "application/json")) }
-            Mapbox(HttpClientFactory(Quiet, logRequests = false).create(engine), Quiet, "pk.test")
-        }
+    private fun mapbox(body: String, status: HttpStatusCode = HttpStatusCode.OK) = run {
+        val engine = MockEngine { respond(body, status, headersOf(HttpHeaders.ContentType, "application/json")) }
+        Mapbox(HttpClientFactory(Quiet, logRequests = false).create(engine), Quiet, "pk.test")
+    }
 
     private val moncton = Place("Moncton", LatLng(46.09, -64.78))
     private val fredericton = Place("Fredericton", LatLng(45.96, -66.64))

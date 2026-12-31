@@ -1,8 +1,8 @@
 package com.towalong.app.feature.account
 
-import com.towalong.app.model.Rating
 import com.towalong.app.model.AppError
 import com.towalong.app.model.ProviderDetails
+import com.towalong.app.model.Rating
 import com.towalong.app.model.Role
 
 data class AccountState(

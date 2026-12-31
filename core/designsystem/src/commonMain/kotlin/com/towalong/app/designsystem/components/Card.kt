@@ -1,7 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import com.towalong.app.designsystem.styles.CardVariant
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import com.towalong.app.designsystem.styles.CardVariant
+import com.towalong.app.designsystem.theme.TowAlong
 
 /** Groups related content. With [onClick] the whole card is one button. */
 @Composable
@@ -25,7 +25,9 @@ fun TowAlongCard(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val state = rememberUpdatedStyleState(interactions) {}
-    val click = if (onClick == null) Modifier else {
+    val click = if (onClick == null) {
+        Modifier
+    } else {
         Modifier.clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
     }
     Column(

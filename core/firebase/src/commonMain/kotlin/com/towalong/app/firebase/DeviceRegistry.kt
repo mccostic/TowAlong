@@ -1,9 +1,9 @@
 package com.towalong.app.firebase
 
-import kotlinx.coroutines.flow.Flow
 import com.towalong.app.data.Telemetry
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged

@@ -6,8 +6,10 @@ enum class VehicleClass { MOTORCYCLE, CAR, SUV, PICKUP, VAN }
 enum class VehicleStatus {
     /** Starts and drives. */
     RUNS,
+
     /** Doesn't start, but can be put in neutral and rolled. */
     ROLLS,
+
     /** Has to be lifted on. */
     IMMOBILE,
 }

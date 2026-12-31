@@ -29,7 +29,11 @@ internal expect fun mapEngine(config: MapsConfig): MapEngine
 @Composable
 internal fun isMapAvailable(): Boolean = koinInject<MapEngine>().available
 
-/** The provider's own view. [scene] moves the camera; [route] is drawn over it and can change without moving it. [onPin] is told the id of a pin pressed, or nothing when the map itself is. [onCenter] reports what is in the middle as the person moves it. */
+/**
+ * The provider's own view. [scene] moves the camera; [route] is drawn over it and can change without moving it.
+ * [onPin] is told the id of a pin pressed, or nothing when the map itself is. [onCenter] reports what is in the
+ * middle as the person moves it.
+ */
 @Composable
 internal fun NativeMap(
     scene: MapScene,

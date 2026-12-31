@@ -1,48 +1,44 @@
 package com.towalong.app
 
-import org.koin.compose.koinInject
-import com.towalong.app.designsystem.ProvideAppLanguage
-import com.towalong.app.data.LanguageSettings
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.designsystem.components.TowAlongEmptyState
-import com.towalong.app.designsystem.components.TowAlongIcons
-import com.towalong.app.designsystem.patterns.message
-import com.towalong.app.designsystem.components.Tone
-import com.towalong.app.designsystem.components.TowAlongAlert
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import com.towalong.app.designsystem.components.TowAlongSkeletonText
-import com.towalong.app.designsystem.components.TowAlongSkeletonField
-import com.towalong.app.designsystem.components.TowAlongSkeletonCircle
-import com.towalong.app.designsystem.components.TowAlongSkeletonButton
-import com.towalong.app.designsystem.components.TowAlongScaffold
-import com.towalong.app.designsystem.components.TowAlongLoading
-import com.towalong.app.designsystem.components.TowAlongDivider
-import com.towalong.app.designsystem.components.TextRole
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.towalong.app.data.LanguageSettings
+import com.towalong.app.designsystem.ProvideAppLanguage
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongAlert
 import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongDivider
+import com.towalong.app.designsystem.components.TowAlongEmptyState
+import com.towalong.app.designsystem.components.TowAlongIcons
+import com.towalong.app.designsystem.components.TowAlongLoading
+import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonCircle
+import com.towalong.app.designsystem.components.TowAlongSkeletonField
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import com.towalong.app.designsystem.patterns.message
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
@@ -51,7 +47,11 @@ import com.towalong.app.feature.account.AccountScreen
 import com.towalong.app.feature.auth.AuthScreen
 import com.towalong.app.feature.auth.OnboardingScreen
 import com.towalong.app.maps.rememberMapsConfig
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 @Composable
 fun App() {
@@ -108,22 +108,28 @@ private fun SignedOut(welcome: Welcome) {
 private fun SignedInOrStarting(current: RootState, viewModel: RootViewModel) {
     when (current) {
         RootState.Loading -> StartSkeleton()
+
         RootState.SignedOut -> Unit
+
         is RootState.NeedsProfile -> FreshViewModels("setup-${current.userId}") { AccountScreen(isSetUp = false) }
+
         is RootState.Ready -> FreshViewModels("home-${current.userId}-${current.isCompany}") {
             if (!demoMode) AskForNotifications()
             MainScaffold(current.isCompany)
         }
+
         is RootState.Suspended -> TowAlongScreen(
             actions = {
                 TowAlongButton(stringResource(Res.string.sign_out), viewModel::signOut, Modifier.fillMaxWidth(), size = ButtonSize.Large)
             },
         ) {
             TowAlongEmptyState(
-                TowAlongIcons.Info, stringResource(Res.string.suspended_title),
+                TowAlongIcons.Info,
+                stringResource(Res.string.suspended_title),
                 stringResource(Res.string.suspended_body),
             )
         }
+
         is RootState.Unavailable -> TowAlongScreen {
             // All there is to show, so it stays on the page.
             TowAlongAlert(current.error.message(), tone = Tone.Danger)

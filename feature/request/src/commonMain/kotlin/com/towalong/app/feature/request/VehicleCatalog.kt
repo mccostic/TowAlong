@@ -65,12 +65,11 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
         return answer.fold({ it }, { emptyList() })
     }
 
-    private suspend fun menu(path: String): List<String> =
-        cache[path] ?: http.get("https://www.fueleconomy.gov/ws/rest/vehicle/menu/$path")
-            .body<Menu>()
-            .menuItem
-            .map { it.value }
-            .also { cache[path] = it }
+    private suspend fun menu(path: String): List<String> = cache[path] ?: http.get("https://www.fueleconomy.gov/ws/rest/vehicle/menu/$path")
+        .body<Menu>()
+        .menuItem
+        .map { it.value }
+        .also { cache[path] = it }
 
     override suspend fun models(make: String, vehicleClass: VehicleClass): Outcome<List<String>> =
         list(vehicleClass, { "GetModelsForMakeYear/make/${make.encodeURLPathPart()}/vehicletype/$it" }) { it.modelName }
@@ -93,7 +92,8 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
                 val width = row.number("OW")
                 val height = row.number("OH")
                 VehicleSpecs(
-                    heaviest, trims.minOf { it.first },
+                    heaviest,
+                    trims.minOf { it.first },
                     if (length != null && width != null && height != null) VehicleSize(length, width, height) else null,
                 )
             }
@@ -134,13 +134,10 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
         VehicleClass.VAN -> listOf("mpv", "truck")
     }
 
-    private suspend fun list(
-        vehicleClass: VehicleClass,
-        path: (type: String) -> String,
-        name: (Row) -> String?,
-    ): Outcome<List<String>> = safeApiCall("The vehicle list", logger) {
-        types(vehicleClass).flatMap { fetch(path(it), name) }.distinct()
-    }
+    private suspend fun list(vehicleClass: VehicleClass, path: (type: String) -> String, name: (Row) -> String?): Outcome<List<String>> =
+        safeApiCall("The vehicle list", logger) {
+            types(vehicleClass).flatMap { fetch(path(it), name) }.distinct()
+        }
 
     private suspend fun fetch(path: String, name: (Row) -> String?): List<String> {
         cache[path]?.let { return it }
@@ -160,10 +157,7 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
     private class Answer(@SerialName("Results") val results: List<Row>)
 
     @Serializable
-    private class Row(
-        @SerialName("MakeName") val makeName: String? = null,
-        @SerialName("Model_Name") val modelName: String? = null,
-    )
+    private class Row(@SerialName("MakeName") val makeName: String? = null, @SerialName("Model_Name") val modelName: String? = null)
 
     @Serializable
     private class Menu(val menuItem: List<MenuItem>)
@@ -175,7 +169,13 @@ internal class VpicCatalog(private val http: HttpClient, private val logger: App
         /** vPIC shouts its makes: "MERCEDES-BENZ". Short ones such as BMW and GMC stay as they are. */
         fun readable(make: String): String = make.split(" ").joinToString(" ") { word ->
             word.split("-").joinToString("-") { part ->
-                if (part.startsWith("(") || part.length <= 3 && part != "KIA") part else part.lowercase().replaceFirstChar { it.uppercase() }
+                if (part.startsWith("(") ||
+                    (part.length <= 3 && part != "KIA")
+                ) {
+                    part
+                } else {
+                    part.lowercase().replaceFirstChar { it.uppercase() }
+                }
             }
         }
     }

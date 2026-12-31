@@ -1,9 +1,5 @@
 package com.towalong.app.designsystem
 
-import org.jetbrains.compose.resources.stringArrayResource
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.runtime.Composable
 import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentKind
@@ -17,6 +13,10 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** Such as "Jan 12, 14:05", in the order the language puts it. */
 @Composable
@@ -35,43 +35,43 @@ fun Instant.clockLabel(zone: TimeZone = TimeZoneContext.System.currentTimeZone()
 
 val TruckType.label: String
     @Composable get() = stringResource(
-    when (this) {
-        TruckType.FLATBED -> Res.string.truck_flatbed
-        TruckType.WHEEL_LIFT -> Res.string.truck_wheel_lift
-    },
-)
+        when (this) {
+            TruckType.FLATBED -> Res.string.truck_flatbed
+            TruckType.WHEEL_LIFT -> Res.string.truck_wheel_lift
+        },
+    )
 
 val DocumentKind.label: String
     @Composable get() = stringResource(
-    when (this) {
-        DocumentKind.DRIVER_LICENCE -> Res.string.doc_licence
-        DocumentKind.VEHICLE_REGISTRATION -> Res.string.doc_registration
-        DocumentKind.INSURANCE -> Res.string.doc_insurance
-    },
-)
+        when (this) {
+            DocumentKind.DRIVER_LICENCE -> Res.string.doc_licence
+            DocumentKind.VEHICLE_REGISTRATION -> Res.string.doc_registration
+            DocumentKind.INSURANCE -> Res.string.doc_insurance
+        },
+    )
 
 val VehicleStatus.label: String
     @Composable get() = stringResource(
-    when (this) {
-        VehicleStatus.RUNS -> Res.string.status_runs
-        VehicleStatus.ROLLS -> Res.string.status_rolls
-        VehicleStatus.IMMOBILE -> Res.string.status_immobile
-    },
-)
+        when (this) {
+            VehicleStatus.RUNS -> Res.string.status_runs
+            VehicleStatus.ROLLS -> Res.string.status_rolls
+            VehicleStatus.IMMOBILE -> Res.string.status_immobile
+        },
+    )
 
 val VehicleSize.label: String
     @Composable get() = stringResource(Res.string.vehicle_size, lengthCm, widthCm, heightCm)
 
 val VehicleClass.label: String
     @Composable get() = stringResource(
-    when (this) {
-        VehicleClass.MOTORCYCLE -> Res.string.class_motorcycle
-        VehicleClass.CAR -> Res.string.class_car
-        VehicleClass.SUV -> Res.string.class_suv
-        VehicleClass.PICKUP -> Res.string.class_pickup
-        VehicleClass.VAN -> Res.string.class_van
-    },
-)
+        when (this) {
+            VehicleClass.MOTORCYCLE -> Res.string.class_motorcycle
+            VehicleClass.CAR -> Res.string.class_car
+            VehicleClass.SUV -> Res.string.class_suv
+            VehicleClass.PICKUP -> Res.string.class_pickup
+            VehicleClass.VAN -> Res.string.class_van
+        },
+    )
 
 /** Typical weights, so a customer doesn't have to know theirs. */
 val VehicleClass.typicalWeightKg: Int
@@ -85,28 +85,28 @@ val VehicleClass.typicalWeightKg: Int
 
 val JobStatus.label: String
     @Composable get() = stringResource(
-    when (this) {
-        JobStatus.OPEN -> Res.string.job_open
-        JobStatus.DECLINED -> Res.string.job_declined
-        JobStatus.ACCEPTED -> Res.string.job_accepted
-        JobStatus.EN_ROUTE -> Res.string.job_en_route
-        JobStatus.AT_PICKUP -> Res.string.job_at_pickup
-        JobStatus.LOADED -> Res.string.job_loaded
-        JobStatus.IN_TRANSIT -> Res.string.job_in_transit
-        JobStatus.ARRIVED -> Res.string.job_arrived
-        JobStatus.DELIVERED -> Res.string.job_delivered
-        JobStatus.CANCELLED -> Res.string.job_cancelled
-        JobStatus.EXPIRED -> Res.string.job_expired
-    },
-)
+        when (this) {
+            JobStatus.OPEN -> Res.string.job_open
+            JobStatus.DECLINED -> Res.string.job_declined
+            JobStatus.ACCEPTED -> Res.string.job_accepted
+            JobStatus.EN_ROUTE -> Res.string.job_en_route
+            JobStatus.AT_PICKUP -> Res.string.job_at_pickup
+            JobStatus.LOADED -> Res.string.job_loaded
+            JobStatus.IN_TRANSIT -> Res.string.job_in_transit
+            JobStatus.ARRIVED -> Res.string.job_arrived
+            JobStatus.DELIVERED -> Res.string.job_delivered
+            JobStatus.CANCELLED -> Res.string.job_cancelled
+            JobStatus.EXPIRED -> Res.string.job_expired
+        },
+    )
 
 val Job.routeLabel: String get() = "${request.pickup.name} → ${request.dropoff.name}"
 
 val Availability.label: String
     @Composable get() = stringResource(
-    when (this) {
-        Availability.AVAILABLE -> Res.string.availability_available
-        Availability.ON_JOB -> Res.string.availability_on_job
-        Availability.NOT_AVAILABLE -> Res.string.availability_not_available
-    },
-)
+        when (this) {
+            Availability.AVAILABLE -> Res.string.availability_available
+            Availability.ON_JOB -> Res.string.availability_on_job
+            Availability.NOT_AVAILABLE -> Res.string.availability_not_available
+        },
+    )

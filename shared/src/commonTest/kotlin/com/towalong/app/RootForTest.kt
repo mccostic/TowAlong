@@ -12,7 +12,10 @@ import kotlin.test.assertEquals
 class RootForTest {
 
     private fun company(status: ProviderStatus) = Profile(
-        "b", "Bo", "5065550100", Role.TOWING_COMPANY,
+        "b",
+        "Bo",
+        "5065550100",
+        Role.TOWING_COMPANY,
         ProviderDetails("Bo Towing", Truck(TruckType.FLATBED, 3500), status),
     )
 

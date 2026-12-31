@@ -75,3 +75,25 @@ cd firebase && npm ci && npm test    # security rules on the local emulator; nee
 - Renewing documents once a company is approved (for example when insurance expires).
 - "Added minutes" is an estimate, not real driving time.
 - Live truck tracking, and sending push notifications (phones register for them).
+
+## Formatting and linting
+
+[ktlint](https://pinterest.github.io/ktlint/) (run by Spotless) formats the Kotlin, as set in `.editorconfig`, and
+[detekt](https://detekt.dev) lints it, as set in `config/detekt.yml`. CI runs both. Before pushing:
+
+```bash
+./gradlew spotlessApply detekt
+```
+
+The commit that first formatted everything is listed in `.git-blame-ignore-revs`. To skip it in `git blame`:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+## Seeing network traffic
+
+A debug build records its HTTP requests and replies with [KtorMonitor](https://github.com/CosminMihuMDC/KtorMonitor).
+Open it from **Settings → Network inspector**, or from its notification. It shows what goes through the app's Ktor
+client (routes, addresses, vehicle details), not Firebase or the map SDKs. Keys in headers are hidden, but one in a
+URL shows. Release builds get an empty version instead: on Android by build type, on iOS by Xcode's configuration.

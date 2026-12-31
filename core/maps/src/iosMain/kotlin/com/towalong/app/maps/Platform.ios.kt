@@ -2,22 +2,21 @@
 
 package com.towalong.app.maps
 
-import platform.CoreLocation.kCLLocationAccuracyBestForNavigation
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.channels.awaitClose
-import com.towalong.app.model.Problem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.towalong.app.data.DeviceLocation
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
 import kotlin.coroutines.resume
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import platform.CoreLocation.CLLocation
@@ -26,6 +25,7 @@ import platform.CoreLocation.CLLocationManagerDelegateProtocol
 import platform.CoreLocation.kCLAuthorizationStatusDenied
 import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.CoreLocation.kCLAuthorizationStatusRestricted
+import platform.CoreLocation.kCLLocationAccuracyBestForNavigation
 import platform.Foundation.NSBundle
 import platform.Foundation.NSError
 import platform.darwin.NSObject
@@ -63,7 +63,8 @@ internal actual fun followLocation(notice: TrackingNotice): Flow<LatLng> = callb
 }.flowOn(Dispatchers.Main)
 
 private class Follower(private var moved: ((LatLng) -> Unit)?, private val refused: () -> Unit) :
-    NSObject(), CLLocationManagerDelegateProtocol {
+    NSObject(),
+    CLLocationManagerDelegateProtocol {
     fun stop() {
         moved = null
     }
@@ -107,7 +108,9 @@ internal actual fun deviceLocation(): DeviceLocation = object : DeviceLocation {
 
 private val denied = Outcome.Failure(AppError.Invalid(Problem.LOCATION_DENIED_IN_SETTINGS))
 
-private class Delegate(private val done: (Outcome<LatLng>) -> Unit) : NSObject(), CLLocationManagerDelegateProtocol {
+private class Delegate(private val done: (Outcome<LatLng>) -> Unit) :
+    NSObject(),
+    CLLocationManagerDelegateProtocol {
     // Called once when the delegate is set, and again when the person answers.
     override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
         when (manager.authorizationStatus) {

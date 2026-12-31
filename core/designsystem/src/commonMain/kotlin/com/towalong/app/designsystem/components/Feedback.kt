@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import com.towalong.app.designsystem.theme.LocalContentColor
-import com.towalong.app.designsystem.theme.TowAlong
-import com.towalong.app.designsystem.tokens.TowAlongColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +22,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.towalong.app.designsystem.theme.LocalContentColor
+import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.designsystem.tokens.TowAlongColors
 
 enum class Tone(
     internal val foreground: TowAlongColors.() -> Color,
@@ -76,7 +76,11 @@ fun TowAlongAlert(message: String, modifier: Modifier = Modifier, tone: Tone = T
 @Composable
 fun TowAlongProgressBar(progress: Float, modifier: Modifier = Modifier) {
     val fraction = progress.coerceIn(0f, 1f)
-    Box(modifier.fillMaxWidth().height(TowAlong.spacing.sm).background(TowAlong.colors.surfaceMuted, CircleShape).progressSemantics(fraction)) {
+    Box(
+        modifier.fillMaxWidth().height(
+            TowAlong.spacing.sm,
+        ).background(TowAlong.colors.surfaceMuted, CircleShape).progressSemantics(fraction),
+    ) {
         Box(Modifier.fillMaxWidth(fraction).height(TowAlong.spacing.sm).background(TowAlong.colors.primary, CircleShape))
     }
 }

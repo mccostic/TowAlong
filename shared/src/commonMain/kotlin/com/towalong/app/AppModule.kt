@@ -1,22 +1,22 @@
 package com.towalong.app
 
-import kotlinx.coroutines.flow.map
 import androidx.compose.ui.text.intl.Locale
-import com.towalong.app.data.LanguageStore
-import com.towalong.app.data.LanguageSettings
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
+import com.towalong.app.data.LanguageSettings
+import com.towalong.app.data.LanguageStore
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TripRepository
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.feature.account.accountModule
-import com.towalong.app.feature.settings.settingsModule
 import com.towalong.app.feature.auth.authModule
 import com.towalong.app.feature.drive.driveModule
 import com.towalong.app.feature.jobs.jobsModule
 import com.towalong.app.feature.request.requestModule
+import com.towalong.app.feature.settings.settingsModule
 import com.towalong.app.firebase.FirebaseBackend
+import com.towalong.app.inspector.installNetworkInspector
 import com.towalong.app.maps.MapsConfig
 import com.towalong.app.maps.mapsModule
 import com.towalong.app.network.networkModule
@@ -24,6 +24,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModelOf
@@ -36,7 +37,10 @@ internal var demoMode = true
 
 private val demoModule = module {
     single { DemoBackend(router = get()) } binds arrayOf(
-        AuthRepository::class, ProfileRepository::class, TripRepository::class, JobRepository::class,
+        AuthRepository::class,
+        ProfileRepository::class,
+        TripRepository::class,
+        JobRepository::class,
     )
 }
 
@@ -67,18 +71,17 @@ private val appModule = module {
 
 private var started = false
 
-internal fun initKoin(
-    firebase: Boolean,
-    maps: MapsConfig,
-    debugging: Boolean = false,
-    languages: LanguageStore? = null,
-) {
+internal fun initKoin(firebase: Boolean, maps: MapsConfig, debugging: Boolean = false, languages: LanguageStore? = null) {
     if (started) return
     started = true
     demoMode = !firebase
     startKoin {
         modules(
-            appModule, module { single { LanguageSettings(languages) } }, networkModule(debugging), mapsModule(maps), if (firebase) firebaseModule else demoModule,
+            appModule,
+            module {
+                single { LanguageSettings(languages) }
+            },
+            networkModule(debugging) { installNetworkInspector() }, mapsModule(maps), if (firebase) firebaseModule else demoModule,
             authModule, accountModule, requestModule, jobsModule, driveModule, settingsModule,
         )
     }

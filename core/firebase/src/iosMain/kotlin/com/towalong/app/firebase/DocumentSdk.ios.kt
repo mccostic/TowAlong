@@ -30,10 +30,9 @@ internal actual fun documentSdk(): DocumentSdk = object : DocumentSdk {
         awaitClose { registration.remove() }
     }
 
-    override suspend fun get(path: String): Map<String, Any?>? =
-        awaitCompletion<FIRDocumentSnapshot>(::translate) { done ->
-            firestore.documentWithPath(path).getDocumentWithCompletion { snapshot, error -> done(snapshot, error) }
-        }?.fields()
+    override suspend fun get(path: String): Map<String, Any?>? = awaitCompletion<FIRDocumentSnapshot>(::translate) { done ->
+        firestore.documentWithPath(path).getDocumentWithCompletion { snapshot, error -> done(snapshot, error) }
+    }?.fields()
 
     override suspend fun set(path: String, data: Map<String, Any?>) {
         awaitCompletion<Unit>(::translate) { done ->
@@ -53,10 +52,7 @@ internal actual fun documentSdk(): DocumentSdk = object : DocumentSdk {
         }
     }
 
-    override fun observeWhere(
-        collection: String,
-        equals: Map<String, Any>,
-    ): Flow<Map<String, Map<String, Any?>>> = callbackFlow {
+    override fun observeWhere(collection: String, equals: Map<String, Any>): Flow<Map<String, Map<String, Any?>>> = callbackFlow {
         var query: FIRQuery = firestore.collectionWithPath(collection)
         equals.forEach { (field, value) -> query = query.queryWhereField(field, isEqualTo = value) }
         val registration = query.addSnapshotListenerWithIncludeMetadataChanges(true) { snapshot, error ->
@@ -90,8 +86,7 @@ internal actual fun documentSdk(): DocumentSdk = object : DocumentSdk {
 @Suppress("UNCHECKED_CAST")
 private fun Map<String, Any?>.toNative(): Map<Any?, *> = this as Map<Any?, *>
 
-private fun FIRDocumentSnapshot.fields(): Map<String, Any?>? =
-    data()?.entries?.associate { (key, value) -> key.toString() to plain(value) }
+private fun FIRDocumentSnapshot.fields(): Map<String, Any?>? = data()?.entries?.associate { (key, value) -> key.toString() to plain(value) }
 
 /** Numbers can arrive as NSNumber, which common code cannot see, including inside lists. */
 private fun plain(value: Any?): Any? = when (value) {

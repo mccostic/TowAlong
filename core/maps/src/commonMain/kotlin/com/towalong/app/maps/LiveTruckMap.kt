@@ -1,47 +1,47 @@
 package com.towalong.app.maps
 
-import com.towalong.app.model.distanceKmTo
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Clock
-import kotlin.math.roundToInt
-import kotlin.math.ceil
-import com.towalong.app.designsystem.theme.TowAlong
-import com.towalong.app.designsystem.components.TowAlongText
-import com.towalong.app.designsystem.components.TextRole
-import com.towalong.app.designsystem.clockLabel
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.background
-import com.towalong.app.data.Trip
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.rememberUpdatedState
-import towalong.core.designsystem.generated.resources.Res
-import towalong.core.designsystem.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import com.towalong.app.data.Router
+import com.towalong.app.data.Trip
+import com.towalong.app.designsystem.clockLabel
+import com.towalong.app.designsystem.components.TextRole
+import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
-import org.koin.compose.koinInject
+import com.towalong.app.model.distanceKmTo
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /**
  * The truck on its way, gliding from each place its phone reports to the next, along the road to where it is
@@ -115,10 +115,14 @@ fun LiveTruckMap(pickup: Place, dropoff: Place, collecting: Boolean, moving: Boo
     }
     val left = if (here == null) road else remaining(road, here.first)
     ControlledMap(
-        scene, Modifier.fillMaxWidth().height(360.dp),
+        scene,
+        Modifier.fillMaxWidth().height(360.dp),
         RouteDrawing(
-            pickup = pickup.location, dropoff = dropoff.location.takeUnless { collecting }, line = left,
-            truck = here?.first, truckHeading = here?.second ?: 0f,
+            pickup = pickup.location,
+            dropoff = dropoff.location.takeUnless { collecting },
+            line = left,
+            truck = here?.first,
+            truckHeading = here?.second ?: 0f,
         ),
         fullScreenTitle = stringResource(Res.string.map),
         banner = {
@@ -170,7 +174,8 @@ private fun EtaBanner(eta: Eta, collecting: Boolean) {
             }
             TowAlongText(
                 stringResource(Res.string.eta_detail, (now + eta.time).clockLabel(), distance),
-                role = TextRole.BodySmall, muted = true,
+                role = TextRole.BodySmall,
+                muted = true,
             )
         }
     }

@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.patterns
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +9,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.model.Truck
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 private val WEIGHTS = listOf(2000, 3500, 5000, 8000)
 
@@ -40,7 +40,8 @@ fun TruckWeightChoice(weightKg: Int, onChoose: (Int) -> Unit) {
             },
             stringResource(Res.string.heaviest_kg),
             helper = stringResource(Res.string.from_to_kg, Truck.WEIGHT_KG.first, Truck.WEIGHT_KG.last),
-            keyboardType = KeyboardType.Number, digitsOnly = true,
+            keyboardType = KeyboardType.Number,
+            digitsOnly = true,
         )
     }
 }

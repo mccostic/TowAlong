@@ -1,7 +1,7 @@
 package com.towalong.app.feature.settings
 
-import com.towalong.app.model.AppLanguage
 import com.towalong.app.model.AppError
+import com.towalong.app.model.AppLanguage
 import com.towalong.app.model.Place
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.Truck
@@ -27,8 +27,10 @@ sealed interface SettingsIntent {
     data class TruckChanged(val value: Truck) : SettingsIntent
     data object SaveTruck : SettingsIntent
     data class LanguageChanged(val value: AppLanguage) : SettingsIntent
+
     /** Saved as soon as switched. */
     data class SetTakingWork(val taking: Boolean) : SettingsIntent
+
     /** Where a company is taking "nearby now" jobs; a null town goes off duty. Saved as soon as chosen. */
     data class SetAvailability(val at: Place?, val radiusKm: Int) : SettingsIntent
 }

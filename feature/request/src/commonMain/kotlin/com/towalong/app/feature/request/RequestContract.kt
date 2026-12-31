@@ -1,16 +1,16 @@
 package com.towalong.app.feature.request
 
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import org.jetbrains.compose.resources.StringResource
-import com.towalong.app.model.Vehicle
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Place
 import com.towalong.app.model.TripMatch
+import com.towalong.app.model.Vehicle
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.VehicleStatus
 import kotlin.time.Instant
+import org.jetbrains.compose.resources.StringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** A vehicle already described, with its own pictures. */
 data class AddedVehicle(val vehicle: Vehicle, val photos: List<DocumentFile> = emptyList())
@@ -76,8 +76,10 @@ sealed interface RequestIntent {
     data class Edit(val form: RequestForm) : RequestIntent
     data object Next : RequestIntent
     data object DismissError : RequestIntent
+
     /** Keeps the vehicle just described and starts on another. */
     data object AddVehicle : RequestIntent
+
     /** Vehicles are numbered as they are listed: those in [RequestForm.added], then the one in the fields. */
     data class EditVehicle(val index: Int) : RequestIntent
     data class RemoveVehicle(val index: Int) : RequestIntent
@@ -90,12 +92,14 @@ sealed interface RequestIntent {
     data object Search : RequestIntent
     data class Book(val match: TripMatch) : RequestIntent
     data object SendToNearby : RequestIntent
+
     /** Fills the form from an earlier job, to be asked for again at a new time. */
     data class Repeat(val jobId: String) : RequestIntent
 }
 
 sealed interface RequestMutation {
     data class Edited(val form: RequestForm) : RequestMutation
+
     /** Another vehicle is now in the fields, taken whole. */
     data class Switched(val form: RequestForm) : RequestMutation
     data class Stepped(val step: RequestStep) : RequestMutation

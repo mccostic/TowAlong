@@ -19,12 +19,15 @@ import platform.UIKit.UIView
 interface MapViewHandle {
     val view: UIView
     fun moveCamera(center: LatLng, zoom: Double)
+
     /** Shows all of [points], keeping clear the margins given, and going no closer than [maxZoom]. */
     fun fit(points: List<LatLng>, top: Double, left: Double, bottom: Double, right: Double, maxZoom: Double)
     fun zoomBy(delta: Double)
+
     /** Puts [center] in the middle, closing in to at least [zoom] when it is given. */
     fun follow(center: LatLng, zoom: Double)
     fun draw(pickup: LatLng?, dropoff: LatLng?, line: List<LatLng>)
+
     /** The tow truck being followed; none without [at]. */
     fun drawTruck(at: LatLng?, heading: Float)
     fun drawCars(pins: List<MapPin>, browsing: Boolean)
@@ -55,14 +58,34 @@ private class SwiftMapEngine(private val provider: MapViewProvider?, private val
     override val available get() = provider != null
 
     @Composable
-    override fun Map(scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
+    override fun Map(
+        scene: MapScene,
+        onCenter: (LatLng) -> Unit,
+        modifier: Modifier,
+        route: RouteDrawing,
+        onReady: () -> Unit,
+        onPin: (String) -> Unit,
+        camera: CameraControl,
+        onDrag: () -> Unit,
+    ) {
         val map = provider ?: return
         SwiftMap(map, style, scene, onCenter, modifier, route, onReady, onPin, camera, onDrag)
     }
 }
 
 @Composable
-private fun SwiftMap(provider: MapViewProvider, style: String, scene: MapScene, onCenter: (LatLng) -> Unit, modifier: Modifier, route: RouteDrawing, onReady: () -> Unit, onPin: (String) -> Unit, camera: CameraControl, onDrag: () -> Unit) {
+private fun SwiftMap(
+    provider: MapViewProvider,
+    style: String,
+    scene: MapScene,
+    onCenter: (LatLng) -> Unit,
+    modifier: Modifier,
+    route: RouteDrawing,
+    onReady: () -> Unit,
+    onPin: (String) -> Unit,
+    camera: CameraControl,
+    onDrag: () -> Unit,
+) {
     val report = rememberUpdatedState(onCenter)
     val ready = rememberUpdatedState(onReady)
     val pressed = rememberUpdatedState(onPin)
@@ -89,7 +112,11 @@ private fun SwiftMap(provider: MapViewProvider, style: String, scene: MapScene, 
                 shown[0] = scene
                 if (scene.fit.size > 1) {
                     map.fit(
-                        scene.fit, FIT_TOP.toDouble(), FIT_LEFT.toDouble(), FIT_BOTTOM.toDouble(), FIT_RIGHT.toDouble(),
+                        scene.fit,
+                        FIT_TOP.toDouble(),
+                        FIT_LEFT.toDouble(),
+                        FIT_BOTTOM.toDouble(),
+                        FIT_RIGHT.toDouble(),
                         CLOSEST_FIT_ZOOM,
                     )
                 } else {

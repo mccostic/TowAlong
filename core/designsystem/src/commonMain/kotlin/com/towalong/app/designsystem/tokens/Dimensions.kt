@@ -16,12 +16,7 @@ data class TowAlongSpacing(
 )
 
 @Immutable
-data class TowAlongShapes(
-    val sm: Dp = 6.dp,
-    val md: Dp = 10.dp,
-    val lg: Dp = 16.dp,
-    val full: Dp = 999.dp,
-)
+data class TowAlongShapes(val sm: Dp = 6.dp, val md: Dp = 10.dp, val lg: Dp = 16.dp, val full: Dp = 999.dp)
 
 @Immutable
 data class TowAlongSizes(

@@ -42,6 +42,10 @@ dependencies {
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
 
+    // The network inspector (core:inspector): the real one in debug builds, an empty one in release.
+    debugImplementation(libs.ktor.monitor)
+    releaseImplementation(libs.ktor.monitor.noop)
+
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 }
@@ -104,7 +108,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }

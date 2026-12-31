@@ -1,76 +1,76 @@
 package com.towalong.app.feature.request
 
-import com.towalong.app.designsystem.components.TowAlongRatingSummary
-import com.towalong.app.designsystem.components.TowAlongSegmentedControl
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.towalong.app.maps.isTrucksMapShown
-import com.towalong.app.maps.TruckMark
-import com.towalong.app.maps.TrucksMap
-import androidx.compose.runtime.LaunchedEffect
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.model.DocumentFile
-import com.towalong.app.model.VehicleSize
-import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
-import com.towalong.app.designsystem.components.TowAlongSkeletonButton
-import com.towalong.app.designsystem.components.TowAlongSkeletonText
-import com.towalong.app.designsystem.components.TowAlongLoading
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.Composable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.towalong.app.designsystem.components.TowAlongIcons
-import com.towalong.app.designsystem.components.TowAlongPhoto
-import com.towalong.app.designsystem.components.TowAlongRadioGroup
-import com.towalong.app.designsystem.components.TowAlongSteps
-import com.towalong.app.designsystem.components.rememberPhotoPicker
-import com.towalong.app.designsystem.styles.CardVariant
-import com.towalong.app.designsystem.theme.TowAlong
-import com.towalong.app.designsystem.typicalWeightKg
-import com.towalong.app.maps.RouteDistance
-import com.towalong.app.model.TowRequest
-import com.towalong.app.model.VehicleStatus
-import kotlinx.datetime.TimeZoneContext
-import kotlinx.datetime.toLocalDateTime
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.Tone
-import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.designsystem.components.TowAlongAvatar
 import com.towalong.app.designsystem.components.TowAlongBadge
+import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCard
 import com.towalong.app.designsystem.components.TowAlongDateTimeField
+import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongListItem
+import com.towalong.app.designsystem.components.TowAlongLoading
+import com.towalong.app.designsystem.components.TowAlongPhoto
+import com.towalong.app.designsystem.components.TowAlongRadioGroup
+import com.towalong.app.designsystem.components.TowAlongRatingSummary
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
+import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.components.TowAlongSelect
+import com.towalong.app.designsystem.components.TowAlongSkeletonButton
+import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import com.towalong.app.designsystem.components.TowAlongSteps
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
+import com.towalong.app.designsystem.components.rememberPhotoPicker
 import com.towalong.app.designsystem.label
-import com.towalong.app.designsystem.rememberNow
 import com.towalong.app.designsystem.patterns.AppErrorBanner
+import com.towalong.app.designsystem.rememberNow
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.designsystem.styles.CardVariant
+import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.designsystem.typicalWeightKg
 import com.towalong.app.maps.PlaceRouteFields
+import com.towalong.app.maps.RouteDistance
 import com.towalong.app.maps.RoutePreview
+import com.towalong.app.maps.TruckMark
+import com.towalong.app.maps.TrucksMap
+import com.towalong.app.maps.isTrucksMapShown
+import com.towalong.app.model.DocumentFile
+import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleSize
+import com.towalong.app.model.VehicleStatus
 import com.towalong.app.mvi.CollectEffects
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 @Composable
 fun RequestScreen(
@@ -103,7 +103,9 @@ internal fun RequestContent(state: RequestState, onLeave: (() -> Unit)?, onInten
         onBackCompleted = back,
     )
 
-    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(step.title), onBack = back.takeIf { step != RequestStep.ROUTE } ?: onLeave) }) {
+    TowAlongScaffold(topBar = {
+        TowAlongTopBar(stringResource(step.title), onBack = back.takeIf { step != RequestStep.ROUTE } ?: onLeave)
+    }) {
         TowAlongSteps(step.ordinal, RequestStep.entries.map { stringResource(it.title) }, actions = { StepActions(state, onIntent) }) {
             when (RequestStep.entries[it]) {
                 RequestStep.ROUTE -> RouteStep(state, onIntent)
@@ -123,7 +125,8 @@ private fun StepActions(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     val none = state.step == RequestStep.SUMMARY && state.matches?.isEmpty() == true
     TowAlongBanner(
         stringResource(Res.string.no_truck_heading).takeIf { none },
-        {}, tone = Tone.Info,
+        {},
+        tone = Tone.Info,
     )
     if (state.step != RequestStep.SUMMARY) {
         val ready = when (state.step) {
@@ -134,23 +137,37 @@ private fun StepActions(state: RequestState, onIntent: (RequestIntent) -> Unit) 
         }
         if (state.step == RequestStep.CONDITION && form.added.size < TowRequest.MAX_VEHICLES - 1) {
             TowAlongButton(
-                stringResource(Res.string.add_vehicle), { onIntent(RequestIntent.AddVehicle) }, Modifier.fillMaxWidth(),
-                variant = ButtonVariant.Outline, enabled = ready && !state.specsLoading,
+                stringResource(Res.string.add_vehicle),
+                { onIntent(RequestIntent.AddVehicle) },
+                Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Outline,
+                enabled = ready && !state.specsLoading,
             )
         }
         TowAlongButton(
-            stringResource(Res.string.continue_action), { onIntent(RequestIntent.Next) }, Modifier.fillMaxWidth(),
-            size = ButtonSize.Large, enabled = ready,
+            stringResource(Res.string.continue_action),
+            { onIntent(RequestIntent.Next) },
+            Modifier.fillMaxWidth(),
+            size = ButtonSize.Large,
+            enabled = ready,
         )
     } else if (state.matches == null) {
         TowAlongButton(
-            stringResource(Res.string.find_trucks), { onIntent(RequestIntent.Search) }, Modifier.fillMaxWidth(),
-            size = ButtonSize.Large, loading = state.busy && !state.searching, enabled = form.isComplete && !state.busy,
+            stringResource(Res.string.find_trucks),
+            { onIntent(RequestIntent.Search) },
+            Modifier.fillMaxWidth(),
+            size = ButtonSize.Large,
+            loading = state.busy && !state.searching,
+            enabled = form.isComplete && !state.busy,
         )
     } else {
         TowAlongButton(
-            stringResource(Res.string.send_nearby), { onIntent(RequestIntent.SendToNearby) }, Modifier.fillMaxWidth(),
-            size = ButtonSize.Large, loading = state.busy, enabled = !state.busy,
+            stringResource(Res.string.send_nearby),
+            { onIntent(RequestIntent.SendToNearby) },
+            Modifier.fillMaxWidth(),
+            size = ButtonSize.Large,
+            loading = state.busy,
+            enabled = !state.busy,
         )
     }
 }
@@ -160,7 +177,12 @@ private fun RouteStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
     fun edit(changed: RequestForm) = onIntent(RequestIntent.Edit(changed))
     PlaceRouteFields(
-        stringResource(Res.string.pickup), stringResource(Res.string.choose_pickup), form.pickup, stringResource(Res.string.dropoff), stringResource(Res.string.choose_destination), form.dropoff,
+        stringResource(Res.string.pickup),
+        stringResource(Res.string.choose_pickup),
+        form.pickup,
+        stringResource(Res.string.dropoff),
+        stringResource(Res.string.choose_destination),
+        form.dropoff,
     ) { pickup, dropoff -> edit(form.copy(pickup = pickup, dropoff = dropoff)) }
     RoutePreview(form.pickup, form.dropoff)
     RouteDistance(form.pickup, form.dropoff)
@@ -178,8 +200,10 @@ private fun VehicleStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
         TowAlongText(stringResource(Res.string.vehicle_number, form.added.size + 1), role = TextRole.Subtitle)
         TowAlongText(stringResource(Res.string.already_added, form.added.joinToString { it.vehicle.name }), muted = true)
         TowAlongButton(
-            stringResource(Res.string.dont_add), { onIntent(RequestIntent.RemoveVehicle(form.added.size)) },
-            variant = ButtonVariant.Ghost, size = ButtonSize.Small,
+            stringResource(Res.string.dont_add),
+            { onIntent(RequestIntent.RemoveVehicle(form.added.size)) },
+            variant = ButtonVariant.Ghost,
+            size = ButtonSize.Small,
         )
     }
     TowAlongScrollingChoices(VehicleClass.entries, form.vehicleClass, { it.label }, { edit(form.copy(vehicleClass = it)) })
@@ -208,14 +232,23 @@ private fun ConditionStep(state: RequestState, onIntent: (RequestIntent) -> Unit
     val now by rememberNow()
 
     TowAlongDateTimeField(
-        stringResource(Res.string.when_label), form.scheduledFor, { edit(form.copy(scheduledFor = it)) }, now, emptyText = stringResource(Res.string.asap),
+        stringResource(Res.string.when_label),
+        form.scheduledFor,
+        {
+            edit(form.copy(scheduledFor = it))
+        },
+        now,
+        emptyText = stringResource(Res.string.asap),
     )
     TowAlongText(stringResource(Res.string.condition), role = TextRole.Subtitle)
     TowAlongRadioGroup(VehicleStatus.entries, form.status, { it.label }, { edit(form.copy(status = it)) })
     TowAlongTextField(
-        form.problem, { edit(form.copy(problem = it)) },
+        form.problem,
+        { edit(form.copy(problem = it)) },
         stringResource(Res.string.whats_wrong),
-        placeholder = stringResource(Res.string.whats_wrong_hint), singleLine = false, minLines = 2,
+        placeholder = stringResource(Res.string.whats_wrong_hint),
+        singleLine = false,
+        minLines = 2,
     )
 }
 
@@ -256,8 +289,10 @@ private fun VehiclePhotos(form: RequestForm, onIntent: (RequestIntent) -> Unit) 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     TowAlongPhoto(photo.bytes, stringResource(Res.string.photo_number, index + 1))
                     TowAlongButton(
-                        stringResource(Res.string.remove), { onIntent(RequestIntent.RemovePhoto(index)) },
-                        variant = ButtonVariant.Ghost, size = ButtonSize.Small,
+                        stringResource(Res.string.remove),
+                        { onIntent(RequestIntent.RemovePhoto(index)) },
+                        variant = ButtonVariant.Ghost,
+                        size = ButtonSize.Small,
                     )
                 }
             }
@@ -265,8 +300,11 @@ private fun VehiclePhotos(form: RequestForm, onIntent: (RequestIntent) -> Unit) 
     }
     if (form.photos.size < TowRequest.MAX_PHOTOS) {
         TowAlongButton(
-            stringResource(Res.string.add_photos), addPhotos, Modifier.fillMaxWidth(),
-            variant = ButtonVariant.Outline, icon = TowAlongIcons.Upload,
+            stringResource(Res.string.add_photos),
+            addPhotos,
+            Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline,
+            icon = TowAlongIcons.Upload,
         )
     }
 }
@@ -275,10 +313,12 @@ private fun VehiclePhotos(form: RequestForm, onIntent: (RequestIntent) -> Unit) 
 private fun ExtrasStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     val form = state.form
     TowAlongTextField(
-        form.note, { onIntent(RequestIntent.Edit(form.copy(note = it.take(TowRequest.MAX_NOTE)))) },
+        form.note,
+        { onIntent(RequestIntent.Edit(form.copy(note = it.take(TowRequest.MAX_NOTE)))) },
         stringResource(Res.string.note_optional),
         helper = stringResource(Res.string.note_helper, form.note.length, TowRequest.MAX_NOTE),
-        singleLine = false, minLines = 3,
+        singleLine = false,
+        minLines = 3,
     )
 }
 
@@ -363,8 +403,12 @@ private fun Vehicles(state: RequestState, onIntent: (RequestIntent) -> Unit) {
     }
     if (form.added.size < TowRequest.MAX_VEHICLES - 1) {
         TowAlongButton(
-            stringResource(Res.string.add_vehicle), { onIntent(RequestIntent.AddVehicle) }, Modifier.fillMaxWidth(),
-            variant = ButtonVariant.Outline, icon = TowAlongIcons.Add, enabled = !state.busy && !state.specsLoading,
+            stringResource(Res.string.add_vehicle),
+            { onIntent(RequestIntent.AddVehicle) },
+            Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline,
+            icon = TowAlongIcons.Add,
+            enabled = !state.busy && !state.specsLoading,
         )
     }
 }
@@ -384,7 +428,11 @@ private fun VehicleCard(
 ) {
     Section(title, onEdit) {
         TowAlongText(name)
-        TowAlongText(if (published) stringResource(Res.string.net_weight, weightKg) else stringResource(Res.string.about_kg, weightKg), role = TextRole.BodySmall, muted = true)
+        TowAlongText(
+            if (published) stringResource(Res.string.net_weight, weightKg) else stringResource(Res.string.about_kg, weightKg),
+            role = TextRole.BodySmall,
+            muted = true,
+        )
         size?.let { TowAlongText(it.label, role = TextRole.BodySmall, muted = true) }
         status?.let { TowAlongText(it.label) }
         if (problem.isNotBlank()) TowAlongText(problem)
@@ -439,7 +487,9 @@ private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent)
         )
         TowAlongRatingSummary(trip.rating.tenths, trip.rating.count)
         TowAlongText(stringResource(Res.string.heading_now, trip.origin.name, trip.destination.name))
-        TowAlongButton(stringResource(Res.string.book_truck), { onIntent(RequestIntent.Book(match)) }, Modifier.fillMaxWidth(), enabled = !busy)
+        TowAlongButton(stringResource(Res.string.book_truck), {
+            onIntent(RequestIntent.Book(match))
+        }, Modifier.fillMaxWidth(), enabled = !busy)
     }
 }
 

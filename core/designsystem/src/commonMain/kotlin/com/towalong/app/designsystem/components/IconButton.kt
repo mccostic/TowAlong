@@ -1,7 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import com.towalong.app.designsystem.styles.ButtonVariant
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -14,6 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.designsystem.theme.TowAlong
 
 /** A button that is only an icon, so [contentDescription] is required. */
 @Composable

@@ -17,20 +17,14 @@ class RouteMatcherTest {
     private val oromocto = RoadNetwork.town("Oromocto")
     private val sedan = Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, status = VehicleStatus.ROLLS)
 
-    private fun trip(
-        id: String = "t1",
-        type: TruckType = TruckType.FLATBED,
-        departure: Instant = now + 2.hours,
-        detourKm: Int = 15,
-    ) = Trip(
+    private fun trip(id: String = "t1", type: TruckType = TruckType.FLATBED, departure: Instant = now + 2.hours, detourKm: Int = 15) = Trip(
         id = id, providerId = "p", providerName = "Hub City Towing",
         origin = moncton, destination = fredericton,
         route = RoadNetwork.route(moncton, fredericton),
         departure = departure, truck = Truck(type, 3000), maxDetourKm = detourKm, priceCad = null,
     )
 
-    private fun request(from: Place = salisbury, to: Place = oromocto, vehicle: Vehicle = sedan) =
-        TowRequest(from, to, vehicle)
+    private fun request(from: Place = salisbury, to: Place = oromocto, vehicle: Vehicle = sedan) = TowRequest(from, to, vehicle)
 
     @Test
     fun matchesARequestAlongTheRoute() {
@@ -39,12 +33,10 @@ class RouteMatcherTest {
     }
 
     @Test
-    fun rejectsTheOppositeDirection() =
-        assertNull(RouteMatcher.match(trip(), request(from = oromocto, to = salisbury)))
+    fun rejectsTheOppositeDirection() = assertNull(RouteMatcher.match(trip(), request(from = oromocto, to = salisbury)))
 
     @Test
-    fun rejectsStopsOutsideTheDetourLimit() =
-        assertNull(RouteMatcher.match(trip(), request(to = RoadNetwork.town("Saint John"))))
+    fun rejectsStopsOutsideTheDetourLimit() = assertNull(RouteMatcher.match(trip(), request(to = RoadNetwork.town("Saint John"))))
 
     @Test
     fun aListingCountsHoweverLongAgoItWasMade() {
@@ -61,8 +53,7 @@ class RouteMatcherTest {
     }
 
     @Test
-    fun rejectsAVehicleTooHeavyForTheTruck() =
-        assertNull(RouteMatcher.match(trip(), request(vehicle = sedan.copy(weightKg = 3500))))
+    fun rejectsAVehicleTooHeavyForTheTruck() = assertNull(RouteMatcher.match(trip(), request(vehicle = sedan.copy(weightKg = 3500))))
 
     @Test
     fun ranksByAddedDrivingThenDeparture() {

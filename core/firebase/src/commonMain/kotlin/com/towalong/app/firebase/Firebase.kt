@@ -1,6 +1,5 @@
 package com.towalong.app.firebase
 
-import kotlinx.coroutines.flow.Flow
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
@@ -8,9 +7,12 @@ import com.towalong.app.data.Router
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TripRepository
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
 
-/** Everything the app takes from Firebase. Create it only once Firebase has started. */
-/** [router] finds the road a listed truck will drive. */
+/**
+ * Everything the app takes from Firebase. Create it only once Firebase has started.
+ * [router] finds the road a listed truck will drive.
+ */
 class FirebaseBackend(router: Router, clock: Clock) {
     val telemetry: Telemetry = telemetrySdk()
 

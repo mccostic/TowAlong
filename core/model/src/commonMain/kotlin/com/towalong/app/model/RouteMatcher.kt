@@ -7,11 +7,12 @@ data class TripMatch(val trip: Trip, val addedMinutes: Int, val pickupOffRouteKm
 /**
  * The matching rules, run on the customer's phone against the trucks listed in Firestore.
  *
- * A listing counts until its driver stops it: the app doesn't guess when the truck leaves or how far it has got.
+ * A listing counts until its driver stops it or its time is up: the app doesn't guess how far the truck has got.
  * Added time is an estimate (straight out and back) until a routing engine can give real driving times.
  */
 object RouteMatcher {
     private const val DETOUR_SPEED_KMH = 60.0
+
     /** How far off its route a listed truck will go. */
     const val MAX_DETOUR_KM = 20
     fun match(trip: Trip, request: TowRequest): TripMatch? {
@@ -27,7 +28,6 @@ object RouteMatcher {
     }
 
     /** Matching trips, least added driving first, then soonest departure. */
-    fun rank(trips: List<Trip>, request: TowRequest): List<TripMatch> =
-        trips.mapNotNull { match(it, request) }
-            .sortedWith(compareBy<TripMatch> { it.addedMinutes }.thenBy { it.trip.departure })
+    fun rank(trips: List<Trip>, request: TowRequest): List<TripMatch> = trips.mapNotNull { match(it, request) }
+        .sortedWith(compareBy<TripMatch> { it.addedMinutes }.thenBy { it.trip.departure })
 }

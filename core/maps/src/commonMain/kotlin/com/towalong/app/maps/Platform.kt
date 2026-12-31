@@ -1,9 +1,9 @@
 package com.towalong.app.maps
 
-import kotlinx.coroutines.flow.Flow
-import com.towalong.app.model.LatLng
 import androidx.compose.runtime.Composable
 import com.towalong.app.data.DeviceLocation
+import com.towalong.app.model.LatLng
+import kotlinx.coroutines.flow.Flow
 
 internal expect fun deviceLocation(): DeviceLocation
 

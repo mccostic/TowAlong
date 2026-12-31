@@ -21,5 +21,4 @@ fun attachActivity(activity: Activity) {
     currentActivity = WeakReference(activity)
 }
 
-internal fun requireActivity(): Activity =
-    currentActivity.get() ?: throw FirebaseFailure(AppError.Unexpected("No screen to sign in from"))
+internal fun requireActivity(): Activity = currentActivity.get() ?: throw FirebaseFailure(AppError.Unexpected("No screen to sign in from"))

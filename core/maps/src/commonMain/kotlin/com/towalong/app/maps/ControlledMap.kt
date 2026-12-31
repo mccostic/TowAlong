@@ -1,6 +1,5 @@
 package com.towalong.app.maps
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +58,12 @@ internal fun ControlledMap(
     LaunchedEffect(scene.fit) { following = false }
     Box(modifier) {
         NativeMap(
-            scene.copy(request = scene.request + reframes), onCenter, Modifier.fillMaxSize(), route, onReady, onPin,
+            scene.copy(request = scene.request + reframes),
+            onCenter,
+            Modifier.fillMaxSize(),
+            route,
+            onReady,
+            onPin,
             CameraControl(zoomSteps, route.truck.takeIf { following }),
             // Dragging the map away is asking to look elsewhere.
             onDrag = { following = false },
@@ -92,7 +97,9 @@ internal fun ControlledMap(
                 TowAlongText(fullScreenTitle, role = TextRole.Title)
             }
             ControlledMap(
-                scene, Modifier.weight(1f).fillMaxWidth(), route,
+                scene,
+                Modifier.weight(1f).fillMaxWidth(),
+                route,
                 // Whatever a press picks is shown under the small map, so go back to it.
                 onPin = {
                     onPin(it)

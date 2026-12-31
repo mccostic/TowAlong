@@ -35,10 +35,8 @@ sealed interface RequestsMapMutation {
     data class Failed(val error: AppError) : RequestsMapMutation
 }
 
-class RequestsMapViewModel(
-    jobs: JobRepository,
-    private val profiles: ProfileRepository,
-) : MviViewModel<RequestsMapIntent, RequestsMapMutation, RequestsMapState, Nothing>(RequestsMapState()) {
+class RequestsMapViewModel(jobs: JobRepository, private val profiles: ProfileRepository) :
+    MviViewModel<RequestsMapIntent, RequestsMapMutation, RequestsMapState, Nothing>(RequestsMapState()) {
 
     init {
         launch {
@@ -60,6 +58,7 @@ class RequestsMapViewModel(
     override fun handle(intent: RequestsMapIntent) {
         when (intent) {
             is RequestsMapIntent.Select -> mutate(RequestsMapMutation.Selected(intent.jobId))
+
             is RequestsMapIntent.Look -> launch {
                 val outcome = profiles.setAvailability(intent.at, intent.radiusKm)
                 if (outcome is Outcome.Failure) mutate(RequestsMapMutation.Failed(outcome.error))

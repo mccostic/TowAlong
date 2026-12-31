@@ -98,11 +98,17 @@ private fun translate(error: NSError) = FirebaseFailure(
         } else {
             AuthProblem.SIGN_IN_NOT_SET_UP.error
         }
+
         17010, 17052 -> AuthProblem.TOO_MANY_REQUESTS.error
+
         17020 -> AppError.Network
+
         17041, 17042 -> AuthProblem.BAD_PHONE.error
+
         17044 -> AuthProblem.WRONG_CODE.error
+
         17051 -> AuthProblem.CODE_EXPIRED.error
+
         else -> if (error.userInfo.toString().contains("BILLING_NOT_ENABLED")) {
             AuthProblem.TEXTS_NOT_ENABLED.error
         } else {

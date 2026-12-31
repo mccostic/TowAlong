@@ -1,0 +1,48 @@
+# Changes to detekt's defaults only. https://detekt.dev/docs/rules/comments
+complexity:
+  # A composable is a description of a screen: long, and with every choice as a parameter.
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/commonTest/**', '**/androidHostTest/**']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+    # An MVI `handle` or `reduce` is one `when` with a line for each intent.
+    ignoreSimpleWhenEntries: true
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+    ignoreDefaultParameters: true
+    ignoreDataClasses: true
+  # A repository or view model has a function for each thing it can do.
+  TooManyFunctions:
+    active: false
+
+exceptions:
+  # The edges with the SDKs and the network catch everything, after letting cancellation through, and turn it
+  # into something the app can show. Where one is dropped, a comment there says why.
+  TooGenericExceptionCaught:
+    exceptionNames: ['Error', 'NullPointerException', 'IndexOutOfBoundsException']
+  SwallowedException:
+    active: false
+
+naming:
+  # Files are named for their subject, which is not always their one class.
+  MatchingDeclarationName:
+    active: false
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  # Sizes, weights and limits read best where they are used.
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 140
+  ThrowsCount:
+    max: 3
+  LoopWithTooManyJumpStatements:
+    maxJumpCount: 2
+  # Early returns for the cases that can't go on.
+  ReturnCount:
+    active: false
+  WildcardImport:
+    excludeImports: ['towalong.core.designsystem.generated.resources.*', 'com.towalong.app.designsystem.components.*']

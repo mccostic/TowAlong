@@ -1,8 +1,5 @@
 package com.towalong.app.maps
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -15,7 +12,10 @@ import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.distanceKmTo
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** "About 180 km by road". A placeholder while the road is found, and nothing if it can't be. */
 @Composable

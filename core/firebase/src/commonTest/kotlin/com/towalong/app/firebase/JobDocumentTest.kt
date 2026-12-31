@@ -17,14 +17,23 @@ import kotlin.time.Instant
 class JobDocumentTest {
 
     private val civic = Vehicle(
-        "Honda", "Civic", "Flat battery", VehicleClass.CAR, 1324, VehicleStatus.ROLLS, 2020, VehicleSize(463, 188, 142),
+        "Honda",
+        "Civic",
+        "Flat battery",
+        VehicleClass.CAR,
+        1324,
+        VehicleStatus.ROLLS,
+        2020,
+        VehicleSize(463, 188, 142),
     )
     private val bike = Vehicle("Yamaha", "R3", "", VehicleClass.MOTORCYCLE, 170, VehicleStatus.IMMOBILE)
 
     private fun job(more: List<Vehicle>) = Job(
-        "j", "a",
+        "j",
+        "a",
         TowRequest(Place("A", LatLng(46.0, -64.0)), Place("B", LatLng(45.0, -66.0)), civic, moreVehicles = more),
-        JobStatus.OPEN, Instant.fromEpochMilliseconds(1),
+        JobStatus.OPEN,
+        Instant.fromEpochMilliseconds(1),
     )
 
     @Test

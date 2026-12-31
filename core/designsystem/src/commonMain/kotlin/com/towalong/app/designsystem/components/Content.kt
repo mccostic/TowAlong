@@ -1,10 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import androidx.compose.ui.semantics.contentDescription
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import com.towalong.app.designsystem.theme.TowAlong
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 @Composable
 fun TowAlongDivider(modifier: Modifier = Modifier) {
@@ -72,7 +72,7 @@ fun TowAlongListItem(
 @Composable
 fun TowAlongRating(rating: Int, modifier: Modifier = Modifier, onRate: ((Int) -> Unit)? = null) {
     Row(modifier.selectableGroup()) {
-        (1..5).forEach { star ->
+        for (star in 1..5) {
             val icon = if (star <= rating) TowAlongIcons.StarFilled else TowAlongIcons.Star
             if (onRate == null) {
                 TowAlongIcon(icon, if (star == 1) stringResource(Res.string.rating_stars, rating) else null, tint = TowAlong.colors.primary)

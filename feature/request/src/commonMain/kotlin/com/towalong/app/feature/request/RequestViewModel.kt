@@ -1,22 +1,22 @@
 package com.towalong.app.feature.request
 
-import com.towalong.app.model.JobStatus
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.first
-import com.towalong.app.model.Problem
-import com.towalong.app.model.VehicleClass
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.TripRepository
 import com.towalong.app.designsystem.typicalWeightKg
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
+import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.Vehicle
+import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 
 class RequestViewModel(
     private val trips: TripRepository,
@@ -28,21 +28,36 @@ class RequestViewModel(
     override fun handle(intent: RequestIntent) {
         when (intent) {
             is RequestIntent.Edit -> edit(intent.form)
+
             RequestIntent.Next -> next()
+
             RequestIntent.DismissError -> mutate(RequestMutation.ErrorSeen)
+
             RequestIntent.AddVehicle -> addVehicle()
+
             is RequestIntent.EditVehicle -> editVehicle(intent.index)
+
             is RequestIntent.RemoveVehicle -> removeVehicle(intent.index)
+
             RequestIntent.Back -> RequestStep.entries.getOrNull(state.value.step.ordinal - 1)?.let(::show)
+
             is RequestIntent.GoTo -> if (intent.step < state.value.step) show(intent.step)
+
             is RequestIntent.AddPhotos -> addPhotos(intent.photos)
+
             is RequestIntent.RemovePhoto ->
                 edit(state.value.form.let { form -> form.copy(photos = form.photos.filterIndexed { i, _ -> i != intent.index }) })
+
             RequestIntent.LoadMakes -> loadMakes()
+
             RequestIntent.LoadModels -> loadModels()
+
             RequestIntent.Search -> search()
+
             is RequestIntent.Book -> send(intent.match)
+
             RequestIntent.SendToNearby -> send(match = null)
+
             is RequestIntent.Repeat -> repeat(intent.jobId)
         }
     }
@@ -68,8 +83,11 @@ class RequestViewModel(
                 AddedVehicle(vehicle, job.photosOf(index).mapNotNull { (jobs.photo(it) as? Outcome.Success)?.value?.let(::picture) })
             }
             val form = RequestForm(
-                pickup = job.request.pickup, dropoff = job.request.dropoff, note = job.request.note,
-                added = vehicles.dropLast(1), repeatOf = job.id,
+                pickup = job.request.pickup,
+                dropoff = job.request.dropoff,
+                note = job.request.note,
+                added = vehicles.dropLast(1),
+                repeatOf = job.id,
             )
             switchTo(form.holding(vehicles.last()))
             // Where the time is chosen.
@@ -159,12 +177,12 @@ class RequestViewModel(
         val vehicle = chosen?.vehicle
         return copy(
             photos = chosen?.photos.orEmpty(),
-        vehicleClass = vehicle?.vehicleClass ?: VehicleClass.CAR,
-        make = vehicle?.make.orEmpty(),
-        model = vehicle?.model.orEmpty(),
-        year = vehicle?.year,
-        status = vehicle?.status,
-        problem = vehicle?.problem.orEmpty(),
+            vehicleClass = vehicle?.vehicleClass ?: VehicleClass.CAR,
+            make = vehicle?.make.orEmpty(),
+            model = vehicle?.model.orEmpty(),
+            year = vehicle?.year,
+            status = vehicle?.status,
+            problem = vehicle?.problem.orEmpty(),
         )
     }
 
@@ -173,9 +191,14 @@ class RequestViewModel(
     private fun currentVehicle(form: RequestForm): Vehicle {
         val specs = state.value.specs
         return Vehicle(
-            form.make.trim(), form.model.trim(), form.problem.trim(), form.vehicleClass,
+            form.make.trim(),
+            form.model.trim(),
+            form.problem.trim(),
+            form.vehicleClass,
             weightKg = specs?.weightKg ?: form.vehicleClass.typicalWeightKg,
-            status = form.status!!, year = form.year, size = specs?.size,
+            status = form.status!!,
+            year = form.year,
+            size = specs?.size,
         )
     }
 
@@ -235,11 +258,21 @@ class RequestViewModel(
         val request = validRequest() ?: return
         launchOnce("send") {
             mutate(RequestMutation.Working)
-            when (val outcome = jobs.request(request, match, state.value.form.let { form -> form.added.map { it.photos } + listOf(form.photos) })) {
+            when (
+                val outcome = jobs.request(
+                    request,
+                    match,
+                    state.value.form.let { form ->
+                        form.added.map { it.photos } +
+                            listOf(form.photos)
+                    },
+                )
+            ) {
                 is Outcome.Success -> {
                     mutate(RequestMutation.Sent)
                     emit(RequestEffect.OpenJob(outcome.value.id))
                 }
+
                 is Outcome.Failure -> mutate(RequestMutation.Failed(outcome.error))
             }
         }
@@ -267,19 +300,31 @@ class RequestViewModel(
 
     override fun reduce(state: RequestState, mutation: RequestMutation): RequestState = when (mutation) {
         is RequestMutation.Edited -> edited(state, mutation.form)
+
         is RequestMutation.Switched -> RequestState(form = mutation.form, step = state.step)
+
         is RequestMutation.Stepped -> state.copy(step = mutation.step, error = null)
+
         RequestMutation.SpecsLoading -> state.copy(specsLoading = true)
+
         is RequestMutation.Specs -> state.copy(specs = mutation.specs, specsLoading = false)
+
         is RequestMutation.Makes -> state.copy(makes = mutation.choices)
+
         is RequestMutation.Models -> state.copy(models = mutation.choices)
+
         RequestMutation.Working -> state.copy(busy = true, error = null)
+
         RequestMutation.ErrorSeen -> state.copy(error = null)
+
         RequestMutation.Searching -> state.copy(busy = true, searching = true, error = null)
+
         // A later change to the list must not end the wait for a request being sent.
         is RequestMutation.Found ->
             state.copy(busy = state.busy && !state.searching, searching = false, matches = mutation.matches)
+
         RequestMutation.Sent -> RequestState()
+
         is RequestMutation.Failed -> state.copy(busy = false, searching = false, error = mutation.error)
     }
 

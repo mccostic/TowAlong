@@ -13,6 +13,7 @@ interface LanguageStore {
 /** The language chosen for this device. It outlives signing out. */
 class LanguageSettings(private val store: LanguageStore? = null) {
     private val chosen = MutableStateFlow(AppLanguage.entries.find { it.tag == store?.saved })
+
     /** Null until one is chosen, and until then the app is in the phone's language. */
     val language: StateFlow<AppLanguage?> = chosen.asStateFlow()
 

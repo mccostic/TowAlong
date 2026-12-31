@@ -11,10 +11,15 @@ class ExpiryTest {
     private val place = Place("Moncton", LatLng(46.0878, -64.7782))
 
     private fun job(scheduledFor: Instant? = null, status: JobStatus = JobStatus.OPEN) = Job(
-        id = "j", customerId = "a", status = status, createdAt = asked,
+        id = "j",
+        customerId = "a",
+        status = status,
+        createdAt = asked,
         request = TowRequest(
-            place, place.copy(name = "Dieppe"),
-            Vehicle("Mazda", "3", "", VehicleClass.CAR, 1300, VehicleStatus.RUNS), scheduledFor = scheduledFor,
+            place,
+            place.copy(name = "Dieppe"),
+            Vehicle("Mazda", "3", "", VehicleClass.CAR, 1300, VehicleStatus.RUNS),
+            scheduledFor = scheduledFor,
         ),
     )
 

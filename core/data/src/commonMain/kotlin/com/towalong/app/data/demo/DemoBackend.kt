@@ -1,29 +1,29 @@
 package com.towalong.app.data.demo
 
-import com.towalong.app.model.Rating
-import com.towalong.app.model.LatLng
-import com.towalong.app.data.expiring
-import com.towalong.app.model.Problem
-import com.towalong.app.model.Availability
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Router
-import com.towalong.app.data.TownPlaces
 import com.towalong.app.data.Session
+import com.towalong.app.data.TownPlaces
 import com.towalong.app.data.TripRepository
+import com.towalong.app.data.expiring
 import com.towalong.app.model.AppError
+import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
+import com.towalong.app.model.Problem
 import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
-import com.towalong.app.model.Role
+import com.towalong.app.model.Rating
 import com.towalong.app.model.RoadNetwork
+import com.towalong.app.model.Role
 import com.towalong.app.model.RouteMatcher
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.Trip
@@ -47,11 +47,11 @@ import kotlinx.coroutines.flow.update
  * other provider and one waiting customer so both sides can be tried alone. Providers who apply here
  * are approved on the spot; the real backend waits for a person.
  */
-class DemoBackend(
-    private val clock: Clock = Clock.System,
-    seed: Boolean = true,
-    private val router: Router = TownPlaces,
-) : AuthRepository, ProfileRepository, TripRepository, JobRepository {
+class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true, private val router: Router = TownPlaces) :
+    AuthRepository,
+    ProfileRepository,
+    TripRepository,
+    JobRepository {
 
     private data class Db(
         val userId: String? = null,
@@ -77,12 +77,15 @@ class DemoBackend(
             ),
             jobs = listOf(
                 Job(
-                    id = "demo-job", customerId = OTHER,
+                    id = "demo-job",
+                    customerId = OTHER,
                     request = TowRequest(
-                        moncton, RoadNetwork.town("Salisbury"),
+                        moncton,
+                        RoadNetwork.town("Salisbury"),
                         Vehicle("Mazda", "3", "Flat battery", VehicleClass.CAR, 1300, VehicleStatus.ROLLS),
                     ),
-                    status = JobStatus.OPEN, createdAt = clock.now(),
+                    status = JobStatus.OPEN,
+                    createdAt = clock.now(),
                 ),
             ),
         )
@@ -162,9 +165,7 @@ class DemoBackend(
         }
     }
 
-    override fun observeMyTrips(): Flow<Outcome<List<Trip>>> =
-        watch { db -> db.trips.filter { it.providerId == db.me } }
-
+    override fun observeMyTrips(): Flow<Outcome<List<Trip>>> = watch { db -> db.trips.filter { it.providerId == db.me } }
 
     override suspend fun post(draft: TripDraft): Outcome<Unit> {
         val provider = approvedProvider()?.takeIf { it.takingWork } ?: return fail(AppError.NotAllowed)
@@ -209,10 +210,14 @@ class DemoBackend(
         val provider = db.profile.provider
         val at = provider?.availableAt
         val free = provider?.availability(db.me, db.jobs) == Availability.AVAILABLE
-        if (provider == null || at == null || !free) emptyList() else db.jobs.filter { job ->
-            job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me && job.declinedBy != db.me &&
-                provider.truck.canCarry(job.request.vehicles) &&
-                job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
+        if (provider == null || at == null || !free) {
+            emptyList()
+        } else {
+            db.jobs.filter { job ->
+                job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me && job.declinedBy != db.me &&
+                    provider.truck.canCarry(job.request.vehicles) &&
+                    job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
+            }
         }
     }.expiring(clock).map { jobs -> Outcome.Success(jobs.filter { it.status == JobStatus.OPEN }) }.distinctUntilChanged()
 
@@ -225,8 +230,13 @@ class DemoBackend(
         var created: Job? = null
         db.update { db ->
             val job = Job(
-                id = "job-${db.nextId}", customerId = db.me, request = request, status = JobStatus.OPEN,
-                createdAt = clock.now(), offeredTo = match?.trip?.providerId, tripId = match?.trip?.id,
+                id = "job-${db.nextId}",
+                customerId = db.me,
+                request = request,
+                status = JobStatus.OPEN,
+                createdAt = clock.now(),
+                offeredTo = match?.trip?.providerId,
+                tripId = match?.trip?.id,
                 photos = photos.mapIndexed { vehicle, files ->
                     files.indices.map { "jobs/${db.me}/job-${db.nextId}/${Job.photoName(vehicle, it)}" }
                 },
@@ -241,7 +251,10 @@ class DemoBackend(
 
     override suspend fun accept(jobId: String): Outcome<Unit> {
         if (approvedProvider() == null) return fail(AppError.NotAllowed)
-        val accepted = onJob(jobId, { it.asOf(clock.now()).status == JobStatus.OPEN && it.customerId != me && it.declinedBy != me && (it.offeredTo ?: me) == me }) {
+        val accepted = onJob(jobId, {
+            it.asOf(clock.now()).status == JobStatus.OPEN && it.customerId != me && it.declinedBy != me &&
+                (it.offeredTo ?: me) == me
+        }) {
             it.copy(status = JobStatus.ACCEPTED, providerId = me, offeredTo = null)
         }
         // Having taken a job, the truck stops being listed.
@@ -249,10 +262,9 @@ class DemoBackend(
         return accepted
     }
 
-    override suspend fun decline(jobId: String) =
-        onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == me }) {
-            it.copy(status = JobStatus.DECLINED, offeredTo = null, tripId = null, declinedBy = me)
-        }
+    override suspend fun decline(jobId: String) = onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == me }) {
+        it.copy(status = JobStatus.DECLINED, offeredTo = null, tripId = null, declinedBy = me)
+    }
 
     override suspend fun sendToAnyTruck(jobId: String) =
         onJob(jobId, { it.customerId == me && it.asOf(clock.now()).status.isUnclaimed && it.canGoToAnyTruck }) {
@@ -270,16 +282,17 @@ class DemoBackend(
             it.copy(status = JobStatus.DELIVERED, deliveryPhoto = path)
         }
         // That is now where the truck is, so jobs are offered from there.
-        if (delivered is Outcome.Success) change { db ->
-            val dropoff = db.jobs.first { it.id == jobId }.request.dropoff
-            val provider = db.profile.provider?.copy(availableAt = dropoff)
-            db.copy(profile = db.profile.copy(provider = provider))
+        if (delivered is Outcome.Success) {
+            change { db ->
+                val dropoff = db.jobs.first { it.id == jobId }.request.dropoff
+                val provider = db.profile.provider?.copy(availableAt = dropoff)
+                db.copy(profile = db.profile.copy(provider = provider))
+            }
         }
         return delivered
     }
 
-    override suspend fun photo(path: String): Outcome<ByteArray> =
-        pictures[path]?.let { Outcome.Success(it) } ?: fail(AppError.NotAllowed)
+    override suspend fun photo(path: String): Outcome<ByteArray> = pictures[path]?.let { Outcome.Success(it) } ?: fail(AppError.NotAllowed)
 
     private val trucks = MutableStateFlow(emptyMap<String, LatLng>())
 
@@ -315,8 +328,7 @@ class DemoBackend(
 
     private val me: String get() = db.value.profile.userId
 
-    private fun approvedProvider(): ProviderDetails? =
-        db.value.profile.provider?.takeIf { it.status == ProviderStatus.APPROVED }
+    private fun approvedProvider(): ProviderDetails? = db.value.profile.provider?.takeIf { it.status == ProviderStatus.APPROVED }
 
     override fun observeRating(providerId: String): Flow<Rating> = db.map { it.ratingOf(providerId) }.distinctUntilChanged()
 
@@ -325,8 +337,7 @@ class DemoBackend(
         return Rating(stars.size, stars.sum())
     }
 
-    private fun <T> watch(select: (Db) -> T): Flow<Outcome<T>> =
-        db.map { Outcome.Success(select(it)) }.distinctUntilChanged()
+    private fun <T> watch(select: (Db) -> T): Flow<Outcome<T>> = db.map { Outcome.Success(select(it)) }.distinctUntilChanged()
 
     private fun change(transform: (Db) -> Db): Outcome<Unit> {
         db.update(transform)

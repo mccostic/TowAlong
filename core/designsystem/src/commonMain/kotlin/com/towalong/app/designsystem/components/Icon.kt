@@ -1,7 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import com.towalong.app.designsystem.theme.LocalContentColor
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -11,6 +9,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Dp
+import com.towalong.app.designsystem.theme.LocalContentColor
+import com.towalong.app.designsystem.theme.TowAlong
 
 /** [contentDescription] is null only for decoration that nearby text already explains. */
 @Composable

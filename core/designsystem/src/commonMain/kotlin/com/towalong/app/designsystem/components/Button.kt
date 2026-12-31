@@ -1,12 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.designsystem.styles.ButtonSize
-import com.towalong.app.designsystem.styles.ButtonVariant
-import com.towalong.app.designsystem.theme.LocalContentColor
-import com.towalong.app.designsystem.theme.TowAlong
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +16,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.towalong.app.designsystem.styles.ButtonSize
+import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.designsystem.theme.LocalContentColor
+import com.towalong.app.designsystem.theme.TowAlong
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** While [loading] the button shows a spinner and cannot be pressed again. */
 @Composable

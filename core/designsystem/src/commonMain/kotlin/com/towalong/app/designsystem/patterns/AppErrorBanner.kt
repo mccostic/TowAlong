@@ -1,14 +1,14 @@
 package com.towalong.app.designsystem.patterns
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.model.TowRequest
-import com.towalong.app.model.Problem
 import androidx.compose.runtime.Composable
 import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.model.AppError
+import com.towalong.app.model.Problem
+import com.towalong.app.model.TowRequest
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /**
  * Says what went wrong in a banner at the top. Where the same error can come again without anything else

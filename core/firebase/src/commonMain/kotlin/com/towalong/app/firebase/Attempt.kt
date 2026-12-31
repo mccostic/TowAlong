@@ -1,9 +1,9 @@
 package com.towalong.app.firebase
 
-import com.towalong.app.model.Problem
 import com.towalong.app.data.Telemetry
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -29,14 +29,13 @@ internal suspend fun <T> Telemetry.attempt(timeout: Duration = TIMEOUT, block: s
 }
 
 /** A listener as values: a failure is reported and listening starts again. */
-internal fun <T> Flow<T>.outcomes(telemetry: Telemetry): Flow<Outcome<T>> =
-    map<T, Outcome<T>> { Outcome.Success(it) }
-        .retryWhen { cause, _ ->
-            emit(Outcome.Failure(telemetry.report(cause)))
-            delay(RETRY)
-            true
-        }
-        .distinctUntilChanged()
+internal fun <T> Flow<T>.outcomes(telemetry: Telemetry): Flow<Outcome<T>> = map<T, Outcome<T>> { Outcome.Success(it) }
+    .retryWhen { cause, _ ->
+        emit(Outcome.Failure(telemetry.report(cause)))
+        delay(RETRY)
+        true
+    }
+    .distinctUntilChanged()
 
 private val RETRY = 5.seconds
 

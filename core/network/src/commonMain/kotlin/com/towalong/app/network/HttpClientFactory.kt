@@ -19,18 +19,28 @@ import kotlinx.serialization.json.Json
 private const val LOGGED_CHARS = 4_000
 
 // A long route's reply is hundreds of thousands of characters, and writing it all out, on the main thread, stalls the app.
-private fun shortened(message: String): String =
-    if (message.length <= LOGGED_CHARS) message
-    else message.take(LOGGED_CHARS) + "\n… ${message.length - LOGGED_CHARS} more characters not logged"
+private fun shortened(message: String): String = if (message.length <= LOGGED_CHARS) {
+    message
+} else {
+    message.take(LOGGED_CHARS) + "\n… ${message.length - LOGGED_CHARS} more characters not logged"
+}
 
-/** Builds the app's HTTP client. With [logRequests], every request and reply is written to [logger]. */
-class HttpClientFactory(private val logger: AppLogger, private val logRequests: Boolean) {
+/**
+ * Builds the app's HTTP client. With [logRequests], every request and reply is written to [logger]. [extras] adds
+ * anything else, such as a debug build's inspector.
+ */
+class HttpClientFactory(
+    private val logger: AppLogger,
+    private val logRequests: Boolean,
+    private val extras: HttpClientConfig<*>.() -> Unit = {},
+) {
 
     /** Uses the platform's own engine; tests pass their own. */
     fun create(engine: HttpClientEngine? = null): HttpClient =
         if (engine == null) HttpClient { configure() } else HttpClient(engine) { configure() }
 
     private fun HttpClientConfig<*>.configure() {
+        extras()
         // A refused request throws, and safeApiCall turns that into a value.
         expectSuccess = true
         defaultRequest { accept(ContentType.Application.Json) }

@@ -28,21 +28,19 @@ class VpicCatalogTest {
         status: HttpStatusCode = HttpStatusCode.OK,
         contentType: String = "application/json",
         body: (path: String) -> String,
-    ) =
-        HttpClientFactory(Quiet, logRequests = false).create(
-            MockEngine { request ->
-                val path = request.url.encodedPath
-                asked += path
-                models += request.url.parameters["model"]
-                respond(body(path), status, headersOf(HttpHeaders.ContentType, contentType))
-            },
-        ).let { VpicCatalog(it, Quiet) }
+    ) = HttpClientFactory(Quiet, logRequests = false).create(
+        MockEngine { request ->
+            val path = request.url.encodedPath
+            asked += path
+            models += request.url.parameters["model"]
+            respond(body(path), status, headersOf(HttpHeaders.ContentType, contentType))
+        },
+    ).let { VpicCatalog(it, Quiet) }
 
     private val makes =
         """{"Count":4,"Results":[{"MakeName":"ALFA ROMEO"},{"MakeName":"BMW"},{"MakeName":"ZIMMER"},{"MakeName":"HONDA"}]}"""
 
-    private fun menu(vararg values: String) =
-        values.joinToString(",", """{"menuItem":[""", "]}") { """{"text":"$it","value":"$it"}""" }
+    private fun menu(vararg values: String) = values.joinToString(",", """{"menuItem":[""", "]}") { """{"text":"$it","value":"$it"}""" }
 
     @Test
     fun makesOnSaleComeFirstAndTheRestReadNormally() = runTest {

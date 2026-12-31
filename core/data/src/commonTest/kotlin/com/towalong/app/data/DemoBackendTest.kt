@@ -1,10 +1,8 @@
 package com.towalong.app.data
 
-import kotlin.time.Instant
-import com.towalong.app.model.DocumentFile
-import com.towalong.app.model.VehicleStatus
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.model.AppError
+import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.RoadNetwork
@@ -13,27 +11,30 @@ import com.towalong.app.model.Truck
 import com.towalong.app.model.TruckType
 import com.towalong.app.model.Vehicle
 import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 class DemoBackendTest {
     private val backend = DemoBackend()
     private val request = TowRequest(
-        RoadNetwork.town("Salisbury"), RoadNetwork.town("Fredericton"),
+        RoadNetwork.town("Salisbury"),
+        RoadNetwork.town("Fredericton"),
         Vehicle("Honda", "Civic", "Flat battery", VehicleClass.CAR, 1500, status = VehicleStatus.ROLLS),
     )
 
-    private suspend fun <T> kotlinx.coroutines.flow.Flow<Outcome<T>>.value(): T =
-        assertIs<Outcome.Success<T>>(first()).value
+    private suspend fun <T> kotlinx.coroutines.flow.Flow<Outcome<T>>.value(): T = assertIs<Outcome.Success<T>>(first()).value
 
     private suspend fun becomeProvider() {
         backend.applyAsProvider(
-            "Me Towing", Truck(TruckType.FLATBED, 3000),
+            "Me Towing",
+            Truck(TruckType.FLATBED, 3000),
             com.towalong.app.model.DocumentKind.entries.associateWith { com.towalong.app.model.DocumentFile("a.pdf", byteArrayOf(1)) },
         )
         backend.setAvailability(RoadNetwork.town("Moncton"), 50)
@@ -87,7 +88,9 @@ class DemoBackendTest {
 
     @Test
     fun bookingATruckOffersItTheJobWithoutSharingAPhone() = runTest {
-        val match = assertIs<Outcome.Success<List<com.towalong.app.model.TripMatch>>>(backend.observeMatches(request).first()).value.single()
+        val match = assertIs<Outcome.Success<List<com.towalong.app.model.TripMatch>>>(
+            backend.observeMatches(request).first(),
+        ).value.single()
         backend.request(request, match)
         val job = backend.observeMyJobs().value().single()
         assertEquals(match.trip.providerId, job.offeredTo)

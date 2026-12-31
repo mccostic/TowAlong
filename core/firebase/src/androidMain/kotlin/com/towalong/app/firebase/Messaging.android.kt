@@ -1,18 +1,18 @@
 package com.towalong.app.firebase
 
-import android.content.Intent
-import android.content.Context
-import android.annotation.SuppressLint
-import com.towalong.app.core.firebase.R
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
-import android.app.Notification
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.towalong.app.core.firebase.R
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,7 +57,10 @@ class PushService : FirebaseMessagingService() {
             ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             ?.apply { if (jobId != null) putExtra("jobId", jobId) }
             // Each job has its own, or one notification's press would open another's job.
-            ?.let { PendingIntent.getActivity(this, jobId.hashCode(), it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+            ?.let {
+                PendingIntent.getActivity(this, jobId.hashCode(), it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            }
+
         @SuppressLint("DiscouragedApi")
         val icon = resources.getIdentifier("ic_notification", "drawable", packageName)
         getSystemService(NotificationManager::class.java).notify(

@@ -2,9 +2,9 @@ package com.towalong.app.firebase
 
 import kotlin.experimental.ExperimentalNativeApi
 import platform.Foundation.NSBundle
+import swiftPMImport.com.towalong.core.firebase.FIRApp
 import swiftPMImport.com.towalong.core.firebase.FIRAppCheck
 import swiftPMImport.com.towalong.core.firebase.FIRAppCheckDebugProviderFactory
-import swiftPMImport.com.towalong.core.firebase.FIRApp
 import swiftPMImport.com.towalong.core.firebase.FIRDeviceCheckProviderFactory
 
 /** True when GoogleService-Info.plist is in the app. Starting Firebase without it would crash. */
@@ -20,5 +20,4 @@ fun startFirebase(): Boolean {
 
 /** Apple vouches for a release on a real device. A debug build prints a token to register in the console. */
 @OptIn(ExperimentalNativeApi::class)
-private fun appCheckProvider() =
-    if (Platform.isDebugBinary) FIRAppCheckDebugProviderFactory() else FIRDeviceCheckProviderFactory()
+private fun appCheckProvider() = if (Platform.isDebugBinary) FIRAppCheckDebugProviderFactory() else FIRDeviceCheckProviderFactory()

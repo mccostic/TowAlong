@@ -1,18 +1,18 @@
 package com.towalong.app.firebase
 
-import com.towalong.app.model.Rating
-import com.towalong.app.model.LatLng
-import com.towalong.app.model.Problem
-import kotlin.test.assertIs
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TownPlaces
 import com.towalong.app.model.AppError
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
+import com.towalong.app.model.Rating
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.TowRequest
+import com.towalong.app.model.Trip
 import com.towalong.app.model.TripDraft
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.Vehicle
@@ -21,34 +21,44 @@ import com.towalong.app.model.VehicleSize
 import com.towalong.app.model.VehicleStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FirebaseJobsTest {
     private val auth = FakeAuth("customer")
     private val documents = FakeDocuments()
+    private var now = Instant.parse("2027-01-10T12:00:00Z")
     private val clock = object : Clock {
-        override fun now() = Instant.parse("2027-01-10T12:00:00Z")
+        override fun now() = now
     }
     private val files = FakeFiles()
     private val jobs = FirebaseJobRepository(auth, documents, files, Telemetry.None, clock)
     private val trips = FirebaseTripRepository(auth, documents, Telemetry.None, TownPlaces, clock)
 
     private val request = TowRequest(
-        RoadNetwork.town("Salisbury"), RoadNetwork.town("Fredericton"),
+        RoadNetwork.town("Salisbury"),
+        RoadNetwork.town("Fredericton"),
         Vehicle(
-            "Honda", "Civic", "Flat battery", VehicleClass.CAR, 1324,
-            status = VehicleStatus.ROLLS, year = 2020, size = VehicleSize(463, 188, 142),
+            "Honda",
+            "Civic",
+            "Flat battery",
+            VehicleClass.CAR,
+            1324,
+            status = VehicleStatus.ROLLS,
+            year = 2020,
+            size = VehicleSize(463, 188, 142),
         ),
-        note = "Blue one", scheduledFor = Instant.parse("2027-01-11T09:00:00Z"),
+        note = "Blue one",
+        scheduledFor = Instant.parse("2027-01-11T09:00:00Z"),
     )
 
     private suspend fun seed() {
@@ -57,9 +67,14 @@ class FirebaseJobsTest {
         documents.set(
             "companies/truck",
             mapOf(
-                "businessName" to "Bo Towing", "truckType" to "FLATBED", "maxWeightKg" to 3500L,
-                "status" to "APPROVED", "availableName" to "Moncton", "availableLat" to 46.0878,
-                "availableLng" to -64.7782, "availableRadiusKm" to 50L,
+                "businessName" to "Bo Towing",
+                "truckType" to "FLATBED",
+                "maxWeightKg" to 3500L,
+                "status" to "APPROVED",
+                "availableName" to "Moncton",
+                "availableLat" to 46.0878,
+                "availableLng" to -64.7782,
+                "availableRadiusKm" to 50L,
             ),
         )
     }
@@ -191,6 +206,25 @@ class FirebaseJobsTest {
         }
         documents.delete("trips/truck")
         assertEquals(listOf(1, 0), seen)
+    }
+
+    @Test
+    fun aListingComesDownAfterAnHour() = runTest {
+        seed()
+        auth.userId.value = "truck"
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        val mine = mutableListOf<Int>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            trips.observeMyTrips().collect { mine += (it as Outcome.Success).value.size }
+        }
+        now += Trip.LISTING_TIME
+        testScheduler.advanceTimeBy(Trip.LISTING_TIME)
+        testScheduler.runCurrent()
+        assertEquals(listOf(1, 0), mine)
+
+        auth.userId.value = "customer"
+        val found = trips.observeMatches(request.copy(scheduledFor = null)).first() as Outcome.Success<List<TripMatch>>
+        assertEquals(0, found.value.size)
     }
 
     @Test

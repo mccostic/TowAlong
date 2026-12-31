@@ -41,7 +41,8 @@ fun TrucksMap(
         MapPin(truck.id, truck.at, truck.label, truck.at.headingTo(truck.towards), truck.id == selected, tow = true)
     }
     ControlledMap(
-        scene, Modifier.fillMaxWidth().height(320.dp),
+        scene,
+        Modifier.fillMaxWidth().height(320.dp),
         RouteDrawing(pickup = pickup.location, dropoff = dropoff.location, browsing = true, pins = pins),
         onPin = { id -> onSelect(id.ifEmpty { null }) },
         fullScreenTitle = stringResource(Res.string.map),

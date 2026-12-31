@@ -6,10 +6,7 @@ import com.towalong.app.model.Outcome
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 
-class SettingsViewModel(
-    private val profiles: ProfileRepository,
-    private val languages: LanguageSettings,
-) :
+class SettingsViewModel(private val profiles: ProfileRepository, private val languages: LanguageSettings) :
     MviViewModel<SettingsIntent, SettingsMutation, SettingsState, Nothing>(SettingsState()) {
 
     init {
@@ -24,9 +21,13 @@ class SettingsViewModel(
     override fun handle(intent: SettingsIntent) {
         when (intent) {
             is SettingsIntent.TruckChanged -> mutate(SettingsMutation.TruckPicked(intent.value))
+
             SettingsIntent.SaveTruck -> save()
+
             is SettingsIntent.LanguageChanged -> languages.choose(intent.value)
+
             is SettingsIntent.SetTakingWork -> change("takingWork") { profiles.setTakingWork(intent.taking) }
+
             is SettingsIntent.SetAvailability -> change("availability") {
                 profiles.setAvailability(intent.at, intent.radiusKm)
             }
@@ -56,10 +57,15 @@ class SettingsViewModel(
             // A change not yet saved is kept.
             truck = state.truck.takeIf { it != state.company?.truck } ?: mutation.company?.truck,
         )
+
         is SettingsMutation.TruckPicked -> state.copy(truck = mutation.value, saved = false, error = null)
+
         is SettingsMutation.LanguagePicked -> state.copy(language = mutation.value)
+
         SettingsMutation.Working -> state.copy(busy = true, error = null)
+
         SettingsMutation.Saved -> state.copy(busy = false, saved = true)
+
         is SettingsMutation.Failed -> state.copy(loading = false, busy = false, error = mutation.error)
     }
 }

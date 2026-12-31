@@ -1,48 +1,58 @@
 package com.towalong.app.feature.settings
 
-import com.towalong.app.designsystem.patterns.RadiusChoice
-import androidx.compose.ui.text.intl.Locale
-import com.towalong.app.model.AppLanguage
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import com.towalong.app.designsystem.components.TowAlongSwitch
-import com.towalong.app.designsystem.patterns.TruckWeightChoice
-import com.towalong.app.model.TruckType
-import com.towalong.app.model.Truck
-import com.towalong.app.maps.PlaceField
-import com.towalong.app.designsystem.components.TowAlongScrollingChoices
-import com.towalong.app.designsystem.components.TowAlongBanner
-import com.towalong.app.designsystem.components.TowAlongSkeletonField
-import com.towalong.app.designsystem.components.TowAlongSkeletonText
-import com.towalong.app.designsystem.components.TowAlongLoading
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.Tone
+import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongDivider
+import com.towalong.app.designsystem.components.TowAlongFullScreen
+import com.towalong.app.designsystem.components.TowAlongLoading
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSegmentedControl
+import com.towalong.app.designsystem.components.TowAlongSkeletonField
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import com.towalong.app.designsystem.components.TowAlongSwitch
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
-import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorBanner
+import com.towalong.app.designsystem.patterns.RadiusChoice
+import com.towalong.app.designsystem.patterns.TruckWeightChoice
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.maps.PlaceField
+import com.towalong.app.model.AppLanguage
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
+import com.towalong.app.model.Truck
+import com.towalong.app.model.TruckType
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 @Composable
-fun SettingsScreen(isCompany: Boolean, build: String? = null, viewModel: SettingsViewModel = koinViewModel()) {
+fun SettingsScreen(
+    isCompany: Boolean,
+    build: String? = null,
+    /** A debug build's network inspector, opened from the foot of the page. */
+    inspector: (@Composable () -> Unit)? = null,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsContent(isCompany, state, viewModel::onIntent, build)
+    SettingsContent(isCompany, state, viewModel::onIntent, build, inspector)
 }
 
 /** The language for everyone, and for a company how it is working: whether it takes jobs, where and with what. */
@@ -52,6 +62,7 @@ internal fun SettingsContent(
     state: SettingsState,
     onIntent: (SettingsIntent) -> Unit,
     build: String? = null,
+    inspector: (@Composable () -> Unit)? = null,
 ) {
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.tab_settings)) }) {
         val company = state.company
@@ -63,8 +74,12 @@ internal fun SettingsContent(
             TowAlongBanner(stringResource(Res.string.truck_saved).takeIf { state.saved }, {}, tone = Tone.Success)
             AppErrorBanner(state.error)
             TowAlongButton(
-                stringResource(Res.string.save_truck), { onIntent(SettingsIntent.SaveTruck) }, Modifier.fillMaxWidth(),
-                size = ButtonSize.Large, loading = state.busy, enabled = state.canSave,
+                stringResource(Res.string.save_truck),
+                { onIntent(SettingsIntent.SaveTruck) },
+                Modifier.fillMaxWidth(),
+                size = ButtonSize.Large,
+                loading = state.busy,
+                enabled = state.canSave,
             )
         }
         TowAlongScreen(actions = save.takeIf { canChangeTruck }) {
@@ -93,6 +108,7 @@ internal fun SettingsContent(
             Language(state.language) { onIntent(SettingsIntent.LanguageChanged(it)) }
             if (!isCompany) {
                 Build(build)
+                Inspector(inspector)
                 return@TowAlongScreen
             }
             TowAlongDivider()
@@ -108,6 +124,7 @@ internal fun SettingsContent(
                 AppErrorBanner(state.error)
             }
             Build(build)
+            Inspector(inspector)
         }
     }
 }
@@ -118,13 +135,29 @@ private fun Build(build: String?) {
     if (build != null) TowAlongText(stringResource(Res.string.build_label, build), muted = true)
 }
 
+/** A button that opens [inspector] over the whole screen. Nothing without one. */
+@Composable
+private fun Inspector(inspector: (@Composable () -> Unit)?) {
+    if (inspector == null) return
+    var open by remember { mutableStateOf(false) }
+    val title = stringResource(Res.string.network_inspector)
+    TowAlongButton(title, { open = true }, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline)
+    if (open) {
+        TowAlongFullScreen(title, { open = false }) {
+            TowAlongTopBar(title, onBack = { open = false })
+            inspector()
+        }
+    }
+}
+
 /** Until one is picked, the one the phone is set to is shown as chosen. */
 @Composable
 private fun Language(chosen: AppLanguage?, onChoose: (AppLanguage) -> Unit) {
     val shown = chosen ?: AppLanguage.entries.find { it.tag == Locale.current.language } ?: AppLanguage.ENGLISH
     TowAlongText(stringResource(Res.string.language), role = TextRole.Subtitle)
     TowAlongSegmentedControl(
-        AppLanguage.entries, shown,
+        AppLanguage.entries,
+        shown,
         // Each is named in itself, so it can be found by someone who can't read the other.
         { if (it == AppLanguage.FRENCH) "Français" else "English" },
         onChoose,
@@ -138,6 +171,8 @@ private fun NearbyNow(company: ProviderDetails, onIntent: (SettingsIntent) -> Un
     val radius = company.availableRadiusKm
     TowAlongText(stringResource(Res.string.nearby_now), role = TextRole.Subtitle)
     TowAlongText(stringResource(Res.string.nearby_help), muted = true)
-    PlaceField(stringResource(Res.string.take_jobs_near), stringResource(Res.string.choose_where), at) { onIntent(SettingsIntent.SetAvailability(it, radius)) }
+    PlaceField(stringResource(Res.string.take_jobs_near), stringResource(Res.string.choose_where), at) {
+        onIntent(SettingsIntent.SetAvailability(it, radius))
+    }
     if (at != null) RadiusChoice(radius) { onIntent(SettingsIntent.SetAvailability(at, it)) }
 }

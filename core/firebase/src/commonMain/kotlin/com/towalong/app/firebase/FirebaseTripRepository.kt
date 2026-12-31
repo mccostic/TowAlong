@@ -1,13 +1,11 @@
 package com.towalong.app.firebase
 
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.catch
-import com.towalong.app.model.Problem
 import com.towalong.app.data.Router
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TripRepository
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Problem
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.RouteMatcher
 import com.towalong.app.model.TowRequest
@@ -16,12 +14,16 @@ import com.towalong.app.model.TripDraft
 import com.towalong.app.model.TripMatch
 import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 
 /** `trips/{providerId}`: one listing per truck. Customers match against them on their own phone. */
 internal class FirebaseTripRepository(
@@ -35,11 +37,20 @@ internal class FirebaseTripRepository(
     private fun userId(): String = auth.currentUserId ?: throw FirebaseFailure(AppError.NotAllowed)
     private fun path(uid: String) = "trips/$uid"
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeMyTrips(): Flow<Outcome<List<Trip>>> = signedIn { uid ->
-        documents.observe(path(uid)).map { data ->
-            listOfNotNull(data?.let { tripOf(uid, it) })
+        documents.observe(path(uid)).transformLatest { data ->
+            val trip = data?.let { tripOf(uid, it) }?.takeIf { it.isLive() }
+            emit(listOfNotNull(trip))
+            // Gone on time, without waiting for the server to delete it.
+            if (trip != null) {
+                delay(trip.expiresAt - clock.now())
+                emit(emptyList())
+            }
         }
     }
+
+    private fun Trip.isLive() = expiresAt > clock.now()
 
     private fun others(me: String, found: Map<String, Map<String, Any?>>) =
         found.filterKeys { it != me }.mapNotNull { (id, data) -> tripOf(id, data) }
@@ -80,7 +91,7 @@ internal class FirebaseTripRepository(
         // Trucks can be booked without their stars, so failing to read those must not empty the list.
         val ratings = documents.observeWhere(RATINGS).catch { emit(emptyMap()) }
         combine(documents.observeWhere("trips"), ratings) { trips, rated ->
-            RouteMatcher.rank(others(uid, trips).map { it.copy(rating = ratingOf(rated[it.providerId])) }, request)
+            RouteMatcher.rank(others(uid, trips).filter { it.isLive() }.map { it.copy(rating = ratingOf(rated[it.providerId])) }, request)
         }.distinctUntilChanged()
     }
 

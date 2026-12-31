@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -38,6 +35,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.theme.TowAlong
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /**
  * A screen for a task done in steps: the progress stays at the top, [actions] stay at the bottom, and only
@@ -55,7 +55,9 @@ fun TowAlongSteps(
     val motion = TowAlong.motion
     Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TowAlongStepper(
-            current, titles.size, titles[current],
+            current,
+            titles.size,
+            titles[current],
             Modifier.padding(start = spacing.lg, top = spacing.lg, end = spacing.lg),
         )
         AnimatedContent(
@@ -64,6 +66,7 @@ fun TowAlongSteps(
             transitionSpec = {
                 val forward = targetState > initialState
                 val time = if (forward) motion.step else motion.medium
+
                 // How far the step travels, as a part of the width.
                 fun travel(width: Int) = if (forward) width else -width / 8
                 slideInHorizontally(tween(time, easing = FastOutSlowInEasing)) { travel(it) } + fadeIn(tween(time)) togetherWith

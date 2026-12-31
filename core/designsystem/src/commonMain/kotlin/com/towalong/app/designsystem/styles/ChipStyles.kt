@@ -1,14 +1,14 @@
 package com.towalong.app.designsystem.styles
 
-import androidx.compose.foundation.style.contentPaddingHorizontal
-import androidx.compose.foundation.style.animate
-import com.towalong.app.designsystem.theme.tokens
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.style.Style
+import androidx.compose.foundation.style.animate
+import androidx.compose.foundation.style.contentPaddingHorizontal
 import androidx.compose.foundation.style.disabled
 import androidx.compose.foundation.style.focused
 import androidx.compose.foundation.style.pressed
 import androidx.compose.foundation.style.selected
+import com.towalong.app.designsystem.theme.tokens
 
 internal val ChipStyle = Style {
     shape(RoundedCornerShape(tokens.shapes.full))

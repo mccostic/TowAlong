@@ -1,8 +1,5 @@
 package com.towalong.app.designsystem.components
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,13 +36,16 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.theme.TowAlong
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 // Placeholders for content that is loading. Build a screen's loading state from the same pieces, in the same
 // places, as what will replace it, so nothing jumps when it arrives.
@@ -60,7 +60,9 @@ fun Modifier.shimmer(shape: Shape = RoundedCornerShape(TowAlong.shapes.sm)): Mod
     val base = TowAlong.colors.content.copy(alpha = 0.09f).compositeOver(TowAlong.colors.surface)
     val light = Color.White.copy(alpha = if (base.luminance() > 0.5f) 0.7f else 0.08f)
     val progress by rememberInfiniteTransition().animateFloat(
-        0f, 1f, infiniteRepeatable(tween(SWEEP_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+        0f,
+        1f,
+        infiniteRepeatable(tween(SWEEP_MILLIS, easing = LinearEasing), RepeatMode.Restart),
     )
     var left by remember { mutableStateOf(0f) }
     return clip(shape)
@@ -70,17 +72,22 @@ fun Modifier.shimmer(shape: Shape = RoundedCornerShape(TowAlong.shapes.sm)): Mod
             // Measured from the screen's edge, so every placeholder is lit by the same passing band.
             val start = -band + progress * (band * 3) - left
             drawRect(base)
-            drawRect(Brush.linearGradient(listOf(Color.Transparent, light, Color.Transparent), Offset(start, 0f), Offset(start + band, band / 3)))
+            drawRect(
+                Brush.linearGradient(
+                    listOf(Color.Transparent, light, Color.Transparent),
+                    Offset(start, 0f),
+                    Offset(
+                        start + band,
+                        band / 3,
+                    ),
+                ),
+            )
         }
 }
 
 /** Wraps the placeholders of one loading area, which screen readers then announce once. */
 @Composable
-fun TowAlongLoading(
-    modifier: Modifier = Modifier,
-    spacing: Dp = TowAlong.spacing.md,
-    content: @Composable ColumnScope.() -> Unit,
-) {
+fun TowAlongLoading(modifier: Modifier = Modifier, spacing: Dp = TowAlong.spacing.md, content: @Composable ColumnScope.() -> Unit) {
     val loading = stringResource(Res.string.loading)
     Column(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) {

@@ -1,9 +1,9 @@
 package com.towalong.app.feature.settings
 
-import com.towalong.app.model.AppLanguage
-import com.towalong.app.data.LanguageStore
 import com.towalong.app.data.LanguageSettings
+import com.towalong.app.data.LanguageStore
 import com.towalong.app.data.demo.DemoBackend
+import com.towalong.app.model.AppLanguage
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Role
@@ -52,7 +52,9 @@ class SettingsViewModelTest {
         val store = object : LanguageStore {
             override var saved: String?
                 get() = written
-                set(value) { written = value }
+                set(value) {
+                    written = value
+                }
         }
         val viewModel = SettingsViewModel(DemoBackend(), LanguageSettings(store))
         viewModel.onIntent(SettingsIntent.LanguageChanged(AppLanguage.FRENCH))

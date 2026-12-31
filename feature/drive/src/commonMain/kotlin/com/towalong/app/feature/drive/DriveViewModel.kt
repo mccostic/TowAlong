@@ -11,11 +11,8 @@ import com.towalong.app.model.Truck
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 
-class DriveViewModel(
-    private val profiles: ProfileRepository,
-    private val trips: TripRepository,
-    jobs: JobRepository,
-) : MviViewModel<DriveIntent, DriveMutation, DriveState, Nothing>(DriveState()) {
+class DriveViewModel(private val profiles: ProfileRepository, private val trips: TripRepository, jobs: JobRepository) :
+    MviViewModel<DriveIntent, DriveMutation, DriveState, Nothing>(DriveState()) {
 
     init {
         launch {
@@ -86,13 +83,21 @@ class DriveViewModel(
             userId = mutation.userId,
             application = prefilled(state.application, mutation.provider),
         )
+
         is DriveMutation.JobsLoaded -> state.copy(jobs = mutation.jobs)
+
         is DriveMutation.TripsLoaded -> state.copy(trips = mutation.trips)
+
         is DriveMutation.ApplicationEdited -> state.copy(application = mutation.application, error = null)
+
         is DriveMutation.TripEdited -> state.copy(tripForm = mutation.form, error = null)
+
         DriveMutation.Working -> state.copy(busy = true, error = null)
+
         DriveMutation.Done -> state.copy(busy = false)
+
         DriveMutation.TripPosted -> state.copy(busy = false, tripForm = TripForm())
+
         is DriveMutation.Failed -> state.copy(loading = false, busy = false, error = mutation.error)
     }
 

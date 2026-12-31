@@ -1,32 +1,22 @@
 package com.towalong.app.maps
 
-import org.jetbrains.compose.resources.stringResource
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import com.towalong.app.designsystem.components.TextRole
-import com.towalong.app.designsystem.components.TowAlongFullScreen
-import com.towalong.app.designsystem.components.TowAlongIcon
-import com.towalong.app.designsystem.components.TowAlongIconButton
-import com.towalong.app.designsystem.components.TowAlongIcons
-import com.towalong.app.designsystem.components.TowAlongLoading
-import com.towalong.app.designsystem.components.TowAlongSkeletonText
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -35,14 +25,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.towalong.app.data.Router
-import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongFullScreen
+import com.towalong.app.designsystem.components.TowAlongIcon
+import com.towalong.app.designsystem.components.TowAlongIconButton
+import com.towalong.app.designsystem.components.TowAlongIcons
+import com.towalong.app.designsystem.components.TowAlongLoading
+import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 /** The pick-up, the drop-off and the road between them. Nothing until one end is chosen. */
 @Composable
@@ -76,7 +76,8 @@ fun RoutePreview(from: Place?, to: Place?) {
     // Framed for the whole road from the start, so the camera holds still while it is traced.
     val scene = remember(from, to, road) { sceneFor(listOfNotNull(from?.location, to?.location), road) }
     ControlledMap(
-        scene, Modifier.fillMaxWidth().height(380.dp),
+        scene,
+        Modifier.fillMaxWidth().height(380.dp),
         RouteDrawing(from?.location, to?.location, road.upTo(traced.value)),
         onReady = { ready = true },
         fullScreenTitle = stringResource(Res.string.map),
@@ -142,7 +143,10 @@ internal fun MapChooser(
             }
             // Lifted so that the point of the pin, not its middle, marks the spot.
             TowAlongIcon(
-                TowAlongIcons.Pin, null, Modifier.offset(y = -PIN / 2).size(PIN), tint = TowAlong.colors.danger,
+                TowAlongIcons.Pin,
+                null,
+                Modifier.offset(y = -PIN / 2).size(PIN),
+                tint = TowAlong.colors.danger,
             )
         }
         Column(Modifier.padding(TowAlong.spacing.lg), Arrangement.spacedBy(TowAlong.spacing.sm)) {
@@ -152,7 +156,9 @@ internal fun MapChooser(
                 TowAlongText(pin?.name ?: stringResource(Res.string.move_map), role = TextRole.Subtitle, maxLines = 2)
             }
             TowAlongButton(
-                stringResource(Res.string.confirm_location), { center?.let(onChoose) }, Modifier.fillMaxWidth(),
+                stringResource(Res.string.confirm_location),
+                { center?.let(onChoose) },
+                Modifier.fillMaxWidth(),
                 enabled = center != null && !searching,
             )
         }

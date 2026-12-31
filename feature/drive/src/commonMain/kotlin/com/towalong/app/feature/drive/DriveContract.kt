@@ -1,14 +1,14 @@
 package com.towalong.app.feature.drive
 
-import com.towalong.app.model.Job
-import com.towalong.app.model.Availability
-import com.towalong.app.model.Truck
 import com.towalong.app.model.AppError
+import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
+import com.towalong.app.model.Job
 import com.towalong.app.model.Place
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.Trip
+import com.towalong.app.model.Truck
 import com.towalong.app.model.TruckType
 
 data class Application(
@@ -21,11 +21,7 @@ data class Application(
         get() = businessName.isNotBlank() && maxWeightKg in Truck.WEIGHT_KG && documents.keys.containsAll(DocumentKind.entries)
 }
 
-data class TripForm(
-    val origin: Place? = null,
-    val destination: Place? = null,
-    val price: String = "",
-) {
+data class TripForm(val origin: Place? = null, val destination: Place? = null, val price: String = "") {
     val isComplete: Boolean get() = origin != null && destination != null && origin != destination
 }
 

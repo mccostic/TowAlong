@@ -51,8 +51,7 @@ class RequestViewModelTest {
         override suspend fun makes(vehicleClass: VehicleClass): Outcome<List<String>> =
             if (listFails) Outcome.Failure(AppError.Network) else Outcome.Success(listOf("Honda"))
 
-        override suspend fun models(make: String, vehicleClass: VehicleClass): Outcome<List<String>> =
-            Outcome.Success(listOf("Civic"))
+        override suspend fun models(make: String, vehicleClass: VehicleClass): Outcome<List<String>> = Outcome.Success(listOf("Civic"))
 
         override suspend fun specs(make: String, model: String, year: Int): Outcome<VehicleSpecs?> =
             Outcome.Success(VehicleSpecs(1324, 1244, VehicleSize(463, 188, 142)).takeIf { year == 2020 })
@@ -223,7 +222,9 @@ class RequestViewModelTest {
         viewModel.onIntent(RequestIntent.AddVehicle)
         assertEquals(emptyList(), shown())
 
-        viewModel.onIntent(RequestIntent.Edit(viewModel.state.value.form.copy(make = "Honda", model = "CR-V", year = 2020, status = VehicleStatus.RUNS)))
+        viewModel.onIntent(
+            RequestIntent.Edit(viewModel.state.value.form.copy(make = "Honda", model = "CR-V", year = 2020, status = VehicleStatus.RUNS)),
+        )
         viewModel.onIntent(RequestIntent.AddPhotos(listOf(picture("crv.jpg"))))
         viewModel.onIntent(RequestIntent.EditVehicle(0))
         assertEquals(listOf("civic.jpg"), shown())

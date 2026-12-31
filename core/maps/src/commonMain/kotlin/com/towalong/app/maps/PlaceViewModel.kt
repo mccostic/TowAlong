@@ -31,8 +31,10 @@ sealed interface PlaceIntent {
     data object UseCurrentLocation : PlaceIntent
     data class PickedOnMap(val location: LatLng) : PlaceIntent
     data class MapMoved(val center: LatLng) : PlaceIntent
+
     /** The search screen has been opened. */
     data object Opened : PlaceIntent
+
     /** Start over, for another field or because the screen is closing. */
     data object Reset : PlaceIntent
 }
@@ -67,12 +69,15 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
                     mutate(search.suggest(intent.query, state.value.near).fold(PlaceMutation::Suggested, PlaceMutation::Failed))
                 }
             }
+
             is PlaceIntent.Pick -> launchLatest("choose") { choose(search.resolve(intent.suggestion)) }
+
             // The address already on screen is the one they agreed to.
             is PlaceIntent.PickedOnMap -> launchLatest("choose") {
                 val shown = state.value.pin?.takeIf { it.location == intent.location }
                 choose(if (shown != null) Outcome.Success(shown) else search.placeAt(intent.location))
             }
+
             is PlaceIntent.MapMoved -> launchLatest("pin") {
                 mutate(PlaceMutation.PinMoved)
                 // Wait for the map to come to rest.
@@ -81,15 +86,18 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
                 val found = search.placeAt(intent.center)
                 mutate(PlaceMutation.Pinned((found as? Outcome.Success)?.value?.copy(location = intent.center)))
             }
+
             PlaceIntent.Opened -> launchLatest("near") {
                 // Only a help to searching, so not knowing is not an error.
                 val here = location.current()
                 if (here is Outcome.Success) mutate(PlaceMutation.Near(here.value))
             }
+
             PlaceIntent.Reset -> {
                 for (key in listOf("search", "choose", "pin")) launchLatest(key) {}
                 mutate(PlaceMutation.Done)
             }
+
             PlaceIntent.UseCurrentLocation -> launchLatest("choose") {
                 mutate(PlaceMutation.Locating)
                 when (val here = location.current()) {
@@ -106,6 +114,7 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
                 mutate(PlaceMutation.Done)
                 emit(PlaceEffect.Chosen(found.value))
             }
+
             is Outcome.Failure -> mutate(PlaceMutation.Failed(found.error))
         }
     }
@@ -117,12 +126,19 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
             searching = mutation.value.trim().length >= MIN_QUERY,
             error = null,
         )
+
         is PlaceMutation.Suggested -> state.copy(suggestions = mutation.suggestions, searching = false)
+
         PlaceMutation.Locating -> state.copy(locating = true, error = null)
+
         PlaceMutation.Done -> PlaceState(near = state.near)
+
         is PlaceMutation.Failed -> state.copy(locating = false, searching = false, error = mutation.error)
+
         is PlaceMutation.Near -> state.copy(near = mutation.location)
+
         PlaceMutation.PinMoved -> state.copy(pin = null, pinSearching = true, error = null)
+
         is PlaceMutation.Pinned -> state.copy(pin = mutation.place, pinSearching = false)
     }
 

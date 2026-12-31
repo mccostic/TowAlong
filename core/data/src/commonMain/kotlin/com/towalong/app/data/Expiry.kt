@@ -4,12 +4,12 @@ package com.towalong.app.data
 
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlin.time.Clock
 
 /** The jobs as they stand now, sent again when the next one waiting for a truck runs out of time. */
 fun Flow<List<Job>>.expiring(clock: Clock): Flow<List<Job>> = flatMapLatest { jobs ->

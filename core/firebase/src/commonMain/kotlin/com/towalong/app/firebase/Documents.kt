@@ -1,22 +1,22 @@
 package com.towalong.app.firebase
 
-import com.towalong.app.model.LatLng
-import com.towalong.app.model.VehicleClass
-import com.towalong.app.model.VehicleSize
-import com.towalong.app.model.VehicleStatus
-import com.towalong.app.model.Vehicle
-import com.towalong.app.model.Trip
-import com.towalong.app.model.TowRequest
-import com.towalong.app.model.JobStatus
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
+import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Place
 import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
+import com.towalong.app.model.TowRequest
+import com.towalong.app.model.Trip
 import com.towalong.app.model.Truck
 import com.towalong.app.model.TruckType
+import com.towalong.app.model.Vehicle
+import com.towalong.app.model.VehicleClass
+import com.towalong.app.model.VehicleSize
+import com.towalong.app.model.VehicleStatus
 import kotlin.time.Instant
 
 /*
@@ -64,11 +64,9 @@ private fun Map<String, Any?>.decimal(key: String) = (this[key] as? Number)?.toD
 /** iOS can hand a boolean back as a number. */
 private fun Map<String, Any?>.flag(key: String) = this[key].let { it == true || (it as? Number)?.toInt() == 1 }
 
-private fun Place.fields(prefix: String) =
-    mapOf("${prefix}Name" to name, "${prefix}Lat" to location.lat, "${prefix}Lng" to location.lng)
+private fun Place.fields(prefix: String) = mapOf("${prefix}Name" to name, "${prefix}Lat" to location.lat, "${prefix}Lng" to location.lng)
 
-private fun Map<String, Any?>.place(prefix: String) =
-    Place(text("${prefix}Name"), LatLng(decimal("${prefix}Lat"), decimal("${prefix}Lng")))
+private fun Map<String, Any?>.place(prefix: String) = Place(text("${prefix}Name"), LatLng(decimal("${prefix}Lat"), decimal("${prefix}Lng")))
 
 internal fun tripFields(trip: Trip): Map<String, Any?> = buildMap {
     put("providerName", trip.providerName)
@@ -153,7 +151,7 @@ internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
     putAll(request.vehicle.fields())
     // Left out when there is only one.
     if (request.moreVehicles.isNotEmpty()) {
-        put("moreVehicles", request.moreVehicles.mapIndexed { i, it -> it.fields() + ("photos" to job.photosOf(i + 1)) })
+        put("moreVehicles", request.moreVehicles.mapIndexed { i, vehicle -> vehicle.fields() + ("photos" to job.photosOf(i + 1)) })
     }
     put("photos", job.photosOf(0))
     put("deliveryPhoto", job.deliveryPhoto.orEmpty())

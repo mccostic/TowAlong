@@ -1,17 +1,10 @@
 package com.towalong.app
 
-import com.towalong.app.feature.jobs.BookingRequests
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.LaunchedEffect
-import com.towalong.app.maps.ShareTruckLocation
-import com.towalong.app.feature.jobs.RequestsMapScreen
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.StringResource
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -25,21 +18,37 @@ import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.gallery.DesignSystemGallery
 import com.towalong.app.feature.account.AccountScreen
-import com.towalong.app.feature.settings.SettingsScreen
 import com.towalong.app.feature.drive.DriveScreen
+import com.towalong.app.feature.jobs.BookingRequests
 import com.towalong.app.feature.jobs.JobDetailScreen
 import com.towalong.app.feature.jobs.JobsScreen
+import com.towalong.app.feature.jobs.RequestsMapScreen
 import com.towalong.app.feature.request.RequestScreen
+import com.towalong.app.feature.settings.SettingsScreen
+import com.towalong.app.inspector.NetworkInspector
+import com.towalong.app.maps.ShareTruckLocation
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import towalong.core.designsystem.generated.resources.*
+import towalong.core.designsystem.generated.resources.Res
 
 @Serializable internal data object RequestRoute
+
 @Serializable internal data object JobsRoute
+
 @Serializable internal data object DriveRoute
+
 @Serializable internal data object SettingsRoute
+
 @Serializable internal data object AccountRoute
+
 @Serializable internal data object GalleryRoute
+
 @Serializable internal data object RequestsMapRoute
+
 @Serializable internal data class JobRoute(val jobId: String)
+
 @Serializable internal data class RequestAgainRoute(val jobId: String)
 
 private class Tab(val route: Any, val label: StringResource, val icon: @Composable () -> ImageVector)
@@ -81,7 +90,11 @@ internal fun MainScaffold(isCompany: Boolean) {
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob, onOpenMap = openMap) }
             composable<DriveRoute> { DriveScreen(onOpenMap = openMap, bookings = { BookingRequests(openJob) }) }
             composable<RequestsMapRoute> { RequestsMapScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
-            composable<SettingsRoute> { SettingsScreen(isCompany, rememberBuildLabel()) }
+            composable<SettingsRoute> {
+                // Debug builds only: see core:inspector.
+                val inspector: (@Composable () -> Unit)? = if (rememberIsDebugBuild()) ({ NetworkInspector() }) else null
+                SettingsScreen(isCompany, rememberBuildLabel(), inspector)
+            }
             composable<AccountRoute> {
                 // The component gallery is a development aid, so only demo builds link to it.
                 AccountScreen(
