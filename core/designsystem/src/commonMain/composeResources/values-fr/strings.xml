@@ -138,7 +138,7 @@
     <string name="route">Trajet</string>
     <string name="finding_you">Localisation en cours…</string>
     <string name="current_location">Choisir ma position actuelle</string>
-    <string name="no_mapbox">Cette version n'a pas de jeton Mapbox; seules les villes du Nouveau-Brunswick peuvent être recherchées.</string>
+    <string name="no_map_key">Cette version n'a pas de clé de carte; seules les villes du Nouveau-Brunswick peuvent être recherchées.</string>
     <string name="go_to_my_location">Aller à ma position</string>
     <string name="move_map">Déplacez la carte sur l'endroit</string>
     <string name="confirm_location">Confirmer l'emplacement</string>
