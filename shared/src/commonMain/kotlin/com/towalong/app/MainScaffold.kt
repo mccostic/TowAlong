@@ -25,6 +25,7 @@ import com.towalong.app.feature.jobs.JobsScreen
 import com.towalong.app.feature.jobs.RequestsMapScreen
 import com.towalong.app.feature.request.RequestScreen
 import com.towalong.app.feature.settings.SettingsScreen
+import com.towalong.app.inspector.NetworkInspector
 import com.towalong.app.maps.ShareTruckLocation
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
@@ -89,7 +90,11 @@ internal fun MainScaffold(isCompany: Boolean) {
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob, onOpenMap = openMap) }
             composable<DriveRoute> { DriveScreen(onOpenMap = openMap, bookings = { BookingRequests(openJob) }) }
             composable<RequestsMapRoute> { RequestsMapScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
-            composable<SettingsRoute> { SettingsScreen(isCompany, rememberBuildLabel()) }
+            composable<SettingsRoute> {
+                // Debug builds only: see core:inspector.
+                val inspector: (@Composable () -> Unit)? = if (rememberIsDebugBuild()) ({ NetworkInspector() }) else null
+                SettingsScreen(isCompany, rememberBuildLabel(), inspector)
+            }
             composable<AccountRoute> {
                 // The component gallery is a development aid, so only demo builds link to it.
                 AccountScreen(

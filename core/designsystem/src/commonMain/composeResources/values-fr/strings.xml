@@ -373,4 +373,5 @@
     <string name="job_declined">Refusée</string>
     <string name="booking_declined">Le conducteur réservé n’a pas accepté. Envoyez la demande à toute remorqueuse à proximité, ou annulez.</string>
     <string name="build_label">Version : %1$s</string>
+    <string name="network_inspector">Inspecteur réseau</string>
 </resources>

@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -12,6 +15,7 @@ import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongDivider
+import com.towalong.app.designsystem.components.TowAlongFullScreen
 import com.towalong.app.designsystem.components.TowAlongLoading
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
@@ -40,14 +44,26 @@ import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
 
 @Composable
-fun SettingsScreen(isCompany: Boolean, build: String? = null, viewModel: SettingsViewModel = koinViewModel()) {
+fun SettingsScreen(
+    isCompany: Boolean,
+    build: String? = null,
+    /** A debug build's network inspector, opened from the foot of the page. */
+    inspector: (@Composable () -> Unit)? = null,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsContent(isCompany, state, viewModel::onIntent, build)
+    SettingsContent(isCompany, state, viewModel::onIntent, build, inspector)
 }
 
 /** The language for everyone, and for a company how it is working: whether it takes jobs, where and with what. */
 @Composable
-internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent: (SettingsIntent) -> Unit, build: String? = null) {
+internal fun SettingsContent(
+    isCompany: Boolean,
+    state: SettingsState,
+    onIntent: (SettingsIntent) -> Unit,
+    build: String? = null,
+    inspector: (@Composable () -> Unit)? = null,
+) {
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.tab_settings)) }) {
         val company = state.company
         val truck = state.truck
@@ -92,6 +108,7 @@ internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent:
             Language(state.language) { onIntent(SettingsIntent.LanguageChanged(it)) }
             if (!isCompany) {
                 Build(build)
+                Inspector(inspector)
                 return@TowAlongScreen
             }
             TowAlongDivider()
@@ -107,6 +124,7 @@ internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent:
                 AppErrorBanner(state.error)
             }
             Build(build)
+            Inspector(inspector)
         }
     }
 }
@@ -115,6 +133,21 @@ internal fun SettingsContent(isCompany: Boolean, state: SettingsState, onIntent:
 @Composable
 private fun Build(build: String?) {
     if (build != null) TowAlongText(stringResource(Res.string.build_label, build), muted = true)
+}
+
+/** A button that opens [inspector] over the whole screen. Nothing without one. */
+@Composable
+private fun Inspector(inspector: (@Composable () -> Unit)?) {
+    if (inspector == null) return
+    var open by remember { mutableStateOf(false) }
+    val title = stringResource(Res.string.network_inspector)
+    TowAlongButton(title, { open = true }, Modifier.fillMaxWidth(), variant = ButtonVariant.Outline)
+    if (open) {
+        TowAlongFullScreen(title, { open = false }) {
+            TowAlongTopBar(title, onBack = { open = false })
+            inspector()
+        }
+    }
 }
 
 /** Until one is picked, the one the phone is set to is shown as chosen. */

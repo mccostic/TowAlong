@@ -90,3 +90,10 @@ The commit that first formatted everything is listed in `.git-blame-ignore-revs`
 ```bash
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
+
+## Seeing network traffic
+
+A debug build records its HTTP requests and replies with [KtorMonitor](https://github.com/CosminMihuMDC/KtorMonitor).
+Open it from **Settings → Network inspector**, or from its notification. It shows what goes through the app's Ktor
+client (routes, addresses, vehicle details), not Firebase or the map SDKs. Keys in headers are hidden, but one in a
+URL shows. Release builds get an empty version instead: on Android by build type, on iOS by Xcode's configuration.

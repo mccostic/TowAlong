@@ -16,6 +16,7 @@ import com.towalong.app.feature.jobs.jobsModule
 import com.towalong.app.feature.request.requestModule
 import com.towalong.app.feature.settings.settingsModule
 import com.towalong.app.firebase.FirebaseBackend
+import com.towalong.app.inspector.installNetworkInspector
 import com.towalong.app.maps.MapsConfig
 import com.towalong.app.maps.mapsModule
 import com.towalong.app.network.networkModule
@@ -80,7 +81,7 @@ internal fun initKoin(firebase: Boolean, maps: MapsConfig, debugging: Boolean = 
             module {
                 single { LanguageSettings(languages) }
             },
-            networkModule(debugging), mapsModule(maps), if (firebase) firebaseModule else demoModule,
+            networkModule(debugging) { installNetworkInspector() }, mapsModule(maps), if (firebase) firebaseModule else demoModule,
             authModule, accountModule, requestModule, jobsModule, driveModule, settingsModule,
         )
     }
