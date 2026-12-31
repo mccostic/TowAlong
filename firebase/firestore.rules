@@ -230,6 +230,8 @@ service cloud.firestore {
         return resource.data.status == 'OPEN'
           && resource.data.customerId != request.auth.uid
           && resource.data.offeredTo in ['', request.auth.uid]
+          // Once turned down, not to be taken back.
+          && resource.data.get('declinedBy', '') != request.auth.uid
           && request.resource.data.status == 'ACCEPTED'
           && request.resource.data.providerId == request.auth.uid
           && request.resource.data.offeredTo == ''
@@ -249,7 +251,8 @@ service cloud.firestore {
           && request.resource.data.status == 'DECLINED'
           && request.resource.data.offeredTo == ''
           && request.resource.data.tripId == ''
-          && changes(['status', 'offeredTo', 'tripId'])
+          && request.resource.data.declinedBy == request.auth.uid
+          && changes(['status', 'offeredTo', 'tripId', 'declinedBy'])
           && !suspended(request.auth.uid);
       }
       // The customer gives up on the truck booked, declined or not yet answered, and offers it to all of them.

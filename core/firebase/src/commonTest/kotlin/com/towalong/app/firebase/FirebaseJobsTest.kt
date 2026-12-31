@@ -238,6 +238,11 @@ class FirebaseJobsTest {
         jobs.sendToAnyTruck(id)
         val released = jobs.observeMyJobs().value().single()
         assertEquals(JobStatus.OPEN to null, released.status to released.offeredTo)
+
+        // Everyone nearby may have it now, but not the truck that said no.
+        auth.userId.value = "truck"
+        assertEquals(emptyList(), jobs.observeNearbyJobs().value())
+        assertEquals(emptyList(), jobs.observeMyJobs().value())
     }
 
     @Test

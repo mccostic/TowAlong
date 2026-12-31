@@ -180,6 +180,7 @@ internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
     providerId = data.text("providerId").ifEmpty { null },
     offeredTo = data.text("offeredTo").ifEmpty { null },
     tripId = data.text("tripId").ifEmpty { null },
+    declinedBy = data.text("declinedBy").ifEmpty { null },
     rating = data.whole("rating").toInt().takeIf { it > 0 },
     photos = listOf(data.paths()) +
         (data["moreVehicles"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { it.paths() },

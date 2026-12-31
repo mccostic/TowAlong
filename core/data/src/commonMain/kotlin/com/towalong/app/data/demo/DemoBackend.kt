@@ -210,7 +210,7 @@ class DemoBackend(
         val at = provider?.availableAt
         val free = provider?.availability(db.me, db.jobs) == Availability.AVAILABLE
         if (provider == null || at == null || !free) emptyList() else db.jobs.filter { job ->
-            job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me &&
+            job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me && job.declinedBy != db.me &&
                 provider.truck.canCarry(job.request.vehicles) &&
                 job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
         }
@@ -241,7 +241,7 @@ class DemoBackend(
 
     override suspend fun accept(jobId: String): Outcome<Unit> {
         if (approvedProvider() == null) return fail(AppError.NotAllowed)
-        val accepted = onJob(jobId, { it.asOf(clock.now()).status == JobStatus.OPEN && it.customerId != me && (it.offeredTo ?: me) == me }) {
+        val accepted = onJob(jobId, { it.asOf(clock.now()).status == JobStatus.OPEN && it.customerId != me && it.declinedBy != me && (it.offeredTo ?: me) == me }) {
             it.copy(status = JobStatus.ACCEPTED, providerId = me, offeredTo = null)
         }
         // Having taken a job, the truck stops being listed.
@@ -251,7 +251,7 @@ class DemoBackend(
 
     override suspend fun decline(jobId: String) =
         onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == me }) {
-            it.copy(status = JobStatus.DECLINED, offeredTo = null, tripId = null)
+            it.copy(status = JobStatus.DECLINED, offeredTo = null, tripId = null, declinedBy = me)
         }
 
     override suspend fun sendToAnyTruck(jobId: String) =

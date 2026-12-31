@@ -140,7 +140,8 @@ class JobDetailViewModel(
                 is JobDetailIntent.Rate -> jobs.rate(jobId, intent.stars)
                 is JobDetailIntent.TakeProof, JobDetailIntent.DismissError -> null
             }
-            mutate(outcome?.fold({ JobDetailMutation.Done }, JobDetailMutation::Failed) ?: JobDetailMutation.Done)
+            val done = if (intent == JobDetailIntent.Decline) JobDetailMutation.Declined else JobDetailMutation.Done
+            mutate(outcome?.fold({ done }, JobDetailMutation::Failed) ?: done)
         }
     }
 
@@ -158,6 +159,7 @@ class JobDetailViewModel(
         JobDetailMutation.Working -> state.copy(busy = true, error = null)
         JobDetailMutation.ErrorSeen -> state.copy(error = null)
         JobDetailMutation.Done -> state.copy(busy = false)
+        JobDetailMutation.Declined -> state.copy(busy = false, declined = true)
         is JobDetailMutation.Failed -> state.copy(busy = false, loading = false, error = mutation.error)
     }
 }

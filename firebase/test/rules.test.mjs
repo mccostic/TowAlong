@@ -176,11 +176,15 @@ test('a booked job is for that truck until it declines', async () => {
   await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
   // Turning it down hands it back to the customer, not on to everyone.
   await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { offeredTo: '', tripId: '' }))
-  await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DECLINED', offeredTo: '', tripId: '' }))
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DECLINED', offeredTo: '', tripId: '' }))
+  await assertSucceeds(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DECLINED', offeredTo: '', tripId: '', declinedBy: 'b' }))
   await assertFails(getDoc(doc(as('c'), 'jobs/j')))
   await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'OPEN' }))
   await assertSucceeds(updateDoc(doc(as('a'), 'jobs/j'), { status: 'OPEN', offeredTo: '', tripId: '' }))
   await assertSucceeds(getDoc(doc(as('c'), 'jobs/j')))
+  // Everyone may take it now, except the one who turned it down.
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' }))
+  await assertSucceeds(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
 })
 
 test('a customer can stop waiting on the truck booked, but only while there is time', async () => {

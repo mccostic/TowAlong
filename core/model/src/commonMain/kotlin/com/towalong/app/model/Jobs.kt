@@ -107,6 +107,8 @@ data class Job(
     /** Set when the customer booked one truck; only that provider sees the job until they decline. */
     val offeredTo: String? = null,
     val tripId: String? = null,
+    /** The booked provider who turned it down, and so is never offered it again. */
+    val declinedBy: String? = null,
     /** The other party, as visible to the signed-in user. Null until a truck accepts. */
     val contactName: String? = null,
     val contactPhone: String? = null,
