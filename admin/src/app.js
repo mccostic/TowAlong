@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app'
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
 import { connectAuthEmulator, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import {
   collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getFirestore, limit, onSnapshot,
@@ -15,6 +16,12 @@ const config = emulated
   : await fetch('/__/firebase/init.json').then((response) => response.json())
 
 const app = initializeApp(config)
+// App Check: the reCAPTCHA Enterprise key for this site (it is public). Fill it in before enforcing App Check
+// for Firestore or Storage, or the panel is locked out with everyone else.
+const APP_CHECK_SITE_KEY = ''
+if (APP_CHECK_SITE_KEY && !emulated) {
+  initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true })
+}
 const auth = getAuth(app)
 const db = getFirestore(app)
 const storage = getStorage(app)

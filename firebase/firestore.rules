@@ -178,6 +178,11 @@ service cloud.firestore {
         && request.resource.data.providerId == ''
         && request.resource.data.rating == 0
         && request.resource.data.offeredTo is string
+        // Unclaimed requests expire by these, so one may not claim to come from the future. The day is for
+        // phones with a wrong clock.
+        && request.resource.data.createdAt is int
+        && request.resource.data.createdAt <= request.time.toMillis() + 86400000
+        && request.resource.data.scheduledFor is int
         // A truck can only be booked while it is still listed.
         && (request.resource.data.offeredTo == ''
           || exists(/databases/$(database)/documents/trips/$(request.resource.data.offeredTo)))

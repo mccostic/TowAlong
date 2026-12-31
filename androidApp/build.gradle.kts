@@ -26,6 +26,11 @@ dependencies {
 
     implementation(libs.androidx.activity.compose)
 
+    // App Check: Play Integrity vouches for a release, and a token you register vouches for a debug build.
+    implementation(platform(libs.firebase.bom))
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
+
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 }
