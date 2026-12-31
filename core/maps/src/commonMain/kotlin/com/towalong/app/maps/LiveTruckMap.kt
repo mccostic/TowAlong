@@ -1,5 +1,6 @@
 package com.towalong.app.maps
 
+import com.towalong.app.model.distanceKmTo
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Clock
 import kotlin.math.roundToInt
@@ -101,12 +102,17 @@ fun LiveTruckMap(pickup: Place, dropoff: Place, collecting: Boolean, moving: Boo
         }
     }
 
-    // Framed once for each leg, so the camera holds still while the truck moves.
-    val scene = remember(collecting, road.isEmpty()) {
-        val framed = sceneFor(listOfNotNull(road.firstOrNull() ?: truck, to.location), road)
-        framed.copy(zoom = framed.zoom - 0.4)
-    }
     val here = shown
+    val arrived = here != null && here.first.distanceKmTo(to.location) < ARRIVING_KM
+    // Framed once for each leg, so the camera holds still while the truck moves, and again, close in, when it
+    // gets there.
+    val scene = remember(collecting, road.isEmpty(), arrived) {
+        if (arrived) {
+            sceneFor(listOfNotNull(here?.first, to.location))
+        } else {
+            sceneFor(listOfNotNull(road.firstOrNull() ?: truck, to.location), road)
+        }
+    }
     val left = if (here == null) road else remaining(road, here.first)
     ControlledMap(
         scene, Modifier.fillMaxWidth().height(360.dp),

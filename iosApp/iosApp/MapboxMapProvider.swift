@@ -64,15 +64,29 @@ private final class MapboxMapHandle: MapViewHandle {
         }
     }
 
+    func fit(points: [LatLng], top: Double, left: Double, bottom: Double, right: Double, maxZoom: Double) {
+        // The overview works the zoom out from the size of the map, once it has one.
+        let options = OverviewViewportStateOptions(
+            geometry: LineString(points.map(\.coordinate)),
+            geometryPadding: UIEdgeInsets(top: top, left: left, bottom: bottom, right: right),
+            maxZoom: maxZoom
+        )
+        map.viewport.transition(to: map.viewport.makeOverviewViewportState(options: options))
+    }
+
     func moveCamera(center: LatLng, zoom: Double) {
+        map.viewport.idle()
         map.mapboxMap.setCamera(to: CameraOptions(center: center.coordinate, zoom: zoom))
     }
 
     func zoomBy(delta: Double) {
+        // Or the overview would take the camera back.
+        map.viewport.idle()
         map.camera.ease(to: CameraOptions(zoom: map.mapboxMap.cameraState.zoom + delta), duration: 0.25)
     }
 
     func follow(center: LatLng, zoom: Double) {
+        map.viewport.idle()
         let closer = max(map.mapboxMap.cameraState.zoom, zoom)
         map.mapboxMap.setCamera(to: CameraOptions(center: center.coordinate, zoom: closer))
     }

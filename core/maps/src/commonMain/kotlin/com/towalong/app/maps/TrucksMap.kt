@@ -36,7 +36,7 @@ fun TrucksMap(
     // Framed around the pick-up and the trucks: it is who is near that matters. A truck that leaves or joins
     // moves nothing unless it changes where they are spread.
     val places = remember(pickup, trucks.map { it.at }) { listOf(pickup.location) + trucks.map { it.at } }
-    val scene = remember(places) { sceneFor(places).let { it.copy(markers = emptyList(), zoom = it.zoom - 0.5) } }
+    val scene = remember(places) { sceneFor(places).copy(markers = emptyList()) }
     val pins = spread(trucks).map { truck ->
         MapPin(truck.id, truck.at, truck.label, truck.at.headingTo(truck.towards), truck.id == selected, tow = true)
     }
