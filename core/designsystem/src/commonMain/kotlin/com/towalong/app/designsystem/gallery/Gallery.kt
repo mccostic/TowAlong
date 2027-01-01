@@ -87,6 +87,7 @@ private fun Inputs() {
     TowAlongSwitch("Switch", on, { on = it })
     TowAlongSlider(distance, { distance = it }, 1..400, "Slider")
     TowAlongRadioGroup(listOf("Car", "SUV"), choice, { it }, { choice = it })
+    TowAlongSegmentedChoice(listOf("Car", "SUV"), choice, { it }, { choice = it })
 }
 
 @Composable

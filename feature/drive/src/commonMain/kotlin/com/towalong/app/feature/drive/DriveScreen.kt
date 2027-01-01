@@ -19,13 +19,13 @@ import com.towalong.app.designsystem.components.TowAlongAlert
 import com.towalong.app.designsystem.components.TowAlongBottomSheet
 import com.towalong.app.designsystem.components.TowAlongButton
 import com.towalong.app.designsystem.components.TowAlongCard
-import com.towalong.app.designsystem.components.TowAlongChoiceGroup
 import com.towalong.app.designsystem.components.TowAlongIcon
 import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongLoading
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSegmentedChoice
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
@@ -182,7 +182,7 @@ private fun ApplicationForm(state: DriveState, onIntent: (DriveIntent) -> Unit) 
         TowAlongListItem(registered, supporting = stringResource(Res.string.business_name_fixed))
     }
     TowAlongText(stringResource(Res.string.truck), role = TextRole.Subtitle)
-    TowAlongChoiceGroup(TruckType.entries, form.truckType, { it.label }, { edit(form.copy(truckType = it)) })
+    TowAlongSegmentedChoice(TruckType.entries, form.truckType, { it.label }, { edit(form.copy(truckType = it)) })
     TowAlongText(stringResource(Res.string.heaviest_vehicle), role = TextRole.Subtitle)
     TruckWeightChoice(form.maxWeightKg) { edit(form.copy(maxWeightKg = it)) }
     TowAlongText(stringResource(Res.string.documents), role = TextRole.Subtitle)

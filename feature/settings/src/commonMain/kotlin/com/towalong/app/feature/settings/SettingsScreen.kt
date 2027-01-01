@@ -20,7 +20,7 @@ import com.towalong.app.designsystem.components.TowAlongFullScreen
 import com.towalong.app.designsystem.components.TowAlongLoading
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
-import com.towalong.app.designsystem.components.TowAlongScrollingChoices
+import com.towalong.app.designsystem.components.TowAlongSegmentedChoice
 import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
@@ -116,7 +116,7 @@ internal fun SettingsContent(
             if (canChangeTruck && truck != null) {
                 fun change(changed: Truck) = onIntent(SettingsIntent.TruckChanged(changed))
                 TowAlongText(stringResource(Res.string.truck), role = TextRole.Subtitle)
-                TowAlongScrollingChoices(TruckType.entries, truck.type, { it.label }, { change(truck.copy(type = it)) })
+                TowAlongSegmentedChoice(TruckType.entries, truck.type, { it.label }, { change(truck.copy(type = it)) })
                 TowAlongText(stringResource(Res.string.heaviest_vehicle), muted = true)
                 TruckWeightChoice(truck.maxWeightKg) { change(truck.copy(maxWeightKg = it)) }
             } else {
