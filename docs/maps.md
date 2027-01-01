@@ -5,10 +5,10 @@ Koin then binds the map, place search and routing to that provider (`MapsModule.
 
 | | Setting | Keys |
 |---|---|---|
-| Android | `towalong.mapProvider` in `gradle.properties`, or `-Ptowalong.mapProvider=google` | `androidApp/src/main/res/values/mapbox.xml` or `google_maps.xml` |
+| Android | `towalong.mapProvider` in `gradle.properties`, or `-Ptowalong.mapProvider=google` | `local.properties`, or environment variables |
 | iOS | `MAP_PROVIDER` in `iosApp/Configuration/Config.xcconfig` | `iosApp/Configuration/Secrets.xcconfig` |
 
-None of the key files are committed.
+None of these are committed: see [where the keys live](maps-setup.md#where-the-keys-live).
 
 ## Google setup
 
@@ -20,24 +20,8 @@ In Google Cloud (project `towalongservice`), with billing on, enable: **Maps SDK
 - **Services key**: restricted to Places (New), Geocoding and Routes. It is called over HTTPS, so it can't be
   restricted to an app as set up here; give it a daily quota.
 
-Android, `androidApp/src/main/res/values/google_maps.xml`:
-
-```xml
-<resources>
-    <string name="google_maps_api_key" translatable="false">MAP_KEY</string>
-    <string name="google_maps_services_key" translatable="false">SERVICES_KEY</string>
-</resources>
-```
-
-iOS, `iosApp/Configuration/Secrets.xcconfig`:
-
-```
-MAP_PROVIDER=google
-GOOGLE_MAPS_API_KEY=MAP_KEY
-GOOGLE_MAPS_SERVICES_KEY=SERVICES_KEY
-```
-
-For builds from GitHub Actions, add the secrets `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_SERVICES_KEY`.
+Then run `scripts/setup-keys.sh` (add `--github` to set the CI secrets too), and for iOS add `MAP_PROVIDER=google`
+to `iosApp/Configuration/Secrets.xcconfig`.
 
 ## Terms to check before going live with Google
 

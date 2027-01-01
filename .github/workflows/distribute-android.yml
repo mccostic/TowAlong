@@ -35,29 +35,22 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          MAPBOX_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          # Only needed with towalong.mapProvider=google in gradle.properties.
-          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
-          GOOGLE_MAPS_SERVICES_KEY: ${{ secrets.GOOGLE_MAPS_SERVICES_KEY }}
         run: |
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD MAPBOX_TOKEN SERVICE_ACCOUNT; do
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD SERVICE_ACCOUNT; do
             [ -n "${!name}" ] || { echo "::error::The secret for $name is not set. See docs/firebase-setup.md."; exit 1; }
           done
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > towalong-release.jks
           printf 'storeFile=towalong-release.jks\nstorePassword=%s\nkeyAlias=towalong\nkeyPassword=%s\n' \
             "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
-          printf '<resources>\n    <string name="mapbox_access_token" translatable="false">%s</string>\n</resources>\n' \
-            "$MAPBOX_TOKEN" > androidApp/src/main/res/values/mapbox.xml
           printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase.json"
-          if [ -n "$GOOGLE_MAPS_API_KEY" ]; then
-            printf '<resources>\n    <string name="google_maps_api_key" translatable="false">%s</string>\n    <string name="google_maps_services_key" translatable="false">%s</string>\n</resources>\n' \
-              "$GOOGLE_MAPS_API_KEY" "$GOOGLE_MAPS_SERVICES_KEY" > androidApp/src/main/res/values/google_maps.xml
-          fi
 
       - name: Build and send
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase.json
+          MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          GOOGLE_MAPS_SERVICES_KEY: ${{ secrets.GOOGLE_MAPS_SERVICES_KEY }}
           GROUPS_TO: ${{ inputs.group }}
           # Passed as a variable, so that nothing typed in the box is run as a command.
           NOTES: ${{ inputs.notes }}

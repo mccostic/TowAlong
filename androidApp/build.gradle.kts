@@ -16,6 +16,19 @@ if (file("google-services.json").exists()) {
 val releaseKey = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
+// The maps' keys are not in the repository: on your computer they are in local.properties, and in CI they are
+// environment variables from the repository's secrets, under the same names. See scripts/setup-keys.sh.
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+fun mapKey(name: String): String? = providers.environmentVariable(name).orNull?.ifBlank { null }
+    ?: localProperties.getProperty(name)?.trim()?.ifBlank { null }
+val mapKeys = mapOf(
+    "mapbox_access_token" to "MAPBOX_ACCESS_TOKEN",
+    "google_maps_api_key" to "GOOGLE_MAPS_API_KEY",
+    "google_maps_services_key" to "GOOGLE_MAPS_SERVICES_KEY",
+)
+
 val version = Properties().apply { rootProject.file("version.properties").inputStream().use(::load) }
 val featureSuffix: String = version.getProperty("versionNameSuffix").trim()
 require(featureSuffix.matches(Regex("(-[a-z0-9]+)+"))) {
@@ -67,6 +80,13 @@ android {
         versionName = version.getProperty("versionName").trim()
         // Whose maps: "mapbox" or "google". See gradle.properties and docs/maps.md.
         resValue("string", "map_provider", providers.gradleProperty("towalong.mapProvider").getOrElse("mapbox"))
+        mapKeys.forEach { (resource, name) ->
+            // A key file from before would define the same string twice; it wins until setup-keys.sh removes it.
+            val file = if (resource.startsWith("mapbox")) "mapbox.xml" else "google_maps.xml"
+            if (!project.file("src/main/res/values/$file").exists()) {
+                mapKey(name)?.let { resValue("string", resource, it) }
+            }
+        }
     }
     // All three are the same app to Android and Firebase, so one google-services.json serves them.
     flavorDimensions += "env"

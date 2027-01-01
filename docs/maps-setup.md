@@ -4,21 +4,30 @@ Without a token the app offers the built-in New Brunswick towns. With one, peopl
 Canada or the US, or use their current location, and truck routes follow real roads.
 
 1. Create a [Mapbox](https://account.mapbox.com) account and copy the **default public token** (`pk.…`).
-2. Android: create `androidApp/src/main/res/values/mapbox.xml`:
+2. From the project's folder on your computer, run the script and paste the token when it asks:
 
-   ```xml
-   <resources>
-       <string name="mapbox_access_token" translatable="false">pk.YOUR_TOKEN</string>
-   </resources>
+   ```bash
+   scripts/setup-keys.sh
    ```
 
-3. iOS: create `iosApp/Configuration/Secrets.xcconfig`:
+## Where the keys live
 
-   ```
-   MAPBOX_ACCESS_TOKEN=pk.YOUR_TOKEN
-   ```
+No key is in the repository. The same three names are used everywhere:
 
-Both files are ignored by git. Never use a secret (`sk.…`) token in the app.
+| Name | What it is |
+|---|---|
+| `MAPBOX_ACCESS_TOKEN` | Mapbox public token, `pk.…` (GitHub secret: `MAPBOX_PUBLIC_TOKEN`) |
+| `GOOGLE_MAPS_API_KEY` | Google map key |
+| `GOOGLE_MAPS_SERVICES_KEY` | Google key for places and routes |
+
+- **Your computer:** `local.properties` for Android, `iosApp/Configuration/Secrets.xcconfig` for iOS. The script writes
+  both, and both are ignored by git.
+- **GitHub Actions:** repository secrets (Settings → Secrets and variables → Actions). `scripts/setup-keys.sh --github`
+  sets them for you with the [GitHub CLI](https://cli.github.com). GitHub never shows a secret again, so your computer
+  can't read them back from there.
+
+An environment variable of the same name wins over `local.properties`. Never use a secret (`sk.…`) Mapbox token in
+the app.
 
 **Before launch:** trips and requests now store the chosen address and its coordinates in Firestore, and
 Mapbox licenses Search Box results for temporary use only. Check its terms, or move to a service or plan that
