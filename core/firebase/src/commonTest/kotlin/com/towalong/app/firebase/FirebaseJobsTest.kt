@@ -25,6 +25,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -92,6 +93,20 @@ class FirebaseJobsTest {
         .let { it.contactName to it.contactPhone }
 
     @Test
+    fun aFinishedJobIsReadFromTheHistoryByDate() = runTest {
+        seed()
+        jobs.request(request, null)
+        val id = mine().id
+        assertEquals(emptyList(), jobs.observeHistory(now - 1.days, now + 1.days).value())
+        jobs.cancel(id)
+
+        assertEquals(emptyList(), jobs.observeMyJobs().value())
+        assertEquals(listOf(id), jobs.observeHistory(now - 1.days, now + 1.days).value().map { it.id })
+        assertEquals(emptyList(), jobs.observeHistory(now - 30.days, now - 1.days).value())
+        assertEquals(JobStatus.CANCELLED, jobs.observeJob(id).value()?.status)
+    }
+
+    @Test
     fun aRequestIsStoredAndReadBackWhole() = runTest {
         seed()
         jobs.request(request, null)
@@ -147,8 +162,9 @@ class FirebaseJobsTest {
         jobs.advance(id, JobStatus.IN_TRANSIT)
         jobs.advance(id, JobStatus.ARRIVED)
         jobs.deliver(id, DocumentFile("proof.jpg", byteArrayOf(1)))
-        assertEquals(JobStatus.DELIVERED, mine().status)
-        assertEquals("proof/$id/truck", mine().deliveryPhoto)
+        val delivered = jobs.observeJob(id).value()!!
+        assertEquals(JobStatus.DELIVERED, delivered.status)
+        assertEquals("proof/$id/truck", delivered.deliveryPhoto)
         // The truck now looks for work from where it left the vehicle, as far around as before.
         val company = documents.get("companies/truck")!!
         assertEquals(request.dropoff.name, company["availableName"])

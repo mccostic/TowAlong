@@ -20,6 +20,7 @@ import com.towalong.app.model.distanceKmTo
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +35,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.retryWhen
+
+/** The stored states of a job that isn't over. One that has only run out of time is still stored as one of them. */
+internal val CURRENT_STATES = JobStatus.entries.filterNot { it.isFinished }.map { it.name }
 
 private const val CONTACT_TRIES = 5
 private val CONTACT_RETRY = 1.seconds
@@ -57,13 +61,36 @@ internal class FirebaseJobRepository(
     private fun contact(id: String, side: String) = "jobs/$id/contacts/$side"
     private fun truck(id: String) = "jobs/$id/tracking/truck"
 
+    // Only what isn't over: the rest is read by date, in observeHistory, rather than all of it every time.
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = signedIn { uid ->
-        fun where(field: String) = documents.observeWhere("jobs", mapOf(field to uid))
+        fun where(field: String) = documents.observeWhere("jobs", mapOf(field to uid), among = "status" to CURRENT_STATES)
         combine(where("customerId"), where("providerId"), where("offeredTo")) { asked, taken, offered ->
             (asked + taken + offered).map { (id, data) -> jobOf(id, data) }.sortedByDescending { it.createdAt }
         }.expiring(clock).flatMapLatest { jobs ->
             if (jobs.isEmpty()) flowOf(emptyList()) else combine(jobs.map { withContact(it, uid) }) { it.toList() }
         }
+    }
+
+    override fun observeHistory(from: Instant, until: Instant): Flow<Outcome<List<Job>>> = signedIn { uid ->
+        val asked = Between("createdAt", from.toEpochMilliseconds(), until.toEpochMilliseconds())
+        fun where(field: String) = documents.observeWhere("jobs", mapOf(field to uid), between = asked)
+        combine(where("customerId"), where("providerId")) { mine, taken ->
+            (mine + taken).map { (id, data) -> jobOf(id, data) }.sortedByDescending { it.createdAt }
+        }.expiring(clock).map { jobs -> jobs.filter { it.status.isFinished } }
+    }
+
+    override fun observeJob(jobId: String): Flow<Outcome<Job?>> = signedIn { uid ->
+        documents.observe(path(jobId))
+            .map { data -> listOfNotNull(data?.let { jobOf(jobId, it) }) }
+            .expiring(clock)
+            .flatMapLatest { found -> found.firstOrNull()?.let { withContact(it, uid) } ?: flowOf(null) }
+    }
+
+    override fun observeRepeatOf(jobId: String): Flow<Outcome<Job?>> = signedIn { uid ->
+        documents.observeWhere("jobs", mapOf("customerId" to uid, "repeatOf" to jobId))
+            .map { found -> found.map { (id, data) -> jobOf(id, data) } }
+            .expiring(clock)
+            .map { jobs -> jobs.maxByOrNull { it.createdAt } }
     }
 
     private fun withContact(job: Job, me: String): Flow<Job> {
@@ -94,7 +121,7 @@ internal class FirebaseJobRepository(
         val at = provider?.availableAt
         if (at == null || provider.status != ProviderStatus.APPROVED) return flowOf(emptyList())
         val unclaimed = mapOf("status" to JobStatus.OPEN.name, "offeredTo" to "")
-        val taken = documents.observeWhere("jobs", mapOf("providerId" to me))
+        val taken = documents.observeWhere("jobs", mapOf("providerId" to me), among = "status" to CURRENT_STATES)
         return combine(documents.observeWhere("jobs", unclaimed), taken) { found, mine ->
             // Nothing is offered to a truck that is switched off or has a job to do.
             val free = provider.availability(me, mine.map { (id, data) -> jobOf(id, data) })

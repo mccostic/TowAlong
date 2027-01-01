@@ -71,9 +71,7 @@ class RequestViewModel(
         repeated = true
         launchOnce("repeat") {
             mutate(RequestMutation.Working)
-            val job = jobs.observeMyJobs().mapNotNull { outcome ->
-                (outcome as? Outcome.Success)?.value?.find { it.id == jobId }
-            }.first()
+            val job = jobs.observeJob(jobId).mapNotNull { (it as? Outcome.Success)?.value }.first()
             // Only a first request can be asked again.
             if (job.request.repeatOf != null) return@launchOnce mutate(RequestMutation.Sent)
             // Stored, so that the old request doesn't stay open. On the side: the new one needn't wait for it.

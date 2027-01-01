@@ -50,14 +50,21 @@ fun AccountScreen(
     /** False the first time, when the account type is chosen. */
     isSetUp: Boolean = true,
     onOpenGallery: (() -> Unit)? = null,
+    onOpenHistory: () -> Unit = {},
     viewModel: AccountViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AccountContent(state, isSetUp, onOpenGallery, viewModel::onIntent)
+    AccountContent(state, isSetUp, onOpenGallery, onOpenHistory, viewModel::onIntent)
 }
 
 @Composable
-internal fun AccountContent(state: AccountState, isSetUp: Boolean, onOpenGallery: (() -> Unit)?, onIntent: (AccountIntent) -> Unit) {
+internal fun AccountContent(
+    state: AccountState,
+    isSetUp: Boolean,
+    onOpenGallery: (() -> Unit)?,
+    onOpenHistory: () -> Unit,
+    onIntent: (AccountIntent) -> Unit,
+) {
     val isCompany = state.role == Role.TOWING_COMPANY
     val title = when {
         !isSetUp -> stringResource(Res.string.setup_title)
@@ -134,6 +141,15 @@ internal fun AccountContent(state: AccountState, isSetUp: Boolean, onOpenGallery
                 keyboardType = KeyboardType.Phone,
             )
             TowAlongDivider()
+            if (isSetUp) {
+                TowAlongListItem(
+                    stringResource(Res.string.job_history),
+                    supporting = stringResource(Res.string.job_history_help),
+                    onClick = onOpenHistory,
+                    trailing = { TowAlongIcon(TowAlongIcons.ChevronRight, null) },
+                )
+                TowAlongDivider()
+            }
             if (onOpenGallery != null) {
                 TowAlongListItem(
                     stringResource(Res.string.design_system),

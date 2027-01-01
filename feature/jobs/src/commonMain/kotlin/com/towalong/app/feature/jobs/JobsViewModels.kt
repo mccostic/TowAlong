@@ -69,22 +69,21 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
 
     init {
         launch {
-            // A job is either one of mine, or an open one nearby that I might take.
+            // A job is either one of mine, over or not, or an open one nearby that I might take.
             combine(
                 auth.session.filterIsInstance<Session.SignedIn>(),
-                jobs.observeMyJobs(),
+                jobs.observeJob(jobId),
                 jobs.observeNearbyJobs(),
-            ) { session, mine, nearby ->
-                val job = listOf(mine, nearby)
-                    .filterIsInstance<Outcome.Success<List<com.towalong.app.model.Job>>>()
-                    .flatMap { it.value }
-                    .firstOrNull { it.id == jobId }
-                if (job == null && mine is Outcome.Failure) {
+                jobs.observeRepeatOf(jobId),
+            ) { session, mine, nearby, repeat ->
+                val job = (mine as? Outcome.Success)?.value
+                    ?: (nearby as? Outcome.Success)?.value?.firstOrNull { it.id == jobId }
+                // Not being allowed to see it any more is how a job another truck has taken looks.
+                if (job == null && mine is Outcome.Failure && mine.error != AppError.NotAllowed) {
                     JobDetailMutation.Failed(mine.error)
                 } else {
                     // Whatever became of it: a request is asked again only once.
-                    val replacement = (mine as? Outcome.Success)?.value?.firstOrNull { it.request.repeatOf == jobId }
-                    JobDetailMutation.Loaded(session.userId, job, replacement)
+                    JobDetailMutation.Loaded(session.userId, job, (repeat as? Outcome.Success)?.value)
                 }
             }.collect { mutation ->
                 mutate(mutation)

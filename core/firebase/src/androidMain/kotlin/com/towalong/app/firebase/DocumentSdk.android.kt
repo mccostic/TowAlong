@@ -40,9 +40,16 @@ internal actual fun documentSdk(): DocumentSdk = object : DocumentSdk {
         translating { firestore.document(path).delete().await() }
     }
 
-    override fun observeWhere(collection: String, equals: Map<String, Any>): Flow<Map<String, Map<String, Any?>>> = callbackFlow {
+    override fun observeWhere(
+        collection: String,
+        equals: Map<String, Any>,
+        among: Pair<String, List<Any>>?,
+        between: Between?,
+    ): Flow<Map<String, Map<String, Any?>>> = callbackFlow {
         var query: Query = firestore.collection(collection)
         equals.forEach { (field, value) -> query = query.whereEqualTo(field, value) }
+        among?.let { (field, values) -> query = query.whereIn(field, values) }
+        between?.let { query = query.whereGreaterThanOrEqualTo(it.field, it.from).whereLessThan(it.field, it.until) }
         val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
                 close(error.asFailure())

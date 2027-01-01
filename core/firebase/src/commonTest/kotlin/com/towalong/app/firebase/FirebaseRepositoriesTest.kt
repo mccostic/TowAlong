@@ -74,11 +74,14 @@ internal class FakeDocuments : DocumentSdk {
 
     var refusesWrites = false
 
-    override fun observeWhere(collection: String, equals: Map<String, Any>) = stored.map { all ->
-        all.filterKeys { it.substringBeforeLast('/') == collection }
-            .filterValues { data -> equals.all { (field, value) -> data[field] == value } }
-            .mapKeys { it.key.substringAfterLast('/') }
-    }
+    override fun observeWhere(collection: String, equals: Map<String, Any>, among: Pair<String, List<Any>>?, between: Between?) =
+        stored.map { all ->
+            all.filterKeys { it.substringBeforeLast('/') == collection }
+                .filterValues { data -> equals.all { (field, value) -> data[field] == value } }
+                .filterValues { data -> among == null || data[among.first] in among.second }
+                .filterValues { data -> between == null || (data[between.field] as Number).toLong() in between.from..<between.until }
+                .mapKeys { it.key.substringAfterLast('/') }
+        }
 
     override suspend fun write(writes: List<Write>) {
         if (refusesWrites) throw FirebaseFailure(AppError.NotAllowed)
