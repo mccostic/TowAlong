@@ -380,4 +380,6 @@
     <string name="history_empty_help">Essayez d’autres dates.</string>
     <string name="no_current_jobs_help">Les travaux terminés sont sous Compte, dans Historique des travaux.</string>
     <string name="pickup_hidden">Ramassage masqué</string>
+    <string name="dropoff_hidden">Destination masquée</string>
+    <string name="within_town">Remorquage à %1$s</string>
 </resources>

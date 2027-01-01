@@ -380,4 +380,6 @@
     <string name="history_empty_help">Try other dates.</string>
     <string name="no_current_jobs_help">Finished jobs are in Account, under Job history.</string>
     <string name="pickup_hidden">Pick-up hidden</string>
+    <string name="dropoff_hidden">Drop-off hidden</string>
+    <string name="within_town">Towing within %1$s</string>
 </resources>
