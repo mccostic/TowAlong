@@ -1,7 +1,6 @@
 package com.towalong.app.designsystem.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +33,10 @@ import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.theme.TowAlong
 import kotlin.math.roundToInt
 
-private val THUMB = 28.dp
+/** The handle: a solid capsule, wider than it is tall, on a thin track. */
+private val THUMB_WIDTH = 34.dp
+private val THUMB_HEIGHT = 22.dp
+private val TRACK = 5.dp
 
 /**
  * A whole number picked by sliding along [range], or by pressing anywhere on the track. The ends are named under
@@ -72,10 +74,10 @@ fun TowAlongSlider(
                 },
             contentAlignment = Alignment.CenterStart,
         ) {
-            // The thumb's middle travels between half a thumb in from either edge.
+            // The handle's middle travels between half a handle in from either edge.
             val width = maxWidth
-            val travel = width - THUMB
-            val start = with(LocalDensity.current) { (THUMB / 2).toPx() }
+            val travel = width - THUMB_WIDTH
+            val start = with(LocalDensity.current) { (THUMB_WIDTH / 2).toPx() }
             val length = with(LocalDensity.current) { travel.toPx() }
             fun choose(x: Float) {
                 val along = ((x - start) / length).coerceIn(0f, 1f)
@@ -88,16 +90,15 @@ fun TowAlongSlider(
                         detectHorizontalDragGestures(onDragStart = { choose(it.x) }) { pointer, _ -> choose(pointer.position.x) }
                     },
             )
-            Box(Modifier.fillMaxWidth().height(TowAlong.spacing.sm).background(TowAlong.colors.surfaceMuted, CircleShape)) {
+            Box(Modifier.fillMaxWidth().height(TRACK).background(TowAlong.colors.surfaceMuted, CircleShape)) {
                 Box(
-                    Modifier.fillMaxWidth((THUMB / 2 + travel * fraction) / width).fillMaxHeight()
+                    Modifier.fillMaxWidth((THUMB_WIDTH / 2 + travel * fraction) / width).fillMaxHeight()
                         .background(TowAlong.colors.primary, CircleShape),
                 )
             }
             Box(
-                Modifier.offset(x = travel * fraction).size(THUMB)
-                    .background(TowAlong.colors.background, CircleShape)
-                    .border(TowAlong.spacing.xs, TowAlong.colors.primary, CircleShape),
+                Modifier.offset(x = travel * fraction).size(THUMB_WIDTH, THUMB_HEIGHT)
+                    .background(TowAlong.colors.primary, CircleShape),
             )
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
