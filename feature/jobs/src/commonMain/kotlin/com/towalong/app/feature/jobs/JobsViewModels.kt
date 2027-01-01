@@ -223,11 +223,12 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
 
         is JobDetailMutation.Rated -> state.copy(companyRating = mutation.rating)
 
-        // The form starts from what was sent, and empties once that is taken back.
+        // The form starts from what was sent. It is never emptied: a quote the server refuses is gone again a moment
+        // after showing, and what was typed must still be there to send.
         is JobDetailMutation.MyQuote -> state.copy(
             myQuote = mutation.quote,
-            price = mutation.quote?.priceCad?.toString() ?: state.price.takeIf { state.myQuote == null }.orEmpty(),
-            note = mutation.quote?.note ?: state.note.takeIf { state.myQuote == null }.orEmpty(),
+            price = mutation.quote?.priceCad?.toString() ?: state.price,
+            note = mutation.quote?.note ?: state.note,
         )
 
         is JobDetailMutation.Price -> state.copy(price = mutation.value.take(PRICE_DIGITS), error = null)
