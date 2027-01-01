@@ -216,7 +216,7 @@ internal fun JobDetailContent(
                 return@TowAlongScreen
             }
             val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
-            TowAlongText(job.routeLabel, role = TextRole.Headline)
+            TowAlongText(job.routeLabel, role = TextRole.Subtitle)
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
             if (state.isCustomer && job.canGoToAnyTruck) {
                 if (job.status == JobStatus.DECLINED) {
@@ -281,7 +281,7 @@ internal fun JobDetailContent(
 @Composable
 private fun JobDetailSkeleton() {
     TowAlongLoading {
-        TowAlongSkeletonText(0.75f, TextRole.Headline)
+        TowAlongSkeletonText(0.75f, TextRole.Subtitle)
         TowAlongSkeletonText(0.3f, TextRole.Label)
         TowAlongCard {
             TowAlongSkeletonText(0.5f)
