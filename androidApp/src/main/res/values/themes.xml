@@ -1,12 +1,13 @@
 <resources>
-    <color name="splash_background">#E85A0A</color>
+    <color name="splash_background">#FFFFFF</color>
 
     <style name="Theme.TowAlong" parent="@android:style/Theme.Material.Light.NoActionBar" />
 
-    <!-- What the system shows while the app starts. The animated splash takes over in the same colour. -->
+    <!-- What the system shows while the app starts: plain, so the animated splash can draw the logo from nothing. -->
     <style name="Theme.TowAlong.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="postSplashScreenTheme">@style/Theme.TowAlong</item>
     </style>
 </resources>
