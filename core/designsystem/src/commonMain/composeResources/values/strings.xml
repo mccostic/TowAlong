@@ -384,4 +384,5 @@
     <string name="within_town">Towing within %1$s</string>
     <string name="needs_postcode">Please enter a valid address.</string>
     <string name="jobs_view">Show jobs as</string>
+    <string name="slow_start">Still loading. Check your internet connection.</string>
 </resources>

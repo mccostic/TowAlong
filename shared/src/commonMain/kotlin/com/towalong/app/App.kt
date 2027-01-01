@@ -50,6 +50,8 @@ import com.towalong.app.feature.account.AccountScreen
 import com.towalong.app.feature.auth.AuthScreen
 import com.towalong.app.feature.auth.OnboardingScreen
 import com.towalong.app.maps.rememberMapsConfig
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -145,6 +147,9 @@ private fun SignedInOrStarting(current: RootState, viewModel: RootViewModel) {
     }
 }
 
+/** How long to wait on the account before saying that something may be wrong. */
+private val SLOW_START = 8.seconds
+
 /** The outline of a home screen, while the session and profile are read: a title, a form, the tab bar. */
 @Composable
 private fun StartSkeleton() {
@@ -161,6 +166,13 @@ private fun StartSkeleton() {
         },
     ) {
         TowAlongScreen {
+            // Loading carries on underneath, and finishes by itself once there is a connection.
+            var slow by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(SLOW_START)
+                slow = true
+            }
+            if (slow) TowAlongAlert(stringResource(Res.string.slow_start), tone = Tone.Warning)
             TowAlongLoading {
                 TowAlongSkeletonField()
                 TowAlongSkeletonField()

@@ -384,4 +384,5 @@
     <string name="within_town">Remorquage à %1$s</string>
     <string name="needs_postcode">Veuillez entrer une adresse valide.</string>
     <string name="jobs_view">Afficher les travaux en</string>
+    <string name="slow_start">Chargement toujours en cours. Vérifiez votre connexion Internet.</string>
 </resources>
