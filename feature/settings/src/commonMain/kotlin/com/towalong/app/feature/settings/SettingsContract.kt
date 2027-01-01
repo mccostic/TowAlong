@@ -11,6 +11,8 @@ data class SettingsState(
     val company: ProviderDetails? = null,
     /** Null while none has been chosen. */
     val language: AppLanguage? = null,
+    /** Open jobs as a map rather than a list. */
+    val jobsOnMap: Boolean = false,
     /** The truck as it stands in the form, until saved. */
     val truck: Truck? = null,
     /** Until the saved details arrive. */
@@ -26,6 +28,7 @@ data class SettingsState(
 sealed interface SettingsIntent {
     data class TruckChanged(val value: Truck) : SettingsIntent
     data object SaveTruck : SettingsIntent
+    data class ShowJobsOnMap(val onMap: Boolean) : SettingsIntent
     data class LanguageChanged(val value: AppLanguage) : SettingsIntent
 
     /** Saved as soon as switched. */
@@ -38,6 +41,7 @@ sealed interface SettingsIntent {
 sealed interface SettingsMutation {
     data class Loaded(val company: ProviderDetails?) : SettingsMutation
     data class TruckPicked(val value: Truck) : SettingsMutation
+    data class JobsViewPicked(val onMap: Boolean) : SettingsMutation
     data object Working : SettingsMutation
     data class LanguagePicked(val value: AppLanguage?) : SettingsMutation
     data object Saved : SettingsMutation

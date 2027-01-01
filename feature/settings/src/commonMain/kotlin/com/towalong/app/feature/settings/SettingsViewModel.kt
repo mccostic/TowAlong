@@ -2,14 +2,19 @@ package com.towalong.app.feature.settings
 
 import com.towalong.app.data.LanguageSettings
 import com.towalong.app.data.ProfileRepository
+import com.towalong.app.data.ViewSettings
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 
-class SettingsViewModel(private val profiles: ProfileRepository, private val languages: LanguageSettings) :
-    MviViewModel<SettingsIntent, SettingsMutation, SettingsState, Nothing>(SettingsState()) {
+class SettingsViewModel(
+    private val profiles: ProfileRepository,
+    private val languages: LanguageSettings,
+    private val views: ViewSettings,
+) : MviViewModel<SettingsIntent, SettingsMutation, SettingsState, Nothing>(SettingsState()) {
 
     init {
+        launch { views.jobsOnMap.collect { mutate(SettingsMutation.JobsViewPicked(it)) } }
         launch { languages.language.collect { mutate(SettingsMutation.LanguagePicked(it)) } }
         launch {
             profiles.observeProfile().collect { outcome ->
@@ -23,6 +28,8 @@ class SettingsViewModel(private val profiles: ProfileRepository, private val lan
             is SettingsIntent.TruckChanged -> mutate(SettingsMutation.TruckPicked(intent.value))
 
             SettingsIntent.SaveTruck -> save()
+
+            is SettingsIntent.ShowJobsOnMap -> views.showJobsOnMap(intent.onMap)
 
             is SettingsIntent.LanguageChanged -> languages.choose(intent.value)
 
@@ -59,6 +66,8 @@ class SettingsViewModel(private val profiles: ProfileRepository, private val lan
         )
 
         is SettingsMutation.TruckPicked -> state.copy(truck = mutation.value, saved = false, error = null)
+
+        is SettingsMutation.JobsViewPicked -> state.copy(jobsOnMap = mutation.onMap)
 
         is SettingsMutation.LanguagePicked -> state.copy(language = mutation.value)
 

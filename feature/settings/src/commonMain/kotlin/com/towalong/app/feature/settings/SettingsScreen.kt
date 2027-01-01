@@ -103,6 +103,8 @@ internal fun SettingsContent(
                 TowAlongDivider()
                 NearbyNow(company, onIntent)
                 TowAlongDivider()
+                JobsView(state.jobsOnMap) { onIntent(SettingsIntent.ShowJobsOnMap(it)) }
+                TowAlongDivider()
             }
             // Above the truck, whose Save button has nothing to do with it.
             Language(state.language) { onIntent(SettingsIntent.LanguageChanged(it)) }
@@ -148,6 +150,15 @@ private fun Inspector(inspector: (@Composable () -> Unit)?) {
             inspector()
         }
     }
+}
+
+/** How the Jobs tab shows what could be taken. */
+@Composable
+private fun JobsView(onMap: Boolean, onChoose: (Boolean) -> Unit) {
+    val list = stringResource(Res.string.list_view)
+    val map = stringResource(Res.string.map)
+    TowAlongText(stringResource(Res.string.jobs_view), role = TextRole.Subtitle)
+    TowAlongSegmentedChoice(listOf(false, true), onMap, { if (it) map else list }, onChoose)
 }
 
 /** Until one is picked, the one the phone is set to is shown as chosen. */

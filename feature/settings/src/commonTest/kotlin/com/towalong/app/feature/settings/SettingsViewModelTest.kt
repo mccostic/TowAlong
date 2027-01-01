@@ -2,6 +2,7 @@ package com.towalong.app.feature.settings
 
 import com.towalong.app.data.KeyValueStore
 import com.towalong.app.data.LanguageSettings
+import com.towalong.app.data.ViewSettings
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.model.AppLanguage
 import com.towalong.app.model.DocumentFile
@@ -36,7 +37,7 @@ class SettingsViewModelTest {
         backend.saveContact("Bo", "5065550124", Role.TOWING_COMPANY)
         val papers = DocumentKind.entries.associateWith { DocumentFile("a.pdf", byteArrayOf(1)) }
         backend.applyAsProvider("Bo Towing", Truck(TruckType.FLATBED, 3500), papers)
-        val viewModel = SettingsViewModel(backend, LanguageSettings())
+        val viewModel = SettingsViewModel(backend, LanguageSettings(), ViewSettings())
         assertFalse(viewModel.state.value.canSave)
 
         val bigger = Truck(TruckType.WHEEL_LIFT, 5000)
@@ -56,7 +57,7 @@ class SettingsViewModelTest {
                 written[key] = value
             }
         }
-        val viewModel = SettingsViewModel(DemoBackend(), LanguageSettings(store))
+        val viewModel = SettingsViewModel(DemoBackend(), LanguageSettings(store), ViewSettings())
         viewModel.onIntent(SettingsIntent.LanguageChanged(AppLanguage.FRENCH))
         assertEquals("fr", written["language"])
         assertEquals(AppLanguage.FRENCH, viewModel.state.value.language)

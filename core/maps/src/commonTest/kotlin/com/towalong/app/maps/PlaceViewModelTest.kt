@@ -1,15 +1,20 @@
 package com.towalong.app.maps
 
 import com.towalong.app.data.DeviceLocation
+import com.towalong.app.data.PlaceSearch
 import com.towalong.app.data.TownPlaces
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Place
+import com.towalong.app.model.hasPostcode
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -44,7 +49,7 @@ class PlaceViewModelTest {
 
     @Test
     fun notKnowingWhereThePhoneIsDoesNotComplain() = runTest(dispatcher) {
-        model.onIntent(PlaceIntent.Opened)
+        model.onIntent(PlaceIntent.Opened())
         advanceUntilIdle()
         assertNull(model.state.value.error)
     }
@@ -55,5 +60,27 @@ class PlaceViewModelTest {
         model.onIntent(PlaceIntent.Reset)
         advanceUntilIdle()
         assertEquals(PlaceState(), model.state.value)
+    }
+
+    @Test
+    fun aCustomerCannotChooseAPlaceWithoutAPostalCode() = runTest(dispatcher) {
+        // A maps account has postal codes; there is none at this spot.
+        val model = PlaceViewModel(
+            object : PlaceSearch by TownPlaces {
+                override val knowsPostcodes = true
+            },
+            refused,
+        )
+        model.onIntent(PlaceIntent.Opened(needsPostcode = true))
+        model.onIntent(PlaceIntent.PickedOnMap(spot))
+        advanceUntilIdle()
+        assertTrue(model.state.value.noPostcode)
+    }
+
+    @Test
+    fun onlyAWholePostalCodeCounts() {
+        fun at(code: String) = Place("787 Windsor Street", spot, postcode = code).hasPostcode
+        assertTrue(at("E3B 4G7") && at("e3b4g7") && at("04730"))
+        assertFalse(at("") || at("E3B") || at("1234"))
     }
 }

@@ -10,10 +10,15 @@ import kotlin.math.sqrt
 data class LatLng(val lat: Double, val lng: Double)
 
 /** [city] is the town the place is in, where the maps say: it can be shown to someone who mustn't have the address. */
-data class Place(val name: String, val location: LatLng, val city: String = "")
+data class Place(val name: String, val location: LatLng, val city: String = "", val postcode: String = "")
 
 /** The town, where it is known: what to call a place that shouldn't be shown by its address. */
 val Place.townOrName: String get() = city.ifEmpty { name }
+
+/** A whole Canadian postal code or US ZIP code: part of one, such as "E3B", won't do. */
+private val POSTCODE = Regex("""[A-Z]\d[A-Z] ?\d[A-Z]\d|\d{5}(-\d{4})?""", RegexOption.IGNORE_CASE)
+
+val Place.hasPostcode: Boolean get() = POSTCODE.matches(postcode.trim())
 
 private const val EARTH_RADIUS_KM = 6371.0088
 private const val DEGREE_KM = EARTH_RADIUS_KM * PI / 180
