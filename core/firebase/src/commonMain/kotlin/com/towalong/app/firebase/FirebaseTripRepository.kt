@@ -4,6 +4,7 @@ import com.towalong.app.data.Router
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TripRepository
 import com.towalong.app.model.AppError
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Problem
 import com.towalong.app.model.ProviderStatus
@@ -12,8 +13,14 @@ import com.towalong.app.model.TowRequest
 import com.towalong.app.model.Trip
 import com.towalong.app.model.TripDraft
 import com.towalong.app.model.TripMatch
+import kotlin.math.roundToInt
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.DurationUnit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -23,6 +30,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transformLatest
 
 /** `trips/{providerId}`: one listing per truck. Customers match against them on their own phone. */
@@ -87,12 +95,37 @@ internal class FirebaseTripRepository(
 
     override suspend fun withdraw(tripId: String): Outcome<Unit> = telemetry.attempt { documents.delete(path(tripId)) }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeMatches(request: TowRequest): Flow<Outcome<List<TripMatch>>> = signedIn { uid ->
+        // Kept while this customer looks, so a change to one listing doesn't ask for every road again.
+        val times = mutableMapOf<List<LatLng>, Duration>()
         // Trucks can be booked without their stars, so failing to read those must not empty the list.
         val ratings = documents.observeWhere(RATINGS).catch { emit(emptyMap()) }
         combine(documents.observeWhere("trips"), ratings) { trips, rated ->
             RouteMatcher.rank(others(uid, trips).filter { it.isLive() }.map { it.copy(rating = ratingOf(rated[it.providerId])) }, request)
-        }.distinctUntilChanged()
+        }
+            .distinctUntilChanged()
+            .mapLatest { matches -> byRoad(matches, request, times) }
+    }
+
+    /** Replaces each rough estimate of the added time with what the roads say, where they can be asked. */
+    private suspend fun byRoad(matches: List<TripMatch>, request: TowRequest, times: MutableMap<List<LatLng>, Duration>) = coroutineScope {
+        suspend fun time(stops: List<LatLng>): Duration? =
+            times[stops] ?: (router.drivingTime(stops) as? Outcome.Success)?.value?.also { times[stops] = it }
+
+        matches.map { match ->
+            async {
+                val from = match.trip.origin.location
+                val to = match.trip.destination.location
+                val direct = time(listOf(from, to))
+                val towing = time(listOf(from, request.pickup.location, request.dropoff.location, to))
+                if (direct == null || towing == null) {
+                    match
+                } else {
+                    match.copy(addedMinutes = (towing - direct).toDouble(DurationUnit.MINUTES).roundToInt().coerceAtLeast(0))
+                }
+            }
+        }.awaitAll().sortedWith(compareBy<TripMatch> { it.addedMinutes }.thenBy { it.trip.departure })
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -31,6 +31,12 @@ interface Router {
         is Outcome.Success -> Outcome.Success(Trip(road.value, (road.value.lengthKm() / TOWING_KMH).hours))
         is Outcome.Failure -> road
     }
+
+    /**
+     * How long it takes to drive through [stops] in turn, at an ordinary time of day. Without roads to go by, it is
+     * straight from each to the next at an ordinary pace.
+     */
+    suspend fun drivingTime(stops: List<LatLng>): Outcome<Duration> = Outcome.Success((stops.lengthKm() / TOWING_KMH).hours)
 }
 
 /** A way by road: [path] with every bend, and how long it takes. */
