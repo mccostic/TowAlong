@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Analytics asks for the advertising ID. There are no ads here, so it is not to have it. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />

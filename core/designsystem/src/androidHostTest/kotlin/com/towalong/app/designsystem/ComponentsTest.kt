@@ -39,6 +39,7 @@ import com.towalong.app.designsystem.components.TowAlongCheckbox
 import com.towalong.app.designsystem.components.TowAlongChoiceGroup
 import com.towalong.app.designsystem.components.TowAlongCodeField
 import com.towalong.app.designsystem.components.TowAlongDateTimeField
+import com.towalong.app.designsystem.components.TowAlongOfflineFrame
 import com.towalong.app.designsystem.components.TowAlongPasswordField
 import com.towalong.app.designsystem.components.TowAlongRating
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
@@ -262,5 +263,21 @@ class ComponentsTest {
         compose.onNodeWithText("Van").performScrollTo()
         compose.onNodeWithContentDescription("Show earlier options").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show more options").assertDoesNotExist()
+    }
+
+    @Test
+    fun goingOfflineIsSaidAfterAMomentAndTakenBackOnReturning() {
+        var offline by mutableStateOf(false)
+        compose.setContent { TowAlongTheme { TowAlongOfflineFrame(offline) { TowAlongText("screen") } } }
+        val notice = "No internet connection"
+        compose.onNodeWithText(notice).assertDoesNotExist()
+        compose.runOnIdle { offline = true }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.onNodeWithText(notice).assertExists()
+        compose.runOnIdle { offline = false }
+        compose.waitForIdle()
+        compose.onNodeWithText(notice).assertDoesNotExist()
+        compose.onNodeWithText("screen").assertExists()
     }
 }
