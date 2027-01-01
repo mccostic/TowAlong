@@ -23,7 +23,6 @@ import com.towalong.app.feature.jobs.BookingRequests
 import com.towalong.app.feature.jobs.HistoryScreen
 import com.towalong.app.feature.jobs.JobDetailScreen
 import com.towalong.app.feature.jobs.JobsScreen
-import com.towalong.app.feature.jobs.RequestsMapScreen
 import com.towalong.app.feature.request.RequestScreen
 import com.towalong.app.feature.settings.SettingsScreen
 import com.towalong.app.inspector.NetworkInspector
@@ -46,8 +45,6 @@ import towalong.core.designsystem.generated.resources.Res
 
 @Serializable internal data object GalleryRoute
 
-@Serializable internal data object RequestsMapRoute
-
 @Serializable internal data object HistoryRoute
 
 @Serializable internal data class JobRoute(val jobId: String)
@@ -68,7 +65,6 @@ internal fun MainScaffold(isCompany: Boolean) {
     val navigation = rememberNavController()
     val current by navigation.currentBackStackEntryAsState()
     val openJob: (String) -> Unit = { navigation.navigate(JobRoute(it)) }
-    val openMap: () -> Unit = { navigation.navigate(RequestsMapRoute) }
 
     // Wherever the driver is in the app, the customer of a job under way can follow the truck.
     if (isCompany) ShareTruckLocation()
@@ -91,8 +87,7 @@ internal fun MainScaffold(isCompany: Boolean) {
         NavHost(navigation, startDestination = tabs.first().route) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob) }
-            composable<DriveRoute> { DriveScreen(onOpenMap = openMap, bookings = { BookingRequests(openJob) }) }
-            composable<RequestsMapRoute> { RequestsMapScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
+            composable<DriveRoute> { DriveScreen(bookings = { BookingRequests(openJob) }) }
             composable<SettingsRoute> {
                 // Debug builds only: see core:inspector.
                 val inspector: (@Composable () -> Unit)? = if (rememberIsDebugBuild()) ({ NetworkInspector() }) else null
