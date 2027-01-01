@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -59,17 +60,20 @@ data class RouteStop(
 )
 
 /**
- * The places of a journey in one card, joined by a line. [highlighted] draws the card as being edited.
+ * The places of a journey in one card, joined by a line. [highlighted] draws the card as being edited;
+ * [floating], for one over a map, lifts it with a shadow instead of outlining it.
  */
 @Composable
-fun TowAlongRouteCard(stops: List<RouteStop>, modifier: Modifier = Modifier, highlighted: Boolean = false) {
+fun TowAlongRouteCard(stops: List<RouteStop>, modifier: Modifier = Modifier, highlighted: Boolean = false, floating: Boolean = false) {
     val shape = RoundedCornerShape(TowAlong.shapes.lg)
+    val edge = if (floating) {
+        Modifier.shadow(TowAlong.spacing.xs, shape)
+    } else {
+        val color = if (highlighted) TowAlong.colors.primary else TowAlong.colors.borderStrong
+        Modifier.border(TowAlong.sizes.focusBorder, color, shape)
+    }
     Column(
-        modifier.fillMaxWidth().clip(shape).background(TowAlong.colors.surface).border(
-            TowAlong.sizes.focusBorder,
-            if (highlighted) TowAlong.colors.primary else TowAlong.colors.borderStrong,
-            shape,
-        ).padding(horizontal = TowAlong.spacing.md),
+        modifier.fillMaxWidth().then(edge).clip(shape).background(TowAlong.colors.surface).padding(horizontal = TowAlong.spacing.md),
     ) {
         stops.forEachIndexed { index, stop ->
             Row(
