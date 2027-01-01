@@ -14,6 +14,7 @@ import com.towalong.app.model.Place
 import com.towalong.app.model.Problem
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
+import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
@@ -54,8 +55,8 @@ private val CONTACT_RETRY = 1.seconds
 
 /**
  * `jobs/{id}`, and each side's name and phone in `jobs/{id}/contacts/{customer|provider}`, which the other
- * side may read only once a truck has accepted. Who may change what, and from which state, is enforced by
- * firestore.rules, so two trucks accepting at once cannot both succeed.
+ * side may read only once a truck has the job. Each truck's quote is in `jobs/{id}/quotes/{truck}`. Who may
+ * change what, and from which state, is enforced by firestore.rules, so a job cannot be given to two trucks.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalUuidApi::class)
 internal class FirebaseJobRepository(
@@ -70,6 +71,7 @@ internal class FirebaseJobRepository(
     private fun path(id: String) = "jobs/$id"
     private fun contact(id: String, side: String) = "jobs/$id/contacts/$side"
     private fun truck(id: String) = "jobs/$id/tracking/truck"
+    private fun quote(id: String, provider: String) = "jobs/$id/quotes/$provider"
 
     // Only what isn't over: the rest is read by date, in observeHistory, rather than all of it every time.
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = signedIn { uid ->
@@ -186,23 +188,46 @@ internal class FirebaseJobRepository(
         }
     }
 
-    override suspend fun accept(jobId: String): Outcome<Unit> = change {
-        val uid = userId()
-        val business = documents.get("companies/$uid")?.get("businessName")
-        val phone = documents.get("users/$uid")?.get("phone")
-        documents.write(
-            listOf(
-                Write.Update(path(jobId), mapOf("status" to JobStatus.ACCEPTED.name, "providerId" to uid, "offeredTo" to "")),
-                Write.Set(contact(jobId, "provider"), mapOf("name" to business, "phone" to phone)),
+    override suspend fun quote(jobId: String, priceCad: Int, note: String): Outcome<Unit> {
+        if (priceCad !in Quote.PRICE_CAD) return Outcome.Failure(AppError.Invalid(Problem.PRICE_OUT_OF_RANGE))
+        return change {
+            val uid = userId()
+            documents.set(
+                quote(jobId, uid),
+                mapOf(
+                    "providerId" to uid,
+                    "company" to documents.get("companies/$uid")?.get("businessName"),
+                    "priceCad" to priceCad,
+                    "note" to note.trim().take(Quote.MAX_NOTE),
+                    "createdAt" to clock.now().toEpochMilliseconds(),
+                ),
+            )
+            telemetry.event("job_quoted")
+        }
+    }
+
+    override suspend fun withdrawQuote(jobId: String): Outcome<Unit> = change { documents.delete(quote(jobId, userId())) }
+
+    override fun observeMyQuote(jobId: String): Flow<Outcome<Quote?>> = signedIn { uid ->
+        documents.observe(quote(jobId, uid)).map { found -> found?.let(::quoteOf) }
+    }
+
+    override fun observeQuotes(jobId: String): Flow<Outcome<List<Quote>>> = signedIn {
+        documents.observeWhere("jobs/$jobId/quotes").map { found -> found.values.map(::quoteOf).sortedBy { it.priceCad } }
+    }
+
+    // The truck's name and number are added by a function, and its listing taken down by another.
+    override suspend fun acceptQuote(jobId: String, quote: Quote): Outcome<Unit> = change {
+        documents.update(
+            path(jobId),
+            mapOf(
+                "status" to JobStatus.ACCEPTED.name,
+                "providerId" to quote.providerId,
+                "offeredTo" to "",
+                "priceCad" to quote.priceCad,
             ),
         )
-        telemetry.event("job_accepted")
-        // Having taken a job, the truck stops being listed. The job is taken whether or not this works.
-        try {
-            documents.delete("trips/$uid")
-        } catch (e: FirebaseFailure) {
-            telemetry.event("listing_not_removed")
-        }
+        telemetry.event("quote_accepted")
     }
 
     override suspend fun decline(jobId: String): Outcome<Unit> = change {

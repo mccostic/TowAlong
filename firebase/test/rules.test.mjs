@@ -125,22 +125,43 @@ test('a customer creates a job and their contact together', async () => {
   await assertFails(setDoc(doc(db, 'jobs/k'), { ...job, status: 'ACCEPTED', providerId: 'b' }))
 })
 
-test('a company that has switched itself off cannot accept', async () => {
-  await seed('companies/b', { ...approved, takingWork: false })
+// A truck's quote, and the customer taking it.
+const quoted = (uid, priceCad = 150) => ({ providerId: uid, company: company.businessName, priceCad, note: '', createdAt: Date.now() })
+const send = (uid, priceCad) => setDoc(doc(as(uid), `jobs/j/quotes/${uid}`), quoted(uid, priceCad))
+const choose = (uid, priceCad = 150) =>
+  updateDoc(doc(as('a'), 'jobs/j'), { status: 'ACCEPTED', providerId: uid, offeredTo: '', priceCad })
+
+test('a truck sends its own quote, seen by it and the customer only', async () => {
+  await companies()
   await seed('jobs/j', job)
-  const take = () => updateDoc(doc(as('b'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' })
-  await assertFails(take())
-  await seed('companies/b', approved)
-  await assertSucceeds(take())
+  await assertSucceeds(send('b'))
+  await assertFails(setDoc(doc(as('b'), 'jobs/j/quotes/b'), { ...quoted('b'), company: 'Someone Else' }))
+  await assertFails(send('b', 0))
+  await assertFails(setDoc(doc(as('z'), 'jobs/j/quotes/b'), quoted('b')))
+  await assertSucceeds(getDoc(doc(as('b'), 'jobs/j/quotes/b')))
+  await assertSucceeds(getDocs(collection(as('a'), 'jobs/j/quotes')))
+  await assertFails(getDocs(collection(as('z'), 'jobs/j/quotes')))
 })
 
-test('the truck stays as it is while on a job', async () => {
-  const change = () => updateDoc(doc(as('b'), 'companies/b'), { maxWeightKg: 9000 })
-  await seed('companies/b', { ...approved, onJob: true })
-  await assertFails(change())
-  await assertFails(updateDoc(doc(as('b'), 'companies/b'), { onJob: false }))
-  await seed('companies/b', { ...approved, onJob: false })
-  await assertSucceeds(change())
+test('a company that is switched off or on a job cannot quote or be chosen', async () => {
+  await seed('jobs/j', job)
+  await seed('jobs/j/quotes/b', quoted('b'))
+  for (const not of [{ takingWork: false }, { onJob: true }, { status: 'SUSPENDED' }]) {
+    await seed('companies/b', { ...approved, ...not })
+    await assertFails(send('b'))
+    await assertFails(choose('b'))
+  }
+  await seed('companies/b', approved)
+  await assertSucceeds(choose('b'))
+})
+
+test('only the customer gives the job, at the price quoted', async () => {
+  await seed('companies/b', approved)
+  await seed('jobs/j', job)
+  await seed('jobs/j/quotes/b', quoted('b'))
+  await assertFails(choose('b', 100))
+  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '', priceCad: 150 }))
+  await assertSucceeds(choose('b'))
 })
 
 test('open jobs are for approved companies, and only one can accept', async () => {
@@ -152,12 +173,12 @@ test('open jobs are for approved companies, and only one can accept', async () =
   await assertFails(getDocs(open('z')))
   await assertFails(getDoc(doc(as('b'), 'jobs/j/contacts/customer')))
 
-  const db = as('b')
-  const batch = writeBatch(db)
-  batch.update(doc(db, 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' })
-  batch.set(doc(db, 'jobs/j/contacts/provider'), contact)
-  await assertSucceeds(batch.commit())
-  await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
+  await assertSucceeds(send('b'))
+  await assertSucceeds(send('c', 200))
+  await assertSucceeds(choose('b'))
+  await assertFails(choose('c', 200))
+  // The function that writes it once the job is given.
+  await seed('jobs/j/contacts/provider', contact)
   // Taking the job isn't enough for the number: the customer can still cancel.
   await assertFails(getDoc(doc(as('b'), 'jobs/j/contacts/customer')))
   await assertSucceeds(getDoc(doc(as('a'), 'jobs/j/contacts/provider')))
@@ -193,7 +214,8 @@ test('a booked job is for that truck until it declines', async () => {
   await seed('jobs/j', { ...job, offeredTo: 'b', tripId: 'b' })
   await assertSucceeds(getDocs(query(collection(as('b'), 'jobs'), where('offeredTo', '==', 'b'))))
   await assertFails(getDoc(doc(as('c'), 'jobs/j')))
-  await assertFails(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
+  await assertFails(send('c'))
+  await assertSucceeds(send('b'))
   // Turning it down hands it back to the customer, not on to everyone.
   await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { offeredTo: '', tripId: '' }))
   await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'DECLINED', offeredTo: '', tripId: '' }))
@@ -203,8 +225,10 @@ test('a booked job is for that truck until it declines', async () => {
   await assertSucceeds(updateDoc(doc(as('a'), 'jobs/j'), { status: 'OPEN', offeredTo: '', tripId: '' }))
   await assertSucceeds(getDoc(doc(as('c'), 'jobs/j')))
   // Everyone may take it now, except the one who turned it down.
-  await assertFails(updateDoc(doc(as('b'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' }))
-  await assertSucceeds(updateDoc(doc(as('c'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'c', offeredTo: '' }))
+  await assertFails(send('b'))
+  await assertFails(choose('b'))
+  await assertSucceeds(send('c'))
+  await assertSucceeds(choose('c'))
 })
 
 test('a customer can stop waiting on the truck booked, but only while there is time', async () => {
@@ -446,7 +470,8 @@ test('a customer creates their name on its own, without the number in it', async
 test('a request nobody took in time can no longer be accepted', async () => {
   await companies()
   const hours = (n) => n * 3600000
-  const take = () => updateDoc(doc(as('b'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' })
+  await seed('jobs/j/quotes/b', quoted('b'))
+  const take = () => choose('b')
   for (const [times, inTime] of [
     [{ createdAt: Date.now() - hours(23) }, true],
     [{ createdAt: Date.now() - hours(25) }, false],

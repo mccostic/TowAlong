@@ -2,7 +2,6 @@
 const MESSAGES = {
   en: {
     DECLINED: () => ['Booking not accepted', 'The driver you booked didn\'t accept. Open to send it to any truck nearby.'],
-    ACCEPTED: (j) => ['Request accepted', `${j.company} will tow your ${j.vehicle}.`],
     EN_ROUTE: (j) => ['Your tow truck is on the way', `Heading to ${j.pickup}.`],
     AT_PICKUP: (j) => ['Your tow truck has arrived', `${j.company} is at ${j.pickup}.`],
     LOADED: (j) => ['Vehicle loaded', `Your ${j.vehicle} is on the truck.`],
@@ -13,7 +12,6 @@ const MESSAGES = {
   },
   fr: {
     DECLINED: () => ['Réservation refusée', 'Le conducteur réservé n’a pas accepté. Ouvrez pour l’envoyer à toute remorqueuse à proximité.'],
-    ACCEPTED: (j) => ['Demande acceptée', `${j.company} remorquera votre ${j.vehicle}.`],
     EN_ROUTE: (j) => ['Votre remorqueuse est en route', `Direction : ${j.pickup}.`],
     AT_PICKUP: (j) => ['Votre remorqueuse est arrivée', `${j.company} est à ${j.pickup}.`],
     LOADED: (j) => ['Véhicule chargé', `Votre ${j.vehicle} est sur le camion.`],
@@ -64,8 +62,32 @@ async function send(userId, jobId, message, { db, messaging }) {
   )
 }
 
+const CHOSEN = {
+  en: (vehicle) => ({ title: 'Your quote was accepted', body: `${vehicle}. Open for the addresses.` }),
+  fr: (vehicle) => ({ title: 'Votre devis est accepté', body: `${vehicle}. Ouvrez pour voir les adresses.` }),
+}
+
+const QUOTED = {
+  en: (q) => ({ title: 'New quote', body: `${q.company}: $${q.priceCad}. Open to compare and choose.` }),
+  fr: (q) => ({ title: 'Nouveau devis', body: `${q.company} : ${q.priceCad} $. Ouvrez pour comparer et choisir.` }),
+}
+
+/** Tells the customer of a truck's quote, and again if its price changes. */
+export async function notifyOfQuote(before, after, jobId, services) {
+  if (!after || before?.priceCad === after.priceCad) return
+  const job = (await services.db.doc(`jobs/${jobId}`).get()).data()
+  if (job?.status !== 'OPEN') return
+  await send(job.customerId, jobId, (language) => (QUOTED[language] ?? QUOTED.en)(after), services)
+}
+
 export async function notifyCustomer(before, after, jobId, services) {
-  if (before.status === after.status || !messageFor(after, '', 'en')) return
+  if (before.status === after.status) return
+  // The customer chose, so it is the truck that hasn't heard.
+  if (before.status === 'OPEN' && after.status === 'ACCEPTED') {
+    const vehicle = `${after.make} ${after.model}`.trim()
+    return send(after.providerId, jobId, (language) => (CHOSEN[language] ?? CHOSEN.en)(vehicle), services)
+  }
+  if (!messageFor(after, '', 'en')) return
 
   const company = after.providerId
     ? (await services.db.doc(`companies/${after.providerId}`).get()).data()?.businessName
@@ -74,8 +96,8 @@ export async function notifyCustomer(before, after, jobId, services) {
 }
 
 const BOOKED = {
-  en: (j) => ({ title: 'New booking request', body: `${[j.vehicle, j.from === j.to ? j.from && `within ${j.from}` : [j.from, j.to].filter(Boolean).join(' to ')].filter(Boolean).join(', ')}. Open to accept or decline.` }),
-  fr: (j) => ({ title: 'Nouvelle réservation', body: `${[j.vehicle, j.from === j.to ? j.from && `à ${j.from}` : [j.from, j.to].filter(Boolean).join(' vers ')].filter(Boolean).join(', ')}. Ouvrez pour accepter ou refuser.` }),
+  en: (j) => ({ title: 'New booking request', body: `${[j.vehicle, j.from === j.to ? j.from && `within ${j.from}` : [j.from, j.to].filter(Boolean).join(' to ')].filter(Boolean).join(', ')}. Open to send a quote or decline.` }),
+  fr: (j) => ({ title: 'Nouvelle réservation', body: `${[j.vehicle, j.from === j.to ? j.from && `à ${j.from}` : [j.from, j.to].filter(Boolean).join(' vers ')].filter(Boolean).join(', ')}. Ouvrez pour envoyer un devis ou refuser.` }),
 }
 
 /** Tells the one truck a customer booked, which nobody else can answer for. */

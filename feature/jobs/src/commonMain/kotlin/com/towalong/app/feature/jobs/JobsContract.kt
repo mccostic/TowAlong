@@ -7,6 +7,7 @@ import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Place
+import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 
 data class JobsState(
@@ -49,6 +50,14 @@ data class JobDetailState(
     val companyRating: Rating? = null,
     /** Whether the company looking could take a job now. */
     val availability: Availability = Availability.AVAILABLE,
+    /** What the company looking has offered to do the job for. */
+    val myQuote: Quote? = null,
+    /** Its quote as it stands in the form, until sent. */
+    val price: String = "",
+    val note: String = "",
+    /** Every company's quote, for the customer, cheapest first; and what customers have made of each. */
+    val quotes: List<Quote> = emptyList(),
+    val quoteRatings: Map<String, Rating> = emptyMap(),
     val loading: Boolean = true,
     val busy: Boolean = false,
     val error: AppError? = null,
@@ -61,10 +70,22 @@ data class JobDetailState(
 ) {
     val isCustomer: Boolean get() = job?.customerId == userId
     val isAssignedProvider: Boolean get() = job?.providerId == userId
+
+    /** Whether there is a price to send, that differs from what was sent. */
+    val canQuote: Boolean
+        get() {
+            val asked = price.toIntOrNull()
+            return availability == Availability.AVAILABLE && asked != null && asked in Quote.PRICE_CAD &&
+                (asked != myQuote?.priceCad || note.trim() != myQuote.note)
+        }
 }
 
 sealed interface JobDetailIntent {
-    data object Accept : JobDetailIntent
+    data class PriceChanged(val value: String) : JobDetailIntent
+    data class NoteChanged(val value: String) : JobDetailIntent
+    data object SendQuote : JobDetailIntent
+    data object WithdrawQuote : JobDetailIntent
+    data class AcceptQuote(val quote: Quote) : JobDetailIntent
     data object Decline : JobDetailIntent
     data object SendToAnyTruck : JobDetailIntent
     data object Advance : JobDetailIntent
@@ -78,6 +99,11 @@ sealed interface JobDetailIntent {
 sealed interface JobDetailMutation {
     data class Availability(val value: com.towalong.app.model.Availability) : JobDetailMutation
     data class TruckMoved(val at: LatLng?) : JobDetailMutation
+    data class MyQuote(val quote: Quote?) : JobDetailMutation
+    data class Price(val value: String) : JobDetailMutation
+    data class Note(val value: String) : JobDetailMutation
+    data class Quotes(val quotes: List<Quote>) : JobDetailMutation
+    data class QuoteRated(val providerId: String, val rating: Rating) : JobDetailMutation
     data class Rated(val rating: Rating) : JobDetailMutation
     data class Loaded(val userId: String, val job: Job?, val replacement: Job? = null) : JobDetailMutation
     data class Picture(val path: String, val bytes: ByteArray) : JobDetailMutation

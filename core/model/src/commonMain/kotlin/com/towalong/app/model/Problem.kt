@@ -17,6 +17,7 @@ enum class Problem {
     SAME_PICKUP,
     TOO_MANY_PHOTOS,
     RATING_OUT_OF_RANGE,
+    PRICE_OUT_OF_RANGE,
     BUSY,
     NOT_A_PHOTO,
     NOT_A_PHOTO_OR_PDF,

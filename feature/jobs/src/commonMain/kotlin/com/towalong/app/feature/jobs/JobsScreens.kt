@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.Tone
@@ -37,6 +38,7 @@ import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.components.rememberPhotoPicker
 import com.towalong.app.designsystem.label
@@ -56,6 +58,7 @@ import com.towalong.app.maps.RoutePreview
 import com.towalong.app.model.Availability
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -220,6 +223,8 @@ internal fun JobDetailContent(
                     loading = state.busy,
                 )
             }
+            // First, because choosing is what the job is waiting for.
+            if (state.isCustomer && job.status == JobStatus.OPEN) Quotes(state, onIntent)
             if (job.status.isTracked) {
                 val collecting = job.status == JobStatus.EN_ROUTE || job.status == JobStatus.AT_PICKUP
                 val moving = job.status == JobStatus.EN_ROUTE || job.status == JobStatus.IN_TRANSIT
@@ -261,6 +266,78 @@ internal fun JobDetailContent(
             }
             Actions(state, job, onIntent)
         }
+    }
+}
+
+/** What the company would do the job for. Greyed out for one that has switched itself off, or is on another job. */
+@Composable
+private fun QuoteForm(state: JobDetailState, onIntent: (JobDetailIntent) -> Unit) {
+    val sent = state.myQuote
+    TowAlongText(stringResource(Res.string.your_quote), role = TextRole.Subtitle)
+    if (sent != null) TowAlongText(stringResource(Res.string.quote_sent, sent.priceCad), muted = true)
+    TowAlongTextField(
+        state.price,
+        { onIntent(JobDetailIntent.PriceChanged(it)) },
+        stringResource(Res.string.quote_price),
+        keyboardType = KeyboardType.Number,
+        digitsOnly = true,
+    )
+    TowAlongTextField(
+        state.note,
+        { onIntent(JobDetailIntent.NoteChanged(it)) },
+        stringResource(Res.string.quote_note),
+        singleLine = false,
+        minLines = 2,
+    )
+    TowAlongButton(
+        stringResource(if (sent == null) Res.string.send_quote else Res.string.update_quote),
+        { onIntent(JobDetailIntent.SendQuote) },
+        Modifier.fillMaxWidth(),
+        loading = state.busy,
+        enabled = state.canQuote,
+    )
+    if (sent != null) {
+        TowAlongButton(
+            stringResource(Res.string.withdraw_quote),
+            { onIntent(JobDetailIntent.WithdrawQuote) },
+            Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Outline,
+            enabled = !state.busy,
+        )
+    }
+}
+
+/** What each company would charge, for the customer to choose from. */
+@Composable
+private fun Quotes(state: JobDetailState, onIntent: (JobDetailIntent) -> Unit) {
+    var choosing by remember { mutableStateOf<Quote?>(null) }
+    TowAlongText(stringResource(Res.string.quotes_title), role = TextRole.Subtitle)
+    if (state.quotes.isEmpty()) TowAlongText(stringResource(Res.string.no_quotes), muted = true)
+    state.quotes.forEach { quote ->
+        TowAlongCard {
+            TowAlongText(stringResource(Res.string.price_cad, quote.priceCad), role = TextRole.Title)
+            TowAlongText(quote.company)
+            state.quoteRatings[quote.providerId]?.let { TowAlongRatingSummary(it.tenths, it.count) }
+            if (quote.note.isNotBlank()) TowAlongText(quote.note, muted = true)
+            TowAlongButton(
+                stringResource(Res.string.accept_quote),
+                { choosing = quote },
+                Modifier.fillMaxWidth(),
+                enabled = !state.busy,
+            )
+        }
+    }
+    choosing?.let { quote ->
+        TowAlongDialog(
+            title = stringResource(Res.string.accept_quote_title),
+            message = stringResource(Res.string.accept_quote_body, quote.company, quote.priceCad),
+            confirmLabel = stringResource(Res.string.accept_quote),
+            onConfirm = {
+                choosing = null
+                onIntent(JobDetailIntent.AcceptQuote(quote))
+            },
+            onDismiss = { choosing = null },
+        )
     }
 }
 
@@ -309,6 +386,7 @@ private fun Details(job: Job, pictures: Map<String, ByteArray>, missing: Set<Str
             TowAlongDivider()
             TowAlongText(stringResource(Res.string.vehicles_total, vehicles.size, vehicles.sumOf { it.weightKg }))
         }
+        job.priceCad?.let { TowAlongText(stringResource(Res.string.agreed_price, it), role = TextRole.Subtitle) }
         TowAlongText(job.request.scheduledFor?.label() ?: stringResource(Res.string.asap))
         RouteDistance(job.request.pickup, job.request.dropoff)
         if (job.request.note.isNotBlank()) TowAlongText(job.request.note)
@@ -381,14 +459,7 @@ private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent
 private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
     var confirmingCancel by remember { mutableStateOf(false) }
     if (job.status == JobStatus.OPEN && !state.isCustomer) {
-        // Greyed out for a company that has switched itself off, or is on another job.
-        TowAlongButton(
-            stringResource(Res.string.accept_job),
-            { onIntent(JobDetailIntent.Accept) },
-            Modifier.fillMaxWidth(),
-            loading = state.busy,
-            enabled = state.availability == Availability.AVAILABLE,
-        )
+        QuoteForm(state, onIntent)
         if (job.offeredTo == state.userId) {
             TowAlongButton(
                 stringResource(Res.string.decline),

@@ -10,6 +10,7 @@ import com.towalong.app.model.JobStatus
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Problem
+import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.TowRequest
@@ -86,6 +87,15 @@ class FirebaseJobsTest {
 
     private suspend fun mine(): Job = jobs.observeMyJobs().value().single()
 
+    /** The truck quotes and the customer takes it. A function adds the truck's number, and is stood in for. */
+    private suspend fun take(id: String) {
+        jobs.quote(id, 150, "")
+        auth.userId.value = "customer"
+        jobs.acceptQuote(id, jobs.observeQuotes(id).value().single())
+        documents.set("jobs/$id/contacts/provider", mapOf("name" to "Bo Towing", "phone" to "506 555 0124"))
+        auth.userId.value = "truck"
+    }
+
     /** The job comes first and the other side's number a moment later. */
     private suspend fun contact() = jobs.observeMyJobs()
         .map { (it as Outcome.Success).value.single() }
@@ -117,8 +127,9 @@ class FirebaseJobsTest {
         val offered = jobs.observeNearbyJobs().value().single()
         assertEquals("Fredericton" to "Moncton", offered.request.pickup.name to offered.request.dropoff.name)
         assertEquals("Fredericton", jobs.observeJob(offered.id).value()?.request?.pickup?.name)
-        jobs.accept(offered.id)
+        take(offered.id)
         assertEquals(home to garage, mine().request.let { it.pickup to it.dropoff })
+        assertEquals(150, mine().priceCad)
     }
 
     @Test
@@ -144,7 +155,7 @@ class FirebaseJobsTest {
         jobs.request(request, null)
         auth.userId.value = "truck"
         val id = jobs.observeNearbyJobs().value().single().id
-        jobs.accept(id)
+        take(id)
         assertEquals("Cara" to null, contact())
         jobs.advance(id, JobStatus.EN_ROUTE)
         assertEquals("Cara" to null, contact())
@@ -179,7 +190,7 @@ class FirebaseJobsTest {
         jobs.request(request, null)
         auth.userId.value = "truck"
         val id = jobs.observeNearbyJobs().value().single().id
-        jobs.accept(id)
+        take(id)
         jobs.advance(id, JobStatus.EN_ROUTE)
         jobs.advance(id, JobStatus.AT_PICKUP)
         jobs.advance(id, JobStatus.LOADED)
@@ -200,20 +211,19 @@ class FirebaseJobsTest {
     fun aRefusedChangeMeansSomeoneElseGotThereFirst() = runTest {
         seed()
         documents.refusesWrites = true
-        auth.userId.value = "truck"
-        assertEquals(Outcome.Failure(AppError.Conflict), jobs.accept("gone"))
+        val quote = Quote("truck", "Bo Towing", 150, "", now)
+        assertEquals(Outcome.Failure(AppError.Conflict), jobs.acceptQuote("gone", quote))
     }
 
     @Test
-    fun takingAJobEndsTheListingAndBlocksAnother() = runTest {
+    fun aTruckWithAJobCantBeListed() = runTest {
         seed()
         jobs.request(request, null)
         auth.userId.value = "truck"
         val draft = TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null)
         trips.post(draft)
         val id = jobs.observeNearbyJobs().value().single().id
-        jobs.accept(id)
-        assertEquals(0, trips.observeMyTrips().value().size)
+        take(id)
         // Booked for tomorrow, and it still counts.
         assertEquals(Outcome.Failure(AppError.Invalid(Problem.BUSY)), trips.post(draft))
 

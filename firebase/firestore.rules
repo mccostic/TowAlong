@@ -234,23 +234,30 @@ service cloud.firestore {
       }
 
       // Each step is allowed only from the state before it, which is what stops two trucks both accepting.
-      allow update: if request.auth != null && (accepting() || declining() || releasing() || advancing() || cancelling() || expiring() || rating());
+      allow update: if request.auth != null && (choosing() || declining() || releasing() || advancing() || cancelling() || expiring() || rating());
 
       function changes(fields) {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
       }
-      function accepting() {
-        return resource.data.status == 'OPEN'
-          && resource.data.customerId != request.auth.uid
-          && resource.data.offeredTo in ['', request.auth.uid]
-          // Once turned down, not to be taken back.
-          && resource.data.get('declinedBy', '') != request.auth.uid
+      // The customer takes a truck's quote, which gives it the job, if it can still take one.
+      function choosing() {
+        let provider = request.resource.data.providerId;
+        let company = get(/databases/$(database)/documents/companies/$(provider)).data;
+        return resource.data.customerId == request.auth.uid
+          && resource.data.status == 'OPEN'
           && request.resource.data.status == 'ACCEPTED'
-          && request.resource.data.providerId == request.auth.uid
+          && provider != request.auth.uid
+          && resource.data.offeredTo in ['', provider]
+          && resource.data.get('declinedBy', '') != provider
           && request.resource.data.offeredTo == ''
-          && changes(['status', 'providerId', 'offeredTo'])
-          && approved()
-          && !switchedOff(request.auth.uid)
+          && changes(['status', 'providerId', 'offeredTo', 'priceCad'])
+          // The price seen is the price agreed: one changed in the meantime is refused.
+          && request.resource.data.priceCad == get(/databases/$(database)/documents/jobs/$(job)/quotes/$(provider)).data.priceCad
+          && company.status == 'APPROVED'
+          && company.get('takingWork', true) == true
+          && !company.get('onJob', false)
+          && !suspended(provider)
+          && !suspended(request.auth.uid)
           && inTime();
       }
       // An hour past the time asked for, or a day after asking for one as soon as possible (see Job.expiresAt).
@@ -314,6 +321,30 @@ service cloud.firestore {
           && resource.data.rating == 0
           && request.resource.data.rating in [1, 2, 3, 4, 5]
           && changes(['rating']);
+      }
+
+      // What each truck would do the job for. A truck sees only its own; the customer sees them all.
+      match /quotes/{provider} {
+        function tow() { return get(/databases/$(database)/documents/jobs/$(job)).data; }
+        function truck() { return get(/databases/$(database)/documents/companies/$(provider)).data; }
+
+        allow read: if request.auth != null && (request.auth.uid == provider || tow().customerId == request.auth.uid);
+        allow create, update: if isMe(provider)
+          && approved()
+          && !switchedOff(provider)
+          && !truck().get('onJob', false)
+          && tow().status == 'OPEN'
+          && tow().customerId != provider
+          && tow().offeredTo in ['', provider]
+          && tow().get('declinedBy', '') != provider
+          && request.resource.data.keys().hasOnly(['providerId', 'company', 'priceCad', 'note', 'createdAt'])
+          && request.resource.data.providerId == provider
+          && request.resource.data.company == truck().businessName
+          && request.resource.data.priceCad is int
+          && request.resource.data.priceCad >= 1 && request.resource.data.priceCad <= 100000
+          && request.resource.data.note is string && request.resource.data.note.size() <= 500
+          && request.resource.data.createdAt is int;
+        allow delete: if isMe(provider);
       }
 
       // Where the truck is, while it is out on the job: written by its driver, read by the two sides of the job.

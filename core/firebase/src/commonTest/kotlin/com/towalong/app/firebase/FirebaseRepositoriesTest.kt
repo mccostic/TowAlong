@@ -65,6 +65,7 @@ internal class FakeDocuments : DocumentSdk {
     }
 
     override suspend fun update(path: String, data: Map<String, Any?>) {
+        if (refusesWrites) throw FirebaseFailure(AppError.NotAllowed)
         stored.value += path to (stored.value.getValue(path) + data)
     }
 

@@ -10,6 +10,7 @@ import com.towalong.app.model.Availability
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.ProviderStatus
+import com.towalong.app.model.Quote
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 import kotlinx.coroutines.flow.combine
@@ -70,6 +71,9 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
     }
 }
 
+/** As many as the highest price has. */
+private const val PRICE_DIGITS = 6
+
 class JobDetailViewModel(private val jobId: String, auth: AuthRepository, private val jobs: JobRepository, profiles: ProfileRepository) :
     MviViewModel<JobDetailIntent, JobDetailMutation, JobDetailState, Nothing>(JobDetailState()) {
 
@@ -104,6 +108,7 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
                 loadPictures()
                 followTruck()
                 followRating()
+                followQuotes()
             }
         }
     }
@@ -116,6 +121,28 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
     private fun followRating() {
         val provider = state.value.job?.providerId?.takeIf { state.value.isCustomer } ?: return
         launchOnce("rating") { jobs.observeRating(provider).collect { mutate(JobDetailMutation.Rated(it)) } }
+    }
+
+    /** A customer choosing sees every quote; a company sees its own. */
+    private fun followQuotes() {
+        if (state.value.job?.status != JobStatus.OPEN) return
+        if (!state.value.isCustomer) {
+            launchOnce("myQuote") {
+                jobs.observeMyQuote(jobId).collect { if (it is Outcome.Success) mutate(JobDetailMutation.MyQuote(it.value)) }
+            }
+            return
+        }
+        launchOnce("quotes") {
+            jobs.observeQuotes(jobId).collect { outcome ->
+                if (outcome !is Outcome.Success) return@collect
+                mutate(JobDetailMutation.Quotes(outcome.value))
+                outcome.value.forEach { quote ->
+                    launchOnce("rating-${quote.providerId}") {
+                        jobs.observeRating(quote.providerId).collect { mutate(JobDetailMutation.QuoteRated(quote.providerId, it)) }
+                    }
+                }
+            }
+        }
     }
 
     private fun loadPictures() {
@@ -146,10 +173,16 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
             )
             return
         }
+        if (intent is JobDetailIntent.PriceChanged) return mutate(JobDetailMutation.Price(intent.value))
+        if (intent is JobDetailIntent.NoteChanged) return mutate(JobDetailMutation.Note(intent.value))
         launchOnce("action") {
             mutate(JobDetailMutation.Working)
             val outcome = when (intent) {
-                JobDetailIntent.Accept -> jobs.accept(jobId)
+                JobDetailIntent.SendQuote -> state.value.price.toIntOrNull()?.let { jobs.quote(jobId, it, state.value.note) }
+
+                JobDetailIntent.WithdrawQuote -> jobs.withdrawQuote(jobId)
+
+                is JobDetailIntent.AcceptQuote -> jobs.acceptQuote(jobId, intent.quote)
 
                 JobDetailIntent.Decline -> jobs.decline(jobId)
 
@@ -166,7 +199,9 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
 
                 is JobDetailIntent.Rate -> jobs.rate(jobId, intent.stars)
 
-                is JobDetailIntent.TakeProof, JobDetailIntent.DismissError -> null
+                is JobDetailIntent.TakeProof, is JobDetailIntent.PriceChanged, is JobDetailIntent.NoteChanged,
+                JobDetailIntent.DismissError,
+                -> null
             }
             val done = if (intent == JobDetailIntent.Decline) JobDetailMutation.Declined else JobDetailMutation.Done
             mutate(outcome?.fold({ done }, JobDetailMutation::Failed) ?: done)
@@ -187,6 +222,21 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
         is JobDetailMutation.TruckMoved -> state.copy(truck = mutation.at)
 
         is JobDetailMutation.Rated -> state.copy(companyRating = mutation.rating)
+
+        // The form starts from what was sent, and empties once that is taken back.
+        is JobDetailMutation.MyQuote -> state.copy(
+            myQuote = mutation.quote,
+            price = mutation.quote?.priceCad?.toString() ?: state.price.takeIf { state.myQuote == null }.orEmpty(),
+            note = mutation.quote?.note ?: state.note.takeIf { state.myQuote == null }.orEmpty(),
+        )
+
+        is JobDetailMutation.Price -> state.copy(price = mutation.value.take(PRICE_DIGITS), error = null)
+
+        is JobDetailMutation.Note -> state.copy(note = mutation.value.take(Quote.MAX_NOTE), error = null)
+
+        is JobDetailMutation.Quotes -> state.copy(quotes = mutation.quotes)
+
+        is JobDetailMutation.QuoteRated -> state.copy(quoteRatings = state.quoteRatings + (mutation.providerId to mutation.rating))
 
         is JobDetailMutation.Picture ->
             state.copy(pictures = state.pictures + (mutation.path to mutation.bytes), missing = state.missing - mutation.path)

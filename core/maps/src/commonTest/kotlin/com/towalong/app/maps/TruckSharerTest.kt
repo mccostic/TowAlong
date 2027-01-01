@@ -43,7 +43,7 @@ class TruckSharerTest {
         runCurrent()
         assertEquals(false, following)
 
-        demo.accept("demo-job")
+        demo.quote("demo-job", 150, "")
         demo.advance("demo-job", JobStatus.EN_ROUTE)
         runCurrent()
         assertEquals(true, following)

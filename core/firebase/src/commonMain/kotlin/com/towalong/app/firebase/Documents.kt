@@ -8,6 +8,7 @@ import com.towalong.app.model.Place
 import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
+import com.towalong.app.model.Quote
 import com.towalong.app.model.Role
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.Trip
@@ -187,4 +188,13 @@ internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
     photos = listOf(data.paths()) +
         (data["moreVehicles"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { it.paths() },
     deliveryPhoto = data.text("deliveryPhoto").ifEmpty { null },
+    priceCad = data.whole("priceCad").toInt().takeIf { it > 0 },
+)
+
+internal fun quoteOf(data: Map<String, Any?>): Quote = Quote(
+    providerId = data.text("providerId"),
+    company = data.text("company"),
+    priceCad = data.whole("priceCad").toInt(),
+    note = data.text("note"),
+    createdAt = Instant.fromEpochMilliseconds(data.whole("createdAt")),
 )
