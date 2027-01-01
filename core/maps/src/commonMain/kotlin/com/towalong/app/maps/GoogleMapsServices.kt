@@ -27,8 +27,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.getString
-import towalong.core.designsystem.generated.resources.Res
-import towalong.core.designsystem.generated.resources.dropped_pin
+import towalong.core.designsystem.generated.resources.*
 
 private const val PLACES = "https://places.googleapis.com/v1"
 private const val GEOCODE = "https://maps.googleapis.com/maps/api/geocode/json"

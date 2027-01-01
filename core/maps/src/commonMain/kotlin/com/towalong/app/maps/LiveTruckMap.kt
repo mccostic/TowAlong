@@ -108,7 +108,7 @@ fun LiveTruckMap(pickup: Place, dropoff: Place, collecting: Boolean, moving: Boo
     // gets there.
     val scene = remember(collecting, road.isEmpty(), arrived) {
         if (arrived) {
-            sceneFor(listOfNotNull(here?.first, to.location))
+            sceneFor(listOfNotNull(here.first, to.location))
         } else {
             sceneFor(listOfNotNull(road.firstOrNull() ?: truck, to.location), road)
         }

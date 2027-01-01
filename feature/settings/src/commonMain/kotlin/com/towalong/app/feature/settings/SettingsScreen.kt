@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
@@ -153,7 +154,7 @@ private fun Inspector(inspector: (@Composable () -> Unit)?) {
 /** Until one is picked, the one the phone is set to is shown as chosen. */
 @Composable
 private fun Language(chosen: AppLanguage?, onChoose: (AppLanguage) -> Unit) {
-    val shown = chosen ?: AppLanguage.entries.find { it.tag == Locale.current.language } ?: AppLanguage.ENGLISH
+    val shown = chosen ?: AppLanguage.entries.find { it.tag == LocalLocale.current.language } ?: AppLanguage.ENGLISH
     TowAlongText(stringResource(Res.string.language), role = TextRole.Subtitle)
     TowAlongSegmentedControl(
         AppLanguage.entries,

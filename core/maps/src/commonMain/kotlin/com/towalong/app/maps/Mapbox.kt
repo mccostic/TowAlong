@@ -25,8 +25,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.getString
 import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
-import towalong.core.designsystem.generated.resources.dropped_pin
 
 private const val SEARCH = "https://api.mapbox.com/search/searchbox/v1"
 private const val DIRECTIONS = "https://api.mapbox.com/directions/v5/mapbox/driving"
