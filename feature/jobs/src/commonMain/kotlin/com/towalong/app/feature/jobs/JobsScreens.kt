@@ -238,8 +238,9 @@ internal fun JobDetailContent(
                 val moving = job.status == JobStatus.EN_ROUTE || job.status == JobStatus.IN_TRANSIT
                 LiveTruckMap(job.request.pickup, job.request.dropoff, collecting, moving, state.truck)
                 if (state.truck == null && state.isCustomer) TowAlongText(stringResource(Res.string.waiting_for_truck), muted = true)
-            } else if (!job.status.isFinished) {
-                // Nobody on the road yet: where it starts and where it is going.
+            } else if (!job.status.isFinished && (state.isCustomer || state.isAssignedProvider)) {
+                // Nobody on the road yet: where it starts and where it is going. A truck that hasn't accepted gets no
+                // map, which would show it the way to the pick-up.
                 RoutePreview(job.request.pickup, job.request.dropoff)
             }
             Details(job, state.pictures, state.missing, state.companyRating)
