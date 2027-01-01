@@ -7,7 +7,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.towalong.app.model.LatLng
-import com.towalong.app.model.Place
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
@@ -20,11 +19,11 @@ fun isTrucksMapShown(): Boolean = isMapAvailable()
 data class TruckMark(val id: String, val at: LatLng, val towards: LatLng, val label: String)
 
 /**
- * The trucks that can take a tow, where each is leaving from, around [pickup]. [onSelect] is told the one pressed,
+ * The trucks that can take a tow, where each is leaving from. [onSelect] is told the one pressed,
  * or null when the map itself is. [fallback] stands in where there is no map.
  */
 @Composable
-fun TrucksMap(pickup: Place, trucks: List<TruckMark>, selected: String?, onSelect: (String?) -> Unit, fallback: @Composable () -> Unit) {
+fun TrucksMap(trucks: List<TruckMark>, selected: String?, onSelect: (String?) -> Unit, fallback: @Composable () -> Unit) {
     if (!isMapAvailable()) return fallback()
     // A truck that leaves or joins moves nothing unless it changes where they are spread.
     val scene = remember(trucks.map { it.at }) { trucksScene(trucks) }
