@@ -19,11 +19,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -52,6 +54,7 @@ fun TowAlongSlider(
     modifier: Modifier = Modifier,
     step: Int = 1,
     format: (Int) -> String = { it.toString() },
+    enabled: Boolean = true,
 ) {
     val change by rememberUpdatedState(onValueChange)
     val steps = range.last - range.first
@@ -59,7 +62,7 @@ fun TowAlongSlider(
     val fraction = ((value - range.first).toFloat() / steps).coerceIn(0f, 1f)
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f)) {
         BoxWithConstraints(
             Modifier.fillMaxWidth()
                 .height(TowAlong.sizes.touchTarget)
@@ -67,9 +70,13 @@ fun TowAlongSlider(
                     contentDescription = label
                     stateDescription = format(value)
                     progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat())
-                    setProgress {
-                        change(snapped(it - range.first))
-                        true
+                    if (enabled) {
+                        setProgress {
+                            change(snapped(it - range.first))
+                            true
+                        }
+                    } else {
+                        disabled()
                     }
                 },
             contentAlignment = Alignment.CenterStart,
@@ -83,13 +90,15 @@ fun TowAlongSlider(
                 val along = ((x - start) / length).coerceIn(0f, 1f)
                 change(snapped((if (rightToLeft) 1f - along else along) * steps))
             }
-            Box(
-                Modifier.matchParentSize()
-                    .pointerInput(range, length, rightToLeft) { detectTapGestures { choose(it.x) } }
-                    .pointerInput(range, length, rightToLeft) {
-                        detectHorizontalDragGestures(onDragStart = { choose(it.x) }) { pointer, _ -> choose(pointer.position.x) }
-                    },
-            )
+            if (enabled) {
+                Box(
+                    Modifier.matchParentSize()
+                        .pointerInput(range, length, rightToLeft) { detectTapGestures { choose(it.x) } }
+                        .pointerInput(range, length, rightToLeft) {
+                            detectHorizontalDragGestures(onDragStart = { choose(it.x) }) { pointer, _ -> choose(pointer.position.x) }
+                        },
+                )
+            }
             Box(Modifier.fillMaxWidth().height(TRACK).background(TowAlong.colors.surfaceMuted, CircleShape)) {
                 Box(
                     Modifier.fillMaxWidth((THUMB_WIDTH / 2 + travel * fraction) / width).fillMaxHeight()

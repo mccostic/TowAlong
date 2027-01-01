@@ -117,9 +117,15 @@ internal fun SettingsContent(
             if (canChangeTruck && truck != null) {
                 fun change(changed: Truck) = onIntent(SettingsIntent.TruckChanged(changed))
                 TowAlongText(stringResource(Res.string.truck), role = TextRole.Subtitle)
-                TowAlongSegmentedChoice(TruckType.entries, truck.type, { it.label }, { change(truck.copy(type = it)) })
+                TowAlongSegmentedChoice(
+                    TruckType.entries,
+                    truck.type,
+                    { it.label },
+                    { change(truck.copy(type = it)) },
+                    enabled = !state.onJob,
+                )
                 TowAlongText(stringResource(Res.string.heaviest_vehicle), muted = true)
-                TruckWeightChoice(truck.maxWeightKg) { change(truck.copy(maxWeightKg = it)) }
+                TruckWeightChoice(truck.maxWeightKg, enabled = !state.onJob) { change(truck.copy(maxWeightKg = it)) }
             } else {
                 TowAlongText(stringResource(Res.string.register_on_drive), muted = true)
                 // Errors otherwise show beside the Save button.

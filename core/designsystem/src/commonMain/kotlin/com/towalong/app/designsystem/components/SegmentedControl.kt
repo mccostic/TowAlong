@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -65,9 +66,13 @@ fun <T> TowAlongSegmentedChoice(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(TowAlong.shapes.md)
-    Row(modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(TowAlong.spacing.sm)) {
+    Row(
+        modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f).selectableGroup(),
+        Arrangement.spacedBy(TowAlong.spacing.sm),
+    ) {
         options.forEach { option ->
             val on = option == selected
             Box(
@@ -76,7 +81,7 @@ fun <T> TowAlongSegmentedChoice(
                     .clip(shape)
                     .background(if (on) TowAlong.colors.primaryMuted else TowAlong.colors.surface)
                     .border(TowAlong.sizes.focusBorder, if (on) TowAlong.colors.primary else TowAlong.colors.borderStrong, shape)
-                    .selectable(on, role = Role.RadioButton) { onSelect(option) }
+                    .selectable(on, enabled = enabled, role = Role.RadioButton) { onSelect(option) }
                     .padding(horizontal = TowAlong.spacing.sm),
                 contentAlignment = Alignment.Center,
             ) {

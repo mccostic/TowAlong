@@ -1,5 +1,6 @@
 package com.towalong.app.feature.settings
 
+import com.towalong.app.data.JobRepository
 import com.towalong.app.data.LanguageSettings
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.ViewSettings
@@ -11,6 +12,7 @@ class SettingsViewModel(
     private val profiles: ProfileRepository,
     private val languages: LanguageSettings,
     private val views: ViewSettings,
+    private val jobs: JobRepository,
 ) : MviViewModel<SettingsIntent, SettingsMutation, SettingsState, Nothing>(SettingsState()) {
 
     init {
@@ -18,6 +20,17 @@ class SettingsViewModel(
         launch { languages.language.collect { mutate(SettingsMutation.LanguagePicked(it)) } }
         launch {
             profiles.observeProfile().collect { outcome ->
+                val profile = (outcome as? Outcome.Success)?.value
+                if (profile?.provider != null) {
+                    launchOnce("jobs") {
+                        jobs.observeMyJobs().collect { mine ->
+                            // A list that didn't load says nothing about whether a job is still on.
+                            if (mine is Outcome.Success) {
+                                mutate(SettingsMutation.OnJob(mine.value.any { it.keepsBusy(profile.userId) }))
+                            }
+                        }
+                    }
+                }
                 mutate(outcome.fold({ SettingsMutation.Loaded(it.provider) }, SettingsMutation::Failed))
             }
         }
@@ -64,6 +77,13 @@ class SettingsViewModel(
             // A change not yet saved is kept.
             truck = state.truck.takeIf { it != state.company?.truck } ?: mutation.company?.truck,
         )
+
+        // A change not yet saved is dropped: the job was taken with the truck as it was.
+        is SettingsMutation.OnJob -> if (mutation.onJob) {
+            state.copy(onJob = true, truck = state.company?.truck, saved = false)
+        } else {
+            state.copy(onJob = false)
+        }
 
         is SettingsMutation.TruckPicked -> state.copy(truck = mutation.value, saved = false, error = null)
 
