@@ -21,7 +21,6 @@ import com.towalong.app.designsystem.components.TowAlongLoading
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongSegmentedChoice
-import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongSwitch
@@ -156,7 +155,7 @@ private fun Inspector(inspector: (@Composable () -> Unit)?) {
 private fun Language(chosen: AppLanguage?, onChoose: (AppLanguage) -> Unit) {
     val shown = chosen ?: AppLanguage.entries.find { it.tag == LocalLocale.current.language } ?: AppLanguage.ENGLISH
     TowAlongText(stringResource(Res.string.language), role = TextRole.Subtitle)
-    TowAlongSegmentedControl(
+    TowAlongSegmentedChoice(
         AppLanguage.entries,
         shown,
         // Each is named in itself, so it can be found by someone who can't read the other.
