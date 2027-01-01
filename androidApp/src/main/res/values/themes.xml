@@ -3,10 +3,10 @@
 
     <style name="Theme.TowAlong" parent="@android:style/Theme.Material.Light.NoActionBar" />
 
-    <!-- What the system shows while the app starts: plain, so the animated splash can draw the logo from nothing. -->
+    <!-- What the system shows while the app starts: the logo in the middle, where the animated splash keeps it. -->
     <style name="Theme.TowAlong.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="postSplashScreenTheme">@style/Theme.TowAlong</item>
     </style>
