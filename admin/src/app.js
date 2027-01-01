@@ -258,10 +258,12 @@ async function openJob(id) {
   state.open = id
   render()
   if (!id) return
-  state.details[id] = await Promise.all([['customer', 'Customer'], ['provider', 'Company']].map(async ([side, label]) => {
+  const pickup = await getDoc(doc(db, 'jobs', id, 'private', 'pickup')).catch(() => null)
+  const contacts = await Promise.all([['customer', 'Customer'], ['provider', 'Company']].map(async ([side, label]) => {
     const found = await getDoc(doc(db, 'jobs', id, 'contacts', side)).catch(() => null)
     return found?.exists() ? `${label}: ${found.data().name}, ${found.data().phone}` : `${label}: none`
   }))
+  state.details[id] = pickup?.exists() ? [`Pick-up: ${pickup.data().pickupName}`, ...contacts] : contacts
   render()
 }
 
