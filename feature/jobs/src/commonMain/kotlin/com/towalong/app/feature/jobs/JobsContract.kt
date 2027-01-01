@@ -47,6 +47,8 @@ data class JobDetailState(
     val declined: Boolean = false,
     /** The stars of the company on the job, for its customer. Null until known. */
     val companyRating: Rating? = null,
+    /** Whether the company looking could take a job now. */
+    val availability: Availability = Availability.AVAILABLE,
     val loading: Boolean = true,
     val busy: Boolean = false,
     val error: AppError? = null,
@@ -74,6 +76,7 @@ sealed interface JobDetailIntent {
 }
 
 sealed interface JobDetailMutation {
+    data class Availability(val value: com.towalong.app.model.Availability) : JobDetailMutation
     data class TruckMoved(val at: LatLng?) : JobDetailMutation
     data class Rated(val rating: Rating) : JobDetailMutation
     data class Loaded(val userId: String, val job: Job?, val replacement: Job? = null) : JobDetailMutation

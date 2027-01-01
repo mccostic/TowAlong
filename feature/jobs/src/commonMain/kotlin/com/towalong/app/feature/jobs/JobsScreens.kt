@@ -381,9 +381,15 @@ private fun NextStep(state: JobDetailState, job: Job, onIntent: (JobDetailIntent
 private fun Actions(state: JobDetailState, job: Job, onIntent: (JobDetailIntent) -> Unit) {
     var confirmingCancel by remember { mutableStateOf(false) }
     if (job.status == JobStatus.OPEN && !state.isCustomer) {
-        TowAlongButton(stringResource(Res.string.accept_job), {
-            onIntent(JobDetailIntent.Accept)
-        }, Modifier.fillMaxWidth(), loading = state.busy)
+        when (state.availability) {
+            Availability.AVAILABLE -> TowAlongButton(stringResource(Res.string.accept_job), {
+                onIntent(JobDetailIntent.Accept)
+            }, Modifier.fillMaxWidth(), loading = state.busy)
+
+            Availability.NOT_AVAILABLE -> TowAlongText(stringResource(Res.string.nearby_off), muted = true)
+
+            Availability.ON_JOB -> TowAlongText(stringResource(Res.string.nearby_busy), muted = true)
+        }
         if (job.offeredTo == state.userId) {
             TowAlongButton(
                 stringResource(Res.string.decline),

@@ -125,6 +125,15 @@ test('a customer creates a job and their contact together', async () => {
   await assertFails(setDoc(doc(db, 'jobs/k'), { ...job, status: 'ACCEPTED', providerId: 'b' }))
 })
 
+test('a company that has switched itself off cannot accept', async () => {
+  await seed('companies/b', { ...approved, takingWork: false })
+  await seed('jobs/j', job)
+  const take = () => updateDoc(doc(as('b'), 'jobs/j'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' })
+  await assertFails(take())
+  await seed('companies/b', approved)
+  await assertSucceeds(take())
+})
+
 test('open jobs are for approved companies, and only one can accept', async () => {
   await companies()
   await seed('jobs/j', job)

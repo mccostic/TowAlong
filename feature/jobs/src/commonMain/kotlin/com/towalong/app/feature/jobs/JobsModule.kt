@@ -10,5 +10,5 @@ val jobsModule = module {
     viewModelOf(::JobsViewModel)
     viewModelOf(::RequestsMapViewModel)
     viewModel { HistoryViewModel(get(), Clock.System, TimeZone.currentSystemDefault()) }
-    viewModel { (jobId: String) -> JobDetailViewModel(jobId, get(), get()) }
+    viewModel { (jobId: String) -> JobDetailViewModel(jobId, get(), get(), get()) }
 }

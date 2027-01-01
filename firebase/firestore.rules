@@ -248,6 +248,7 @@ service cloud.firestore {
           && request.resource.data.offeredTo == ''
           && changes(['status', 'providerId', 'offeredTo'])
           && approved()
+          && !switchedOff(request.auth.uid)
           && inTime();
       }
       // An hour past the time asked for, or a day after asking for one as soon as possible (see Job.expiresAt).
