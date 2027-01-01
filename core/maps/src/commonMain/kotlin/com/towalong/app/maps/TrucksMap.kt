@@ -7,7 +7,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.towalong.app.model.LatLng
-import com.towalong.app.model.Place
 import org.jetbrains.compose.resources.stringResource
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
@@ -20,16 +19,14 @@ fun isTrucksMapShown(): Boolean = isMapAvailable()
 data class TruckMark(val id: String, val at: LatLng, val towards: LatLng, val label: String)
 
 /**
- * The trucks that can take a tow, where each is leaving from, around [pickup]. [onSelect] is told the one pressed,
+ * The trucks that can take a tow, where each is leaving from. [onSelect] is told the one pressed,
  * or null when the map itself is. [fallback] stands in where there is no map.
  */
 @Composable
-fun TrucksMap(pickup: Place, trucks: List<TruckMark>, selected: String?, onSelect: (String?) -> Unit, fallback: @Composable () -> Unit) {
+fun TrucksMap(trucks: List<TruckMark>, selected: String?, onSelect: (String?) -> Unit, fallback: @Composable () -> Unit) {
     if (!isMapAvailable()) return fallback()
-    // Framed around the pick-up and the trucks: it is who is near that matters. A truck that leaves or joins
-    // moves nothing unless it changes where they are spread.
-    val places = remember(pickup, trucks.map { it.at }) { listOf(pickup.location) + trucks.map { it.at } }
-    val scene = remember(places) { sceneFor(places).copy(markers = emptyList()) }
+    // A truck that leaves or joins moves nothing unless it changes where they are spread.
+    val scene = remember(trucks.map { it.at }) { trucksScene(trucks) }
     val pins = spread(trucks).map { truck ->
         MapPin(truck.id, truck.at, truck.label, truck.at.headingTo(truck.towards), truck.id == selected, tow = true)
     }
@@ -42,6 +39,9 @@ fun TrucksMap(pickup: Place, trucks: List<TruckMark>, selected: String?, onSelec
         fullScreenTitle = stringResource(Res.string.map),
     )
 }
+
+/** The trucks in the middle: it is the trucks that are looked for, and the pick-up is not drawn. */
+internal fun trucksScene(trucks: List<TruckMark>): MapScene = sceneFor(trucks.map { it.at }).copy(markers = emptyList())
 
 /** Trucks leaving from the very same spot set side by side, or only the top one could be pressed. */
 internal fun spread(trucks: List<TruckMark>): List<TruckMark> {

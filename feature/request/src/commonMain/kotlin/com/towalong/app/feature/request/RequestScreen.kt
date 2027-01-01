@@ -335,8 +335,7 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
     if (state.searching) TowAlongLoading { repeat(2) { MatchCardSkeleton() } }
     state.matches?.let { matches ->
         if (matches.isNotEmpty()) TowAlongText(stringResource(Res.string.trucks_that_way), role = TextRole.Subtitle)
-        val pickup = form.pickup
-        if (matches.isNotEmpty() && pickup != null) {
+        if (matches.isNotEmpty()) {
             // Without a map there is nothing to choose between: they are listed.
             val mapped = isTrucksMapShown()
             if (mapped) TowAlongSegmentedControl(TrucksView.entries, view, { it.label() }, { view = it })
@@ -344,7 +343,7 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
                 val trucks = matches.map {
                     TruckMark(it.trip.id, it.trip.origin.location, it.trip.destination.location, it.trip.providerName)
                 }
-                TrucksMap(pickup, trucks, pickedId, { pickedId = it }) {}
+                TrucksMap(trucks, pickedId, { pickedId = it }) {}
                 // The one pressed on the map; gone from here as soon as it is gone from there.
                 val picked = matches.find { it.trip.id == pickedId }
                 if (picked == null) {
