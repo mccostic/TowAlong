@@ -2,19 +2,16 @@ package com.towalong.app.feature.jobs
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,12 +33,13 @@ import com.towalong.app.designsystem.components.TowAlongRating
 import com.towalong.app.designsystem.components.TowAlongRatingSummary
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
-import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
+import com.towalong.app.designsystem.components.TowAlongViewSwitch
+import com.towalong.app.designsystem.components.ViewOption
 import com.towalong.app.designsystem.components.rememberPhotoPicker
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorBanner
@@ -72,32 +70,27 @@ import towalong.core.designsystem.generated.resources.Res
 @Composable
 fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // A company that could take a job now can look for one as a list or on a map.
+    val canLook = isCompany && state.approved && state.availability == Availability.AVAILABLE
+    val onMap = canLook && state.onMap
+    val views = listOf(
+        // A booking waiting for an answer is only on the list.
+        ViewOption(TowAlongIcons.List, stringResource(Res.string.list_view), marked = state.bookings.isNotEmpty()),
+        ViewOption(TowAlongIcons.Map, stringResource(Res.string.map)),
+    )
     TowAlongScaffold(topBar = {
-        TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs))
-    }) {
-        // A company that could take a job now can look for one as a list or on a map.
-        val canLook = isCompany && state.approved && state.availability == Availability.AVAILABLE
-        var view by rememberSaveable { mutableStateOf(JobsView.LIST) }
-        Column(Modifier.fillMaxSize()) {
-            if (canLook) {
-                TowAlongSegmentedControl(
-                    JobsView.entries,
-                    view,
-                    { stringResource(if (it == JobsView.MAP) Res.string.map else Res.string.list_view) },
-                    { view = it },
-                    Modifier.padding(horizontal = TowAlong.spacing.lg, vertical = TowAlong.spacing.sm),
-                )
-            }
-            if (canLook && view == JobsView.MAP) {
-                RequestsMap(onOpenJob, Modifier.weight(1f).fillMaxWidth())
+        TowAlongTopBar(
+            if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs),
+            action = if (canLook) {
+                { TowAlongViewSwitch(views, if (onMap) 1 else 0, { viewModel.onIntent(JobsIntent.Show(it == 1)) }) }
             } else {
-                CurrentJobs(isCompany, state, onOpenJob)
-            }
-        }
+                null
+            },
+        )
+    }) {
+        if (onMap) RequestsMap(onOpenJob, Modifier.fillMaxSize()) else CurrentJobs(isCompany, state, onOpenJob)
     }
 }
-
-private enum class JobsView { LIST, MAP }
 
 /** What there is to do: bookings, what could be taken, and what is under way. Finished jobs are in the history. */
 @Composable

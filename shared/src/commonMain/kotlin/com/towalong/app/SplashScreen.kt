@@ -8,8 +8,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -43,65 +47,81 @@ import towalong.core.designsystem.generated.resources.Res
 
 private const val SHOWN_MS = 2_000L
 
+// One unit of the logo's drawing, as large as the launch screens show it.
+private val UNIT = 1.92.dp
+
 // The logo's own colours, which don't change with the theme.
 private val BACKGROUND = Color.White
 private val INK = Color(0xFF1C1F27)
 private val ORANGE = Color(0xFFF25C05)
 private val MUTED = Color(0xFF666C78)
 
-/** The road drawing itself from the pick-up to where the pin drops, then the name. [onDone] a moment later. */
+/**
+ * Starts as the system's launch screen leaves off, with the logo in the middle, so nothing jumps. Then a dot drives
+ * the road, the pin hops as it gets there, and the name comes up underneath. [onDone] a moment later.
+ */
 @Composable
 internal fun SplashScreen(onDone: () -> Unit) {
     val done = rememberUpdatedState(onDone)
-    val start = remember { Animatable(0f) }
-    val road = remember { Animatable(0f) }
-    val pin = remember { Animatable(0f) }
+    val drive = remember { Animatable(0f) }
+    val hop = remember { Animatable(0f) }
     val name = remember { Animatable(0f) }
     val tagline = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        launch { start.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)) }
-        launch { road.animateTo(1f, tween(750, delayMillis = 150, easing = FastOutSlowInEasing)) }
+        launch { drive.animateTo(1f, tween(850, delayMillis = 150, easing = FastOutSlowInEasing)) }
         launch {
-            delay(800)
-            pin.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
+            delay(950)
+            hop.animateTo(1f, tween(140))
+            hop.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
         }
-        launch { name.animateTo(1f, tween(400, delayMillis = 500)) }
-        launch { tagline.animateTo(1f, tween(400, delayMillis = 750)) }
+        launch { name.animateTo(1f, tween(400, delayMillis = 300)) }
+        launch { tagline.animateTo(1f, tween(400, delayMillis = 550)) }
         delay(SHOWN_MS)
         done.value()
     }
-    Column(
+    Box(
         Modifier.fillMaxSize()
             .background(BACKGROUND)
             // Nothing under it can be pressed through it.
-            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
-            .padding(TowAlong.spacing.xl),
-        Arrangement.spacedBy(TowAlong.spacing.md, Alignment.CenterVertically),
-        Alignment.CenterHorizontally,
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
     ) {
-        RouteMark(start = { start.value }, road = { road.value }, pin = { pin.value }, Modifier.size(170.dp))
-        TowAlongText(
-            // The name is the same in every language.
-            "TowAlong",
-            Modifier.graphicsLayer {
-                alpha = name.value
-                translationY = (1f - name.value) * 20.dp.toPx()
-            },
-            role = TextRole.Display,
-            color = INK,
+        // Where the launch screens put it: the middle of the drawing, (50.5, 47.5), in the middle of the window.
+        RouteMark(
+            drive = { drive.value },
+            hop = { hop.value },
+            Modifier.align(Alignment.Center).offset(x = UNIT * -0.5f, y = UNIT * 2.5f).size(UNIT * 100),
         )
-        TowAlongText(
-            stringResource(Res.string.app_tagline),
-            Modifier.graphicsLayer { alpha = tagline.value },
-            color = MUTED,
-            align = TextAlign.Center,
-        )
+        Column(Modifier.fillMaxSize()) {
+            Spacer(Modifier.weight(1f))
+            Column(
+                Modifier.weight(1f).fillMaxWidth().padding(start = TowAlong.spacing.xl, top = UNIT * 50, end = TowAlong.spacing.xl),
+                Arrangement.spacedBy(TowAlong.spacing.md),
+                Alignment.CenterHorizontally,
+            ) {
+                TowAlongText(
+                    // The name is the same in every language.
+                    "TowAlong",
+                    Modifier.graphicsLayer {
+                        alpha = name.value
+                        translationY = (1f - name.value) * 20.dp.toPx()
+                    },
+                    role = TextRole.Display,
+                    color = INK,
+                )
+                TowAlongText(
+                    stringResource(Res.string.app_tagline),
+                    Modifier.graphicsLayer { alpha = tagline.value },
+                    color = MUTED,
+                    align = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
-/** The logo, drawn on the same 100 x 100 square as design/logo, as far along as each part has got. */
+/** The logo, drawn on the same 100 x 100 square as design/logo. */
 @Composable
-private fun RouteMark(start: () -> Float, road: () -> Float, pin: () -> Float, modifier: Modifier) {
+private fun RouteMark(drive: () -> Float, hop: () -> Float, modifier: Modifier) {
     val route = remember {
         Path().apply {
             moveTo(27f, 75f)
@@ -120,21 +140,21 @@ private fun RouteMark(start: () -> Float, road: () -> Float, pin: () -> Float, m
         }
     }
     val measure = remember { PathMeasure().apply { setPath(route, false) } }
-    val drawn = remember { Path() }
     Canvas(modifier) {
         scale(size.minDimension / 100f, pivot = Offset.Zero) {
-            drawn.reset()
-            measure.getSegment(0f, measure.length * road(), drawn, true)
-            if (road() > 0f) drawPath(drawn, INK, style = Stroke(9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(route, INK, style = Stroke(9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             val from = Offset(27f, 75f)
-            drawCircle(INK, 9f * start(), from)
-            drawCircle(BACKGROUND, 3.5f * start(), from)
-            val fallen = pin()
-            if (fallen > 0f) {
-                translate(top = (fallen - 1f) * 30f) {
-                    drawPath(marker, ORANGE, alpha = fallen.coerceAtMost(1f))
-                    drawCircle(BACKGROUND, 5f, Offset(70f, 24f))
-                }
+            drawCircle(INK, 9f, from)
+            drawCircle(BACKGROUND, 3.5f, from)
+            val driven = drive()
+            if (driven > 0f && driven < 1f) {
+                val at = measure.getPosition(measure.length * driven)
+                drawCircle(ORANGE, 6f, at)
+                drawCircle(BACKGROUND, 2.5f, at)
+            }
+            translate(top = hop() * -7f) {
+                drawPath(marker, ORANGE)
+                drawCircle(BACKGROUND, 5f, Offset(70f, 24f))
             }
         }
     }

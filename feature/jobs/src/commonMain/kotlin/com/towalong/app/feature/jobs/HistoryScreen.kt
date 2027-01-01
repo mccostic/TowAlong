@@ -1,7 +1,10 @@
 package com.towalong.app.feature.jobs
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.TowAlongDateField
@@ -15,6 +18,7 @@ import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.patterns.JobCard
 import com.towalong.app.designsystem.patterns.JobCardSkeleton
+import com.towalong.app.designsystem.theme.TowAlong
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -31,10 +35,22 @@ fun HistoryScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel: Hi
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.job_history), onBack = onBack) }) {
         TowAlongScreen {
             val allowed = EARLIEST..state.today
-            TowAlongDateField(stringResource(Res.string.history_from), state.period.from, allowed, {
-                viewModel.onIntent(HistoryIntent.From(it))
-            })
-            TowAlongDateField(stringResource(Res.string.history_to), state.period.to, allowed, { viewModel.onIntent(HistoryIntent.To(it)) })
+            Row(horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.md)) {
+                TowAlongDateField(
+                    stringResource(Res.string.history_from),
+                    state.period.from,
+                    allowed,
+                    { viewModel.onIntent(HistoryIntent.From(it)) },
+                    Modifier.weight(1f),
+                )
+                TowAlongDateField(
+                    stringResource(Res.string.history_to),
+                    state.period.to,
+                    allowed,
+                    { viewModel.onIntent(HistoryIntent.To(it)) },
+                    Modifier.weight(1f),
+                )
+            }
             TowAlongText(stringResource(Res.string.history_limit), role = TextRole.BodySmall, muted = true)
             AppErrorBanner(state.error)
             val jobs = state.jobs

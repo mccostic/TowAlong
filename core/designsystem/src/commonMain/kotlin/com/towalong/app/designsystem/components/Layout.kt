@@ -48,14 +48,21 @@ fun TowAlongScaffold(
 
 /** The one place a screen's title lives. */
 @Composable
-fun TowAlongTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+fun TowAlongTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    /** At the far end, such as a [TowAlongViewSwitch]. */
+    action: (@Composable () -> Unit)? = null,
+) {
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = TowAlong.sizes.controlLg).padding(horizontal = TowAlong.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) TowAlongIconButton(TowAlongIcons.Back, stringResource(Res.string.back), onBack)
-            TowAlongText(title, Modifier.padding(horizontal = TowAlong.spacing.sm), role = TextRole.Title, maxLines = 1)
+            TowAlongText(title, Modifier.weight(1f).padding(horizontal = TowAlong.spacing.sm), role = TextRole.Title, maxLines = 1)
+            if (action != null) Box(Modifier.padding(end = TowAlong.spacing.sm)) { action() }
         }
         TowAlongDivider()
     }

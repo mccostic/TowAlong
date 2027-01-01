@@ -1,7 +1,7 @@
 package com.towalong.app.feature.settings
 
+import com.towalong.app.data.KeyValueStore
 import com.towalong.app.data.LanguageSettings
-import com.towalong.app.data.LanguageStore
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.model.AppLanguage
 import com.towalong.app.model.DocumentFile
@@ -48,17 +48,17 @@ class SettingsViewModelTest {
 
     @Test
     fun theChosenLanguageIsKept() = runTest {
-        var written: String? = null
-        val store = object : LanguageStore {
-            override var saved: String?
-                get() = written
-                set(value) {
-                    written = value
-                }
+        val written = mutableMapOf<String, String>()
+        val store = object : KeyValueStore {
+            override fun get(key: String) = written[key]
+
+            override fun set(key: String, value: String) {
+                written[key] = value
+            }
         }
         val viewModel = SettingsViewModel(DemoBackend(), LanguageSettings(store))
         viewModel.onIntent(SettingsIntent.LanguageChanged(AppLanguage.FRENCH))
-        assertEquals("fr", written)
+        assertEquals("fr", written["language"])
         assertEquals(AppLanguage.FRENCH, viewModel.state.value.language)
         // A new run of the app reads it back.
         assertEquals(AppLanguage.FRENCH, LanguageSettings(store).language.value)
