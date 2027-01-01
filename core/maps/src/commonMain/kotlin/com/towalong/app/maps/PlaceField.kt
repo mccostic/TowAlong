@@ -75,6 +75,8 @@ fun PlaceRouteFields(
     toLabel: String,
     toPlaceholder: String,
     to: Place?,
+    /** Only an address with a whole postal code may be chosen for either end. */
+    needsPostcode: Boolean = false,
     onChange: (from: Place?, to: Place?) -> Unit,
 ) {
     var editing by remember { mutableStateOf<Int?>(null) }
@@ -90,12 +92,20 @@ fun PlaceRouteFields(
             listOf(End(fromLabel, fromPlaceholder, from), End(toLabel, toPlaceholder, to)),
             first,
             { onChange(it[0], it[1]) },
+            needsPostcode,
         ) { editing = null }
     }
 }
 
 @Composable
-private fun SearchScreen(title: String, ends: List<End>, first: Int, onChange: (List<Place?>) -> Unit, onDismiss: () -> Unit) {
+private fun SearchScreen(
+    title: String,
+    ends: List<End>,
+    first: Int,
+    onChange: (List<Place?>) -> Unit,
+    needsPostcode: Boolean = false,
+    onDismiss: () -> Unit,
+) {
     val model: PlaceViewModel = koinViewModel(key = ends.joinToString { it.label })
     val state by model.state.collectAsStateWithLifecycle()
     var active by remember { mutableStateOf(first) }
@@ -123,7 +133,7 @@ private fun SearchScreen(title: String, ends: List<End>, first: Int, onChange: (
             }
         }
     }
-    LaunchedEffect(Unit) { model.onIntent(PlaceIntent.Opened) }
+    LaunchedEffect(Unit) { model.onIntent(PlaceIntent.Opened(needsPostcode)) }
     val locate = rememberWithLocation { model.onIntent(PlaceIntent.UseCurrentLocation) }
 
     TowAlongFullScreen(title, ::close) {
@@ -168,6 +178,7 @@ private fun SearchScreen(title: String, ends: List<End>, first: Int, onChange: (
                     )
                 }
                 state.error?.let { TowAlongAlert(it.message(), tone = Tone.Danger) }
+                if (state.noPostcode) TowAlongAlert(stringResource(Res.string.needs_postcode), tone = Tone.Danger)
                 // Earlier suggestions stay while more is typed; placeholders are only for having none to show.
                 if (state.searching && state.suggestions.isEmpty()) {
                     TowAlongLoading { repeat(6) { TowAlongSkeletonListItem(it, leading = true, supporting = true) } }

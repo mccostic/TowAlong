@@ -82,8 +82,9 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
             parameter("languageCode", language())
         }.body<PlaceDetails>()
         session = Uuid.random().toString()
-        val city = found.addressComponents.firstOrNull { "locality" in it.types }?.longText.orEmpty()
-        Place(suggestion.name, LatLng(found.location.latitude, found.location.longitude), city)
+        val city = townOf(found.addressComponents, { it.types }, { it.longText })
+        val postcode = found.addressComponents.firstOrNull { "postal_code" in it.types }?.longText.orEmpty()
+        Place(suggestion.name, LatLng(found.location.latitude, found.location.longitude), city, postcode)
     }
 
     override suspend fun placeAt(location: LatLng): Outcome<Place> = safeApiCall("Maps", logger) {
@@ -96,8 +97,9 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
         check(found.status == "OK" || found.status == "ZERO_RESULTS") { "Geocoding said ${found.status}" }
         // The point stays exactly where the phone or pin was; only the name comes from Google.
         val name = found.results.firstOrNull()?.formattedAddress?.substringBefore(',')
-        val city = found.results.firstOrNull()?.components?.firstOrNull { "locality" in it.types }?.longName.orEmpty()
-        Place(name ?: getString(Res.string.dropped_pin), location, city)
+        val city = townOf(found.results.firstOrNull()?.components.orEmpty(), { it.types }, { it.longName })
+        val postcode = found.results.firstOrNull()?.components?.firstOrNull { "postal_code" in it.types }?.longName.orEmpty()
+        Place(name ?: getString(Res.string.dropped_pin), location, city, postcode)
     }
 
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
@@ -168,6 +170,13 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
         }
     }
 }
+
+/** What Google may call the town of an address, the likeliest first. Countryside often has no "locality". */
+private val TOWN_TYPES = listOf("locality", "postal_town", "administrative_area_level_3", "administrative_area_level_2")
+
+/** The town among an address's parts, or nothing if none of them is one. */
+private fun <T> townOf(parts: List<T>, types: (T) -> List<String>, name: (T) -> String): String =
+    TOWN_TYPES.firstNotNullOfOrNull { type -> parts.firstOrNull { type in types(it) } }?.let(name).orEmpty()
 
 @Serializable
 private data class GooglePoint(val latitude: Double, val longitude: Double)

@@ -382,4 +382,6 @@
     <string name="pickup_hidden">Pick-up hidden</string>
     <string name="dropoff_hidden">Drop-off hidden</string>
     <string name="within_town">Towing within %1$s</string>
+    <string name="needs_postcode">That place has no full postal code. Choose a street address, such as 787 Windsor Street.</string>
+    <string name="jobs_view">Show jobs as</string>
 </resources>

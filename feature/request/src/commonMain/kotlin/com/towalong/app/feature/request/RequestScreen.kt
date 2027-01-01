@@ -183,6 +183,7 @@ private fun RouteStep(state: RequestState, onIntent: (RequestIntent) -> Unit) {
         stringResource(Res.string.dropoff),
         stringResource(Res.string.choose_destination),
         form.dropoff,
+        needsPostcode = true,
     ) { pickup, dropoff -> edit(form.copy(pickup = pickup, dropoff = dropoff)) }
     RoutePreview(form.pickup, form.dropoff)
     RouteDistance(form.pickup, form.dropoff)
