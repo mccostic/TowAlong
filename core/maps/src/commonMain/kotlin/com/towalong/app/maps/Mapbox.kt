@@ -77,15 +77,6 @@ class Mapbox(private val http: HttpClient, private val logger: AppLogger, privat
         Place(found.features.firstOrNull()?.properties?.name ?: getString(Res.string.dropped_pin), location)
     }
 
-    override suspend fun areaOf(location: LatLng): Outcome<String> = fetch<Features, _>("$SEARCH/reverse", {
-        parameter("longitude", location.lng)
-        parameter("latitude", location.lat)
-        // The most exact of these comes first; none of them is as exact as a street.
-        parameter("types", "locality,place,district,region")
-        parameter("limit", 1)
-        parameter("language", language())
-    }) { found -> found.features.firstOrNull()?.properties?.name ?: getString(Res.string.unnamed_area) }
-
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
         directions(DIRECTIONS, from, to, "simplified") { it.points() }
 

@@ -218,10 +218,6 @@ internal fun JobDetailContent(
             val bookingForMe = job.status == JobStatus.OPEN && job.offeredTo == state.userId
             TowAlongText(job.routeLabel, role = TextRole.Headline)
             TowAlongBadge(if (bookingForMe) stringResource(Res.string.booking_for_you) else job.status.label, tone = job.status.tone)
-            // A truck yet to accept sees only the area the pick-up is in.
-            if (!state.isCustomer && job.status == JobStatus.OPEN) {
-                TowAlongText(stringResource(Res.string.address_once_accepted), muted = true)
-            }
             if (state.isCustomer && job.canGoToAnyTruck) {
                 if (job.status == JobStatus.DECLINED) {
                     TowAlongAlert(stringResource(Res.string.booking_declined), tone = Tone.Warning)

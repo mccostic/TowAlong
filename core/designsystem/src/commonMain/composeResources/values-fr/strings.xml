@@ -377,6 +377,4 @@
     <string name="history_empty">Rien de terminé entre ces dates</string>
     <string name="history_empty_help">Essayez d’autres dates.</string>
     <string name="no_current_jobs_help">Les travaux terminés sont sous Compte, dans Historique des travaux.</string>
-    <string name="unnamed_area">Secteur de ramassage</string>
-    <string name="address_once_accepted">L’adresse exacte s’affiche une fois la demande acceptée.</string>
 </resources>

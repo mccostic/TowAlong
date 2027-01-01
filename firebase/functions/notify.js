@@ -70,10 +70,7 @@ export async function notifyCustomer(before, after, jobId, services) {
   const company = after.providerId
     ? (await services.db.doc(`companies/${after.providerId}`).get()).data()?.businessName
     : ''
-  // The job only says roughly where the pick-up is; the customer is told their own address.
-  const exact = (await services.db.doc(`jobs/${jobId}/private/pickup`).get()).data()
-  const job = { ...after, pickupName: exact?.pickupName ?? after.pickupName }
-  await send(after.customerId, jobId, (language) => messageFor(job, company, language), services)
+  await send(after.customerId, jobId, (language) => messageFor(after, company, language), services)
 }
 
 const BOOKED = {
