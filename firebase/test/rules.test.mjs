@@ -84,7 +84,7 @@ test('people register and remove only their own phones', async () => {
 
 const approved = { ...company, status: 'APPROVED' }
 const trip = {
-  providerName: 'Bo Towing', originName: 'Moncton', originLat: 46.08, originLng: -64.77,
+  providerName: 'Bo Towing', originCity: 'Moncton', destinationCity: 'Fredericton', originName: 'Moncton', originLat: 46.08, originLng: -64.77,
   destinationName: 'Fredericton', destinationLat: 45.96, destinationLng: -66.64,
   route: [46.08, -64.77, 45.96, -66.64], departure: 1, truckType: 'FLATBED', maxWeightKg: 3500, maxDetourKm: 20,
 }

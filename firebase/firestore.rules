@@ -141,7 +141,8 @@ service cloud.firestore {
       allow create, update: if isMe(uid) && approved() && !switchedOff(uid)
         && request.resource.data.keys().hasOnly(
           ['providerName', 'originName', 'originLat', 'originLng', 'destinationName', 'destinationLat',
-           'destinationLng', 'route', 'departure', 'truckType', 'maxWeightKg', 'maxDetourKm', 'priceCad'])
+           'destinationLng', 'route', 'departure', 'truckType', 'maxWeightKg', 'maxDetourKm', 'priceCad', 'originCity',
+           'destinationCity'])
         && request.resource.data.providerName
           == get(/databases/$(database)/documents/companies/$(uid)).data.businessName
         && request.resource.data.route is list

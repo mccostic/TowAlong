@@ -484,7 +484,10 @@ private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent)
             trailing = { trip.priceCad?.let { TowAlongBadge(stringResource(Res.string.asking, it), tone = Tone.Success) } },
         )
         TowAlongRatingSummary(trip.rating.tenths, trip.rating.count)
-        TowAlongText(stringResource(Res.string.heading_now, trip.origin.name, trip.destination.name))
+        // Towns only: where a truck sets off and ends up can be someone's home.
+        val from = trip.origin.city.ifEmpty { trip.origin.name }
+        val to = trip.destination.city.ifEmpty { trip.destination.name }
+        TowAlongText(stringResource(Res.string.heading_now, from, to))
         TowAlongButton(stringResource(Res.string.book_truck), {
             onIntent(RequestIntent.Book(match))
         }, Modifier.fillMaxWidth(), enabled = !busy)
