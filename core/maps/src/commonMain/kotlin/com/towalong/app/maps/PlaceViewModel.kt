@@ -8,6 +8,7 @@ import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.fold
+import com.towalong.app.model.hasPostcode
 import com.towalong.app.mvi.MviViewModel
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -23,6 +24,10 @@ data class PlaceState(
     /** The address under the map's pin. */
     val pin: Place? = null,
     val pinSearching: Boolean = false,
+    /** Only an address with a whole postal code may be chosen. */
+    val needsPostcode: Boolean = false,
+    /** What was just chosen had none. */
+    val noPostcode: Boolean = false,
 )
 
 sealed interface PlaceIntent {
@@ -33,7 +38,7 @@ sealed interface PlaceIntent {
     data class MapMoved(val center: LatLng) : PlaceIntent
 
     /** The search screen has been opened. */
-    data object Opened : PlaceIntent
+    data class Opened(val needsPostcode: Boolean = false) : PlaceIntent
 
     /** Start over, for another field or because the screen is closing. */
     data object Reset : PlaceIntent
@@ -46,6 +51,8 @@ sealed interface PlaceMutation {
     data object Done : PlaceMutation
     data class Failed(val error: AppError) : PlaceMutation
     data class Near(val location: LatLng) : PlaceMutation
+    data class Asked(val needsPostcode: Boolean) : PlaceMutation
+    data object NoPostcode : PlaceMutation
     data object PinMoved : PlaceMutation
     data class Pinned(val place: Place?) : PlaceMutation
 }
@@ -87,7 +94,8 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
                 mutate(PlaceMutation.Pinned((found as? Outcome.Success)?.value?.copy(location = intent.center)))
             }
 
-            PlaceIntent.Opened -> launchLatest("near") {
+            is PlaceIntent.Opened -> launchLatest("near") {
+                mutate(PlaceMutation.Asked(intent.needsPostcode))
                 // Only a help to searching, so not knowing is not an error.
                 val here = location.current()
                 if (here is Outcome.Success) mutate(PlaceMutation.Near(here.value))
@@ -110,7 +118,9 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
 
     private fun choose(found: Outcome<Place>) {
         when (found) {
-            is Outcome.Success -> {
+            is Outcome.Success -> if (state.value.needsPostcode && !found.value.hasPostcode) {
+                mutate(PlaceMutation.NoPostcode)
+            } else {
                 mutate(PlaceMutation.Done)
                 emit(PlaceEffect.Chosen(found.value))
             }
@@ -125,17 +135,22 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
             suggestions = if (mutation.value.trim().length < MIN_QUERY) emptyList() else state.suggestions,
             searching = mutation.value.trim().length >= MIN_QUERY,
             error = null,
+            noPostcode = false,
         )
 
         is PlaceMutation.Suggested -> state.copy(suggestions = mutation.suggestions, searching = false)
 
-        PlaceMutation.Locating -> state.copy(locating = true, error = null)
+        PlaceMutation.Locating -> state.copy(locating = true, error = null, noPostcode = false)
 
-        PlaceMutation.Done -> PlaceState(near = state.near)
+        PlaceMutation.Done -> PlaceState(near = state.near, needsPostcode = state.needsPostcode)
 
         is PlaceMutation.Failed -> state.copy(locating = false, searching = false, error = mutation.error)
 
         is PlaceMutation.Near -> state.copy(near = mutation.location)
+
+        is PlaceMutation.Asked -> state.copy(needsPostcode = mutation.needsPostcode)
+
+        PlaceMutation.NoPostcode -> state.copy(locating = false, searching = false, noPostcode = true)
 
         PlaceMutation.PinMoved -> state.copy(pin = null, pinSearching = true, error = null)
 

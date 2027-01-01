@@ -59,7 +59,8 @@ object TownPlaces : PlaceSearch, Router {
             .map { PlaceSuggestion(it.name, it.name, "New Brunswick", near?.distanceKmTo(it.location)) },
     )
 
-    override suspend fun resolve(suggestion: PlaceSuggestion) = Outcome.Success(RoadNetwork.town(suggestion.id))
+    // A stand-in code: these are whole towns, and a customer may only choose somewhere that has one.
+    override suspend fun resolve(suggestion: PlaceSuggestion) = Outcome.Success(RoadNetwork.town(suggestion.id).copy(postcode = "E1C 1A1"))
 
     override suspend fun placeAt(location: LatLng) = Outcome.Success(
         Place("Near " + RoadNetwork.towns.minBy { it.location.distanceKmTo(location) }.name, location),

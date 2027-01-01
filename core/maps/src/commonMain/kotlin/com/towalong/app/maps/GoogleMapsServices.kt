@@ -83,7 +83,8 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
         }.body<PlaceDetails>()
         session = Uuid.random().toString()
         val city = found.addressComponents.firstOrNull { "locality" in it.types }?.longText.orEmpty()
-        Place(suggestion.name, LatLng(found.location.latitude, found.location.longitude), city)
+        val postcode = found.addressComponents.firstOrNull { "postal_code" in it.types }?.longText.orEmpty()
+        Place(suggestion.name, LatLng(found.location.latitude, found.location.longitude), city, postcode)
     }
 
     override suspend fun placeAt(location: LatLng): Outcome<Place> = safeApiCall("Maps", logger) {
@@ -97,7 +98,8 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
         // The point stays exactly where the phone or pin was; only the name comes from Google.
         val name = found.results.firstOrNull()?.formattedAddress?.substringBefore(',')
         val city = found.results.firstOrNull()?.components?.firstOrNull { "locality" in it.types }?.longName.orEmpty()
-        Place(name ?: getString(Res.string.dropped_pin), location, city)
+        val postcode = found.results.firstOrNull()?.components?.firstOrNull { "postal_code" in it.types }?.longName.orEmpty()
+        Place(name ?: getString(Res.string.dropped_pin), location, city, postcode)
     }
 
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
