@@ -1,7 +1,6 @@
 package com.towalong.app.designsystem.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -97,7 +95,6 @@ fun TowAlongSwitch(
 ) {
     val duration = tween<Color>(TowAlong.motion.fast)
     val track by animateColorAsState(if (checked) TowAlong.colors.primary else TowAlong.colors.borderStrong, duration)
-    val thumbOffset by animateDpAsState(if (checked) 20.dp else 0.dp, tween(TowAlong.motion.fast))
 
     Row(
         modifier.fillMaxWidth()
@@ -108,8 +105,6 @@ fun TowAlongSwitch(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TowAlongText(label, Modifier.weight(1f))
-        Box(Modifier.size(width = 48.dp, height = 28.dp).background(track, CircleShape).padding(4.dp)) {
-            Box(Modifier.offset(x = thumbOffset).size(20.dp).background(TowAlong.colors.background, CircleShape))
-        }
+        PushedToggle(checked, track)
     }
 }
