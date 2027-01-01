@@ -100,9 +100,13 @@ val JobStatus.label: String
         },
     )
 
-/** Where from and where to. A job whose pick-up is kept from the viewer has no name for it. */
+/** Where from and where to, said once if that is the same. A place kept from the viewer may have no name at all. */
 val Job.routeLabel: String
-    @Composable get() = "${request.pickup.name.ifEmpty { stringResource(Res.string.pickup_hidden) }} → ${request.dropoff.name}"
+    @Composable get() {
+        val from = request.pickup.name.ifEmpty { stringResource(Res.string.pickup_hidden) }
+        val to = request.dropoff.name.ifEmpty { stringResource(Res.string.dropoff_hidden) }
+        return if (from == to) stringResource(Res.string.within_town, from) else "$from → $to"
+    }
 
 val Availability.label: String
     @Composable get() = stringResource(

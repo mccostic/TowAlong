@@ -13,6 +13,7 @@ import com.towalong.app.model.TowRequest
 import com.towalong.app.model.Trip
 import com.towalong.app.model.TripDraft
 import com.towalong.app.model.TripMatch
+import com.towalong.app.model.townOrName
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -84,7 +85,7 @@ internal class FirebaseTripRepository(
             )
             // Setting off from somewhere says where the truck is, so jobs are offered around there.
             val here = mapOf(
-                "availableName" to draft.origin.name,
+                "availableName" to draft.origin.townOrName,
                 "availableLat" to draft.origin.location.lat,
                 "availableLng" to draft.origin.location.lng,
             )

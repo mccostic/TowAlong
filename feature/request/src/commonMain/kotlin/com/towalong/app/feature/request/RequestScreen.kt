@@ -349,10 +349,10 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
                 if (picked == null) {
                     TowAlongText(stringResource(Res.string.tap_a_truck), muted = true)
                 } else {
-                    MatchCard(picked, state.busy, onIntent)
+                    MatchCard(picked, form, state.busy, onIntent)
                 }
             } else {
-                matches.forEach { MatchCard(it, state.busy, onIntent) }
+                matches.forEach { MatchCard(it, form, state.busy, onIntent) }
             }
         }
     }
@@ -474,17 +474,29 @@ private fun MatchCardSkeleton() {
 }
 
 @Composable
-private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent) -> Unit) {
+private fun MatchCard(match: TripMatch, form: RequestForm, busy: Boolean, onIntent: (RequestIntent) -> Unit) {
     val trip = match.trip
     TowAlongCard {
         TowAlongListItem(
             trip.providerName,
-            supporting = stringResource(Res.string.match_summary, trip.truck.type.label, match.addedMinutes),
+            // Less than a minute out of their way reads better in words than as "0 min".
+            supporting = if (match.addedMinutes > 0) {
+                stringResource(Res.string.match_summary, trip.truck.type.label, match.addedMinutes)
+            } else {
+                stringResource(Res.string.match_no_detour, trip.truck.type.label)
+            },
             leading = { TowAlongAvatar(trip.providerName) },
             trailing = { trip.priceCad?.let { TowAlongBadge(stringResource(Res.string.asking, it), tone = Tone.Success) } },
         )
         TowAlongRatingSummary(trip.rating.tenths, trip.rating.count)
-        TowAlongText(stringResource(Res.string.heading_now, trip.origin.name, trip.destination.name))
+        val from = form.pickup?.let { it.city.ifEmpty { it.name } }.orEmpty()
+        val to = form.dropoff?.let { it.city.ifEmpty { it.name } }.orEmpty()
+        val towing = if (from == to) {
+            stringResource(Res.string.within_now, from)
+        } else {
+            stringResource(Res.string.heading_now, from, to)
+        }
+        TowAlongText(towing)
         TowAlongButton(stringResource(Res.string.book_truck), {
             onIntent(RequestIntent.Book(match))
         }, Modifier.fillMaxWidth(), enabled = !busy)

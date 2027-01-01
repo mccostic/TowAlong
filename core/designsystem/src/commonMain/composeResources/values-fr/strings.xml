@@ -185,8 +185,10 @@
     <string name="altogether">%1$s kg au total. Seul un camion à plateau pouvant tout porter peut s'en charger.</string>
     <string name="edit">Modifier</string>
     <string name="match_summary">%1$s · environ %2$s min de plus</string>
+    <string name="match_no_detour">%1$s · sans détour</string>
     <string name="asking">Demande %1$s $</string>
     <string name="heading_now">%1$s → %2$s, départ maintenant</string>
+    <string name="within_now">Remorquage à %1$s, départ maintenant</string>
     <string name="book_truck">Réserver ce camion</string>
     <string name="list_failed">Impossible de charger la liste. Tapez la valeur dans la recherche.</string>
     <string name="jobs_title">Travaux</string>
@@ -378,4 +380,6 @@
     <string name="history_empty_help">Essayez d’autres dates.</string>
     <string name="no_current_jobs_help">Les travaux terminés sont sous Compte, dans Historique des travaux.</string>
     <string name="pickup_hidden">Ramassage masqué</string>
+    <string name="dropoff_hidden">Destination masquée</string>
+    <string name="within_town">Remorquage à %1$s</string>
 </resources>

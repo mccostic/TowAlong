@@ -12,6 +12,9 @@ data class LatLng(val lat: Double, val lng: Double)
 /** [city] is the town the place is in, where the maps say: it can be shown to someone who mustn't have the address. */
 data class Place(val name: String, val location: LatLng, val city: String = "")
 
+/** The town, where it is known: what to call a place that shouldn't be shown by its address. */
+val Place.townOrName: String get() = city.ifEmpty { name }
+
 private const val EARTH_RADIUS_KM = 6371.0088
 private const val DEGREE_KM = EARTH_RADIUS_KM * PI / 180
 

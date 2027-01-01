@@ -185,8 +185,10 @@
     <string name="altogether">%1$s kg altogether. Only a flatbed that can carry all of it can take this.</string>
     <string name="edit">Edit</string>
     <string name="match_summary">%1$s · about %2$s min added</string>
+    <string name="match_no_detour">%1$s · no detour</string>
     <string name="asking">Asking $%1$s</string>
     <string name="heading_now">%1$s → %2$s, heading out now</string>
+    <string name="within_now">Towing within %1$s, heading out now</string>
     <string name="book_truck">Book this truck</string>
     <string name="list_failed">Couldn't load the list. Type it in the search box instead.</string>
     <string name="jobs_title">Jobs</string>
@@ -378,4 +380,6 @@
     <string name="history_empty_help">Try other dates.</string>
     <string name="no_current_jobs_help">Finished jobs are in Account, under Job history.</string>
     <string name="pickup_hidden">Pick-up hidden</string>
+    <string name="dropoff_hidden">Drop-off hidden</string>
+    <string name="within_town">Towing within %1$s</string>
 </resources>
