@@ -4,6 +4,7 @@ import { getMessaging } from 'firebase-admin/messaging'
 import { setGlobalOptions } from 'firebase-functions/v2'
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
+import { markBusyTruck } from './busy.js'
 import { removeExpiredListings } from './expire.js'
 import { removeListingOfBusyTruck } from './listing.js'
 import { notifyBookedTruck, notifyCustomer } from './notify.js'
@@ -33,4 +34,8 @@ export const stopOldListings = onSchedule('every 5 minutes', async () => {
 
 export const stopListingOfBusyTruck = onDocumentUpdated('jobs/{jobId}', (event) =>
   removeListingOfBusyTruck(event.data.before.data(), event.data.after.data(), getFirestore()),
+)
+
+export const recordTruckOnJob = onDocumentUpdated('jobs/{jobId}', (event) =>
+  markBusyTruck(event.data.before.data(), event.data.after.data(), getFirestore()),
 )

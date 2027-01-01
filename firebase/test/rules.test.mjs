@@ -134,6 +134,15 @@ test('a company that has switched itself off cannot accept', async () => {
   await assertSucceeds(take())
 })
 
+test('the truck stays as it is while on a job', async () => {
+  const change = () => updateDoc(doc(as('b'), 'companies/b'), { maxWeightKg: 9000 })
+  await seed('companies/b', { ...approved, onJob: true })
+  await assertFails(change())
+  await assertFails(updateDoc(doc(as('b'), 'companies/b'), { onJob: false }))
+  await seed('companies/b', { ...approved, onJob: false })
+  await assertSucceeds(change())
+})
+
 test('open jobs are for approved companies, and only one can accept', async () => {
   await companies()
   await seed('jobs/j', job)
