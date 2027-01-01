@@ -110,21 +110,24 @@ private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String
         }
         // First, because a customer is waiting.
         Bookings(state, onOpenJob)
-        if (isCompany && state.approved) {
-            OpenNearby(state, onOpenJob)
+        val offered = isCompany && state.approved
+        if (offered) OpenNearby(state, onOpenJob)
+        // One that has only run out of time is over too.
+        val current = jobs.filterNot { it.status.isFinished }
+        val others = current - state.bookings.toSet()
+        // A company has what it could take to look at, so with no jobs of its own nothing is said about them.
+        if (offered && others.isNotEmpty()) {
             TowAlongDivider()
             TowAlongText(stringResource(Res.string.your_jobs), role = TextRole.Subtitle)
         }
-        // One that has only run out of time is over too.
-        val current = jobs.filterNot { it.status.isFinished }
-        if (current.isEmpty()) {
+        if (!offered && current.isEmpty()) {
             TowAlongEmptyState(
                 TowAlongIcons.List,
                 stringResource(Res.string.no_jobs),
                 stringResource(Res.string.no_current_jobs_help),
             )
         }
-        (current - state.bookings.toSet()).forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+        others.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
     }
 }
 
