@@ -12,6 +12,7 @@ import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Role
 import com.towalong.app.model.Truck
+import com.towalong.app.model.townOrName
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -99,7 +100,8 @@ internal class FirebaseProfileRepository(
         documents.update(
             company(userId()),
             mapOf(
-                "availableName" to at?.name,
+                // Where to look is called by its town, not by an address.
+                "availableName" to at?.townOrName,
                 "availableLat" to at?.location?.lat,
                 "availableLng" to at?.location?.lng,
                 "availableRadiusKm" to radiusKm,

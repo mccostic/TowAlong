@@ -18,6 +18,7 @@ import com.towalong.app.model.Rating
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.distanceKmTo
+import com.towalong.app.model.townOrName
 import kotlin.math.round
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -251,7 +252,7 @@ internal class FirebaseJobRepository(
             documents.update(
                 "companies/${userId()}",
                 mapOf(
-                    "availableName" to dropoff.name,
+                    "availableName" to dropoff.townOrName,
                     "availableLat" to dropoff.location.lat,
                     "availableLng" to dropoff.location.lng,
                 ),

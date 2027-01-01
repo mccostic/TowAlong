@@ -122,6 +122,15 @@ class FirebaseJobsTest {
     }
 
     @Test
+    fun whereATruckLooksIsCalledByItsTown() = runTest {
+        seed()
+        auth.userId.value = "truck"
+        val home = request.pickup.copy(name = "787 Windsor Street", city = "Fredericton")
+        FirebaseProfileRepository(auth, documents, files, Telemetry.None).setAvailability(home, 50)
+        assertEquals("Fredericton", documents.get("companies/truck")?.get("availableName"))
+    }
+
+    @Test
     fun aRequestIsStoredAndReadBackWhole() = runTest {
         seed()
         jobs.request(request, null)
