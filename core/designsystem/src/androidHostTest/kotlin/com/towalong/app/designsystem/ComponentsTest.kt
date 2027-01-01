@@ -268,13 +268,17 @@ class ComponentsTest {
     @Test
     fun goingOfflineIsSaidAfterAMomentAndTakenBackOnReturning() {
         var offline by mutableStateOf(false)
-        compose.setContent { TowAlongTheme { TowAlongOfflineFrame(offline) { TowAlongText("screen") } } }
+        var retries = 0
+        compose.setContent { TowAlongTheme { TowAlongOfflineFrame(offline, { retries++ }) { TowAlongText("screen") } } }
         val notice = "No internet connection"
         compose.onNodeWithText(notice).assertDoesNotExist()
         compose.runOnIdle { offline = true }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(3_000)
         compose.onNodeWithText(notice).assertExists()
+        compose.onNodeWithText("screen").assertDoesNotExist()
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, retries)
         compose.runOnIdle { offline = false }
         compose.waitForIdle()
         compose.onNodeWithText(notice).assertDoesNotExist()

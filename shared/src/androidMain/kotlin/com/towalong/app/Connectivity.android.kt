@@ -17,11 +17,11 @@ private val NetworkCapabilities?.reachesInternet: Boolean
     get() = this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 
 @Composable
-internal actual fun rememberIsOnline(): Boolean {
+internal actual fun rememberIsOnline(attempt: Int): Boolean {
     val context = LocalContext.current.applicationContext
     val manager = remember { context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager }
-    var online by remember { mutableStateOf(manager.getNetworkCapabilities(manager.activeNetwork).reachesInternet) }
-    DisposableEffect(manager) {
+    var online by remember(attempt) { mutableStateOf(manager.getNetworkCapabilities(manager.activeNetwork).reachesInternet) }
+    DisposableEffect(manager, attempt) {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
                 online = networkCapabilities.reachesInternet

@@ -65,7 +65,8 @@ fun App() {
         TowAlongTheme {
             // Not inset here: the onboarding draws behind the system bars.
             Box(Modifier.fillMaxSize().background(TowAlong.colors.background)) {
-                TowAlongOfflineFrame(offline = !rememberIsOnline()) { Root() }
+                var attempt by remember { mutableStateOf(0) }
+                TowAlongOfflineFrame(offline = !rememberIsOnline(attempt), onRetry = { attempt++ }) { Root() }
                 // Once per launch: turning the phone doesn't bring it back.
                 var splashed by rememberSaveable { mutableStateOf(false) }
                 if (!splashed) SplashScreen { splashed = true }

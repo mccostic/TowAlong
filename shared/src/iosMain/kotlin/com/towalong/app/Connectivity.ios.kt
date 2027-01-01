@@ -16,9 +16,10 @@ import platform.Network.nw_path_status_satisfied
 import platform.darwin.dispatch_get_main_queue
 
 @Composable
-internal actual fun rememberIsOnline(): Boolean {
+internal actual fun rememberIsOnline(attempt: Int): Boolean {
     var online by remember { mutableStateOf(true) }
-    DisposableEffect(Unit) {
+    // A new monitor reports the path as it is now.
+    DisposableEffect(attempt) {
         val monitor = nw_path_monitor_create()
         nw_path_monitor_set_update_handler(monitor) { path -> online = nw_path_get_status(path) == nw_path_status_satisfied }
         nw_path_monitor_set_queue(monitor, dispatch_get_main_queue())
