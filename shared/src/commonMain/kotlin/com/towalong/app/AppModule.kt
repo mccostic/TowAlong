@@ -48,7 +48,7 @@ private val demoModule = module {
 /** Everything is kept in Firebase. */
 private val firebaseModule = module {
     single {
-        FirebaseBackend(get(), get()).also { backend ->
+        FirebaseBackend(get(), get(), get()).also { backend ->
             // Looked up when it runs: the choice of language belongs to another module.
             val languages = get<LanguageSettings>()
             val spoken = languages.language.map { if ((it?.tag ?: Locale.current.language) == "fr") "fr" else "en" }

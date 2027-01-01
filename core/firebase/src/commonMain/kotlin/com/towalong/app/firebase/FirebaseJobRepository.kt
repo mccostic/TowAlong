@@ -1,6 +1,7 @@
 package com.towalong.app.firebase
 
 import com.towalong.app.data.JobRepository
+import com.towalong.app.data.PlaceSearch
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.expiring
 import com.towalong.app.model.AppError
@@ -43,7 +44,8 @@ private const val CONTACT_TRIES = 5
 private val CONTACT_RETRY = 1.seconds
 
 /**
- * `jobs/{id}`, and each side's name and phone in `jobs/{id}/contacts/{customer|provider}`, which the other
+ * `jobs/{id}`, the exact pick-up in `jobs/{id}/private/pickup`, which a truck may read only once it has accepted
+ * (the job itself says roughly where), and each side's name and phone in `jobs/{id}/contacts/{customer|provider}`, which the other
  * side may read only once a truck has accepted. Who may change what, and from which state, is enforced by
  * firestore.rules, so two trucks accepting at once cannot both succeed.
  */
@@ -52,6 +54,7 @@ internal class FirebaseJobRepository(
     private val auth: AuthSdk,
     private val documents: DocumentSdk,
     private val files: FileSdk,
+    private val places: PlaceSearch,
     private val telemetry: Telemetry,
     private val clock: Clock,
 ) : JobRepository {
@@ -60,6 +63,7 @@ internal class FirebaseJobRepository(
     private fun path(id: String) = "jobs/$id"
     private fun contact(id: String, side: String) = "jobs/$id/contacts/$side"
     private fun truck(id: String) = "jobs/$id/tracking/truck"
+    private fun pickup(id: String) = "jobs/$id/private/pickup"
 
     // Only what isn't over: the rest is read by date, in observeHistory, rather than all of it every time.
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = signedIn { uid ->
@@ -67,7 +71,7 @@ internal class FirebaseJobRepository(
         combine(where("customerId"), where("providerId"), where("offeredTo")) { asked, taken, offered ->
             (asked + taken + offered).map { (id, data) -> jobOf(id, data) }.sortedByDescending { it.createdAt }
         }.expiring(clock).flatMapLatest { jobs ->
-            if (jobs.isEmpty()) flowOf(emptyList()) else combine(jobs.map { withContact(it, uid) }) { it.toList() }
+            if (jobs.isEmpty()) flowOf(emptyList()) else combine(jobs.map { whole(it, uid) }) { it.toList() }
         }
     }
 
@@ -76,14 +80,18 @@ internal class FirebaseJobRepository(
         fun where(field: String) = documents.observeWhere("jobs", mapOf(field to uid), between = asked)
         combine(where("customerId"), where("providerId")) { mine, taken ->
             (mine + taken).map { (id, data) -> jobOf(id, data) }.sortedByDescending { it.createdAt }
-        }.expiring(clock).map { jobs -> jobs.filter { it.status.isFinished } }
+        }.expiring(clock)
+            .map { jobs -> jobs.filter { it.status.isFinished } }
+            .flatMapLatest { jobs ->
+                if (jobs.isEmpty()) flowOf(emptyList()) else combine(jobs.map { withPickup(it, uid) }) { it.toList() }
+            }
     }
 
     override fun observeJob(jobId: String): Flow<Outcome<Job?>> = signedIn { uid ->
         documents.observe(path(jobId))
             .map { data -> listOfNotNull(data?.let { jobOf(jobId, it) }) }
             .expiring(clock)
-            .flatMapLatest { found -> found.firstOrNull()?.let { withContact(it, uid) } ?: flowOf(null) }
+            .flatMapLatest { found -> found.firstOrNull()?.let { whole(it, uid) } ?: flowOf(null) }
     }
 
     override fun observeRepeatOf(jobId: String): Flow<Outcome<Job?>> = signedIn { uid ->
@@ -91,6 +99,21 @@ internal class FirebaseJobRepository(
             .map { found -> found.map { (id, data) -> jobOf(id, data) } }
             .expiring(clock)
             .map { jobs -> jobs.maxByOrNull { it.createdAt } }
+    }
+
+    /** The job with all that [me] may see of it. */
+    private fun whole(job: Job, me: String): Flow<Job> =
+        combine(withPickup(job, me), withContact(job, me)) { placed, known -> known.copy(request = placed.request) }
+
+    /** With the exact pick-up, for the customer and for the truck that has taken the job and not lost it. */
+    private fun withPickup(job: Job, me: String): Flow<Job> {
+        val mine = job.customerId == me || (job.providerId == me && job.status != JobStatus.CANCELLED)
+        if (!mine) return flowOf(job)
+        return documents.observe(pickup(job.id))
+            // Refused for a moment when this phone has accepted before the server has.
+            .retryWhen { _, attempt -> (attempt < CONTACT_TRIES).also { if (it) delay(CONTACT_RETRY) } }
+            .catch { emit(null) }
+            .map { found -> if (found == null) job else job.withPickup(found) }
     }
 
     private fun withContact(job: Job, me: String): Flow<Job> {
@@ -163,9 +186,15 @@ internal class FirebaseJobRepository(
                 photos = paths,
             )
             val user = documents.get("users/$uid")
+            val area = when (val found = places.areaOf(request.pickup.location)) {
+                is Outcome.Success -> found.value
+                is Outcome.Failure -> throw FirebaseFailure(found.error)
+            }
+            val public = job.copy(request = request.copy(pickup = roughly(request.pickup, area)))
             documents.write(
                 listOf(
-                    Write.Set(path(job.id), jobFields(job)),
+                    Write.Set(path(job.id), jobFields(public)),
+                    Write.Set(pickup(job.id), pickupFields(request.pickup)),
                     Write.Set(contact(job.id, "customer"), mapOf("name" to user?.get("name"), "phone" to user?.get("phone"))),
                     Write.Set(contact(job.id, "customerName"), mapOf("name" to user?.get("name"))),
                 ),

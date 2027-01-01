@@ -124,6 +124,25 @@ test('a customer creates a job and their contact together', async () => {
   await assertFails(setDoc(doc(db, 'jobs/k'), { ...job, status: 'ACCEPTED', providerId: 'b' }))
 })
 
+test('only the truck that accepted reads the exact pick-up', async () => {
+  await seed('companies/b', approved)
+  await seed('companies/c', approved)
+  await seed('jobs/j', job)
+  const exact = { pickupName: '12 Elm Street', pickupLat: 46.03712, pickupLng: -65.06391 }
+  const pickup = (uid) => doc(as(uid), 'jobs/j/private/pickup')
+  await assertFails(setDoc(pickup('b'), exact))
+  await assertSucceeds(setDoc(pickup('a'), exact))
+  await assertSucceeds(getDoc(pickup('a')))
+  await assertFails(getDoc(pickup('b')))
+  await seed('jobs/j', { ...job, offeredTo: 'b' })
+  await assertFails(getDoc(pickup('b')))
+  await seed('jobs/j', { ...job, status: 'ACCEPTED', providerId: 'b' })
+  await assertSucceeds(getDoc(pickup('b')))
+  await assertFails(getDoc(pickup('c')))
+  await seed('jobs/j', { ...job, status: 'CANCELLED', providerId: 'b' })
+  await assertFails(getDoc(pickup('b')))
+})
+
 test('open jobs are for approved companies, and only one can accept', async () => {
   await companies()
   await seed('jobs/j', job)

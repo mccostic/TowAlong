@@ -324,6 +324,22 @@ service cloud.firestore {
           && request.resource.data.lat is number && request.resource.data.lng is number;
       }
 
+      // The exact pick-up, which is often the customer's home. The job itself only says roughly where, so a truck
+      // learns the address by accepting, and no longer once the job is cancelled.
+      match /private/pickup {
+        function tow() { return get(/databases/$(database)/documents/jobs/$(job)).data; }
+
+        allow read: if staff(['OWNER', 'MANAGER', 'SUPPORT']);
+        allow read: if request.auth != null
+          && (tow().customerId == request.auth.uid
+            || (tow().providerId == request.auth.uid && tow().status != 'CANCELLED'));
+        allow create: if request.auth != null
+          && getAfter(/databases/$(database)/documents/jobs/$(job)).data.customerId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['pickupName', 'pickupLat', 'pickupLng'])
+          && request.resource.data.pickupLat is number && request.resource.data.pickupLng is number
+          && place(request.resource.data, 'pickup');
+      }
+
       // Names and phone numbers, each written by its owner and read only by the two sides of the job. The truck
       // gets the customer's number only once the vehicle is loaded, so until then it reads customerName.
       match /contacts/{side} {

@@ -16,6 +16,10 @@ interface PlaceSearch {
     suspend fun suggest(query: String, near: LatLng? = null): Outcome<List<PlaceSuggestion>>
     suspend fun resolve(suggestion: PlaceSuggestion): Outcome<Place>
     suspend fun placeAt(location: LatLng): Outcome<Place>
+
+    /** The town or district [location] is in, which says roughly where without giving an address away. */
+    suspend fun areaOf(location: LatLng): Outcome<String> =
+        Outcome.Success(RoadNetwork.towns.minBy { it.location.distanceKmTo(location) }.name)
 }
 
 /** The road a truck would drive, which matching compares pick-ups and drop-offs against. */
