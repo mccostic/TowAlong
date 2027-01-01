@@ -5,6 +5,7 @@ android-compileSdkMinor = "2"
 android-minSdk = "29"
 android-targetSdk = "37"
 androidx-activity = "1.13.0"
+androidx-core-splashscreen = "1.0.1"
 androidx-core = "1.16.0"
 androidx-lifecycle = "2.11.1"
 androidx-testRunner = "1.7.0"
@@ -47,6 +48,7 @@ compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-previ
 androidx-testRunner = { module = "androidx.test:runner", version.ref = "androidx-testRunner" }
 compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-core-splashscreen" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

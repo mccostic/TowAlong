@@ -49,6 +49,7 @@ dependencies {
     implementation(project(":shared"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen)
 
     // App Check: Play Integrity vouches for a release, and a token you register vouches for a debug build.
     implementation(platform(libs.firebase.bom))
