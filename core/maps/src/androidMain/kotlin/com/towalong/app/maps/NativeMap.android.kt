@@ -29,6 +29,7 @@ import com.mapbox.geojson.Point
 import com.mapbox.maps.EdgeInsets
 import com.mapbox.maps.ViewAnnotationAnchor
 import com.mapbox.maps.dsl.cameraOptions
+import com.mapbox.maps.extension.compose.ComposeMapInitOptions
 import com.mapbox.maps.extension.compose.MapEffect
 import com.mapbox.maps.extension.compose.MapboxMap
 import com.mapbox.maps.extension.compose.MapboxMapComposable
@@ -165,8 +166,13 @@ private fun MapboxView(
             }
         }
     }
+    // Drawn into the app's own window rather than a surface of its own, which is black until its first frame and
+    // stays solid while the screen around it changes.
+    val pixelRatio = LocalDensity.current.density
+    val options = remember(pixelRatio) { ComposeMapInitOptions(pixelRatio, textureView = true) }
     MapboxMap(
         modifier,
+        composeMapInitOptions = options,
         mapViewportState = viewport,
         mapState = mapState,
         style = { MapStyle(style = TOWALONG_MAP_STYLE) },

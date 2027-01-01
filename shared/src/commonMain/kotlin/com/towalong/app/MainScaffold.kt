@@ -1,5 +1,7 @@
 package com.towalong.app
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,7 +86,15 @@ internal fun MainScaffold(isCompany: Boolean) {
             )
         },
     ) {
-        NavHost(navigation, startDestination = tabs.first().route) {
+        // Screens swap at once. A native map can't be faded with the rest of a screen, so a fade showed it through.
+        NavHost(
+            navigation,
+            startDestination = tabs.first().route,
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+        ) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
             composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob) }
             composable<DriveRoute> { DriveScreen(bookings = { BookingRequests(openJob) }) }
