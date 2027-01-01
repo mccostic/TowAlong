@@ -38,8 +38,6 @@ import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
-import com.towalong.app.designsystem.components.TowAlongViewSwitch
-import com.towalong.app.designsystem.components.ViewOption
 import com.towalong.app.designsystem.components.rememberPhotoPicker
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorBanner
@@ -72,21 +70,10 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A company that could take a job now can look for one as a list or on a map.
     val canLook = isCompany && state.approved && state.availability == Availability.AVAILABLE
-    val onMap = canLook && state.onMap
-    val views = listOf(
-        // A booking waiting for an answer is only on the list.
-        ViewOption(TowAlongIcons.List, stringResource(Res.string.list_view), marked = state.bookings.isNotEmpty()),
-        ViewOption(TowAlongIcons.Map, stringResource(Res.string.map)),
-    )
+    // A booking waiting for an answer is only on the list, so the list shows until it is answered.
+    val onMap = canLook && state.onMap && state.bookings.isEmpty()
     TowAlongScaffold(topBar = {
-        TowAlongTopBar(
-            if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs),
-            action = if (canLook) {
-                { TowAlongViewSwitch(views, if (onMap) 1 else 0, { viewModel.onIntent(JobsIntent.Show(it == 1)) }) }
-            } else {
-                null
-            },
-        )
+        TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs))
     }) {
         if (onMap) RequestsMap(onOpenJob, Modifier.fillMaxSize()) else CurrentJobs(isCompany, state, onOpenJob)
     }

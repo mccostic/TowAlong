@@ -16,10 +16,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 
-class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, private val views: ViewSettings) :
-    MviViewModel<JobsIntent, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap)) {
+class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: ViewSettings) :
+    MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap.value)) {
 
     init {
+        // Chosen on the Settings tab.
+        launch { views.jobsOnMap.collect { mutate(JobsMutation.Shown(it)) } }
         launch {
             jobs.observeMyJobs().collect { mutate(it.fold(JobsMutation::Loaded, JobsMutation::Failed)) }
         }
@@ -46,12 +48,8 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, private va
         }
     }
 
-    override fun handle(intent: JobsIntent) = when (intent) {
-        is JobsIntent.Show -> {
-            views.jobsOnMap = intent.onMap
-            mutate(JobsMutation.Shown(intent.onMap))
-        }
-    }
+    // Nothing is asked of this screen but to open a job, which navigation does.
+    override fun handle(intent: Nothing) = Unit
 
     override fun reduce(state: JobsState, mutation: JobsMutation): JobsState = when (mutation) {
         is JobsMutation.Shown -> state.copy(onMap = mutation.onMap)
