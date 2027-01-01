@@ -1,0 +1,96 @@
+package com.towalong.app.designsystem.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.towalong.app.designsystem.theme.TowAlong
+import kotlin.math.roundToInt
+
+private val THUMB = 28.dp
+
+/**
+ * A whole number picked by sliding along [range], or by pressing anywhere on the track. The ends are named under
+ * it; [label] is what screen readers call it. A [value] outside the range rests at the nearer end.
+ */
+@Composable
+fun TowAlongSlider(value: Int, onValueChange: (Int) -> Unit, range: IntRange, label: String, modifier: Modifier = Modifier) {
+    val change by rememberUpdatedState(onValueChange)
+    val steps = range.last - range.first
+    val fraction = ((value - range.first).toFloat() / steps).coerceIn(0f, 1f)
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+    Column(modifier.fillMaxWidth()) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth()
+                .height(TowAlong.sizes.touchTarget)
+                .semantics {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat())
+                    setProgress {
+                        change(it.roundToInt().coerceIn(range))
+                        true
+                    }
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            // The thumb's middle travels between half a thumb in from either edge.
+            val width = maxWidth
+            val travel = width - THUMB
+            val start = with(LocalDensity.current) { (THUMB / 2).toPx() }
+            val length = with(LocalDensity.current) { travel.toPx() }
+            fun choose(x: Float) {
+                val along = ((x - start) / length).coerceIn(0f, 1f)
+                change(range.first + ((if (rightToLeft) 1f - along else along) * steps).roundToInt())
+            }
+            Box(
+                Modifier.matchParentSize()
+                    .pointerInput(range, length, rightToLeft) { detectTapGestures { choose(it.x) } }
+                    .pointerInput(range, length, rightToLeft) {
+                        detectHorizontalDragGestures(onDragStart = { choose(it.x) }) { pointer, _ -> choose(pointer.position.x) }
+                    },
+            )
+            Box(Modifier.fillMaxWidth().height(TowAlong.spacing.sm).background(TowAlong.colors.surfaceMuted, CircleShape)) {
+                Box(
+                    Modifier.fillMaxWidth((THUMB / 2 + travel * fraction) / width).fillMaxHeight()
+                        .background(TowAlong.colors.primary, CircleShape),
+                )
+            }
+            Box(
+                Modifier.offset(x = travel * fraction).size(THUMB)
+                    .background(TowAlong.colors.background, CircleShape)
+                    .border(TowAlong.spacing.xs, TowAlong.colors.primary, CircleShape),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            TowAlongText(range.first.toString(), role = TextRole.BodySmall, muted = true)
+            TowAlongText(range.last.toString(), role = TextRole.BodySmall, muted = true)
+        }
+    }
+}

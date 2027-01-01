@@ -71,6 +71,7 @@ private fun Inputs() {
     var checked by remember { mutableStateOf(true) }
     var on by remember { mutableStateOf(true) }
     var choice by remember { mutableStateOf("Car") }
+    var distance by remember { mutableStateOf(120) }
     var town by remember { mutableStateOf<String?>(null) }
 
     TowAlongTextField(text, {
@@ -84,6 +85,7 @@ private fun Inputs() {
     TowAlongChoiceGroup(listOf("Car", "SUV", "Pickup"), choice, { it }, { choice = it })
     TowAlongCheckbox("Checkbox", checked, { checked = it })
     TowAlongSwitch("Switch", on, { on = it })
+    TowAlongSlider(distance, { distance = it }, 1..400, "Slider")
     TowAlongRadioGroup(listOf("Car", "SUV"), choice, { it }, { choice = it })
 }
 

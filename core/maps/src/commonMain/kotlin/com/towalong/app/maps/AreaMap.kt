@@ -21,3 +21,11 @@ fun AreaMap(
     val scene = remember(area) { sceneFor(emptyList(), area) }
     ControlledMap(scene, modifier, RouteDrawing(browsing = true, pins = pins), onPin = onPin)
 }
+
+/** The ground [radiusKm] around [center], drawn as a circle and framed to fit, to choose a distance by. */
+@Composable
+fun RadiusMap(center: LatLng, radiusKm: Int, modifier: Modifier = Modifier) {
+    val area = remember(center, radiusKm) { circleAround(center, radiusKm.toDouble()) }
+    val scene = remember(area) { sceneFor(emptyList(), area) }
+    ControlledMap(scene, modifier, RouteDrawing(line = area, browsing = true))
+}
