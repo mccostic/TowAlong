@@ -26,10 +26,8 @@ data class TruckMark(val id: String, val at: LatLng, val towards: LatLng, val la
 @Composable
 fun TrucksMap(pickup: Place, trucks: List<TruckMark>, selected: String?, onSelect: (String?) -> Unit, fallback: @Composable () -> Unit) {
     if (!isMapAvailable()) return fallback()
-    // Framed around the pick-up and the trucks: it is who is near that matters. A truck that leaves or joins
-    // moves nothing unless it changes where they are spread.
-    val places = remember(pickup, trucks.map { it.at }) { listOf(pickup.location) + trucks.map { it.at } }
-    val scene = remember(places) { sceneFor(places).copy(markers = emptyList()) }
+    // A truck that leaves or joins moves nothing unless it changes where they are spread.
+    val scene = remember(trucks.map { it.at }) { trucksScene(trucks) }
     val pins = spread(trucks).map { truck ->
         MapPin(truck.id, truck.at, truck.label, truck.at.headingTo(truck.towards), truck.id == selected, tow = true)
     }
@@ -42,6 +40,9 @@ fun TrucksMap(pickup: Place, trucks: List<TruckMark>, selected: String?, onSelec
         fullScreenTitle = stringResource(Res.string.map),
     )
 }
+
+/** The trucks in the middle: it is the trucks that are looked for, and the pick-up is not drawn. */
+internal fun trucksScene(trucks: List<TruckMark>): MapScene = sceneFor(trucks.map { it.at }).copy(markers = emptyList())
 
 /** Trucks leaving from the very same spot set side by side, or only the top one could be pressed. */
 internal fun spread(trucks: List<TruckMark>): List<TruckMark> {
