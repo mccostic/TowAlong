@@ -1,7 +1,7 @@
 package com.towalong.app.designsystem.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -11,73 +11,90 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.theme.TowAlong
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.sin
 
-private const val PUSH_MILLIS = 600
-private const val HOP_MILLIS = 350
+private const val PUSH_MILLIS = 800
+private const val LEAVE_MILLIS = 200
+
+/** Heavy to get going, and easing to a stop. */
+private val Heave = CubicBezierEasing(0.45f, 0f, 0.35f, 1f)
 
 /**
- * A switch whose ball is pushed across by a tiny person. Having got it there, they hop over it, ready to push it back.
- * [position] runs from off (0) to on (1); the side is which of the ball's sides they are on, left (-1) to right (1).
+ * A switch whose ball is pushed across by a tiny person. There is no room for them until the ball has moved: they come
+ * in from the end it is leaving, and are gone once it is home.
  */
 @Composable
 internal fun PushedToggle(checked: Boolean, track: Color, modifier: Modifier = Modifier) {
+    // From off (0) to on (1).
     val position = remember { Animatable(if (checked) 1f else 0f) }
-    val side = remember { Animatable(if (checked) 1f else -1f) }
+    val presence = remember { Animatable(0f) }
     LaunchedEffect(checked) {
         val target = if (checked) 1f else 0f
-        if (position.value != target) {
-            // Behind the ball first, which matters only if switched again before they were ready.
-            val behind = if (checked) -1f else 1f
-            if (side.value != behind) side.animateTo(behind, tween(HOP_MILLIS))
-            position.animateTo(target, tween((PUSH_MILLIS * abs(target - position.value)).toInt()))
-        }
-        val ahead = if (checked) 1f else -1f
-        if (side.value != ahead) side.animateTo(ahead, tween(HOP_MILLIS, easing = LinearEasing))
+        if (position.value == target) return@LaunchedEffect
+        presence.snapTo(1f)
+        position.animateTo(target, tween((PUSH_MILLIS * abs(target - position.value)).toInt(), easing = Heave))
+        presence.animateTo(0f, tween(LEAVE_MILLIS))
     }
-    val ball = TowAlong.colors.background
-    val ink = TowAlong.colors.content
-    // Taller than its track: the hop goes over the top of it.
-    Canvas(modifier.size(width = 76.dp, height = 44.dp)) {
-        val trackTop = 16.dp.toPx()
-        val trackHeight = 28.dp.toPx()
-        drawRoundRect(track, Offset(0f, trackTop), Size(size.width, trackHeight), CornerRadius(trackHeight / 2))
-        // The ball stops short of each end, leaving the person somewhere to stand.
-        val ballX = (26 + 24 * position.value).dp.toPx()
-        drawCircle(ball, 11.dp.toPx(), Offset(ballX, trackTop + trackHeight / 2))
-        val height = 1f - side.value * side.value
-        drawPerson(
-            feet = Offset(ballX + (16 * side.value).dp.toPx(), (41 - 23 * height).dp.toPx()),
-            // Facing the ball.
-            facing = if (side.value <= 0f) 1f else -1f,
-            step = sin(position.value * 4 * PI).toFloat(),
-            effort = sin(position.value * PI).toFloat(),
-            // Light on the track, dark while above it, where light wouldn't show.
-            color = lerp(ball, ink, height),
-        )
+    val light = TowAlong.colors.background
+    Canvas(modifier.size(width = 48.dp, height = 28.dp)) {
+        val round = CornerRadius(size.height / 2)
+        val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, round)) }
+        drawPath(shape, track)
+        val ballX = (14 + 20 * position.value).dp.toPx()
+        drawCircle(light, 10.dp.toPx(), Offset(ballX, size.height / 2))
+        // The way they are pushing: rightwards to switch on.
+        val facing = if (checked) 1f else -1f
+        // The track left behind the ball, in dp.
+        val room = 4 + 20 * if (checked) position.value else 1f - position.value
+        val shown = ((room - 7) / 5).coerceIn(0f, 1f) * presence.value
+        if (shown > 0f) {
+            // Kept inside the track, so they step in from its end.
+            clipPath(shape) {
+                drawPusher(
+                    hands = ballX - facing * 10.dp.toPx(),
+                    facing = facing,
+                    stride = (position.value * 4 * PI).toFloat(),
+                    color = light.copy(alpha = shown),
+                )
+            }
+        }
     }
 }
 
-/** A stick figure about 20dp tall. [effort] leans them into the ball with their arms out. */
-private fun DrawScope.drawPerson(feet: Offset, facing: Float, step: Float, effort: Float, color: Color) {
-    fun at(forward: Float, up: Float) = Offset(feet.x + (forward * facing).dp.toPx(), feet.y - up.dp.toPx())
-    fun limb(from: Offset, to: Offset) = drawLine(color, from, to, 2.dp.toPx(), StrokeCap.Round)
+/**
+ * Someone bent into a heavy load: head down, back at a slant, arms against it and legs driving from well behind.
+ * [hands] is where they touch it; everything else trails back from there.
+ */
+private fun DrawScope.drawPusher(hands: Float, facing: Float, stride: Float, color: Color) {
+    fun at(back: Float, down: Float) = Offset(hands - facing * back.dp.toPx(), down.dp.toPx())
+    fun line(from: Offset, to: Offset, width: Float = 2f) = drawLine(color, from, to, width.dp.toPx(), StrokeCap.Round)
 
-    val hips = at(0f, 7f)
-    val shoulders = at(3f * effort, 13f)
-    limb(hips, at(-1.5f + 3.5f * step - 2f * effort, 0f))
-    limb(hips, at(1.5f - 3.5f * step, 0f))
-    limb(hips, shoulders)
-    // Arms hang until there is something to push.
-    limb(shoulders, at(1f + 4.5f * effort, 7f + 4f * effort))
-    drawCircle(color, 3.dp.toPx(), at(4f * effort, 17f))
+    val shoulders = at(4.5f, 12f)
+    val hips = at(9.5f, 17f)
+    // The two legs take turns: one reaching forward under the body while the other drives off behind.
+    for (phase in listOf(stride, stride + PI.toFloat())) {
+        val back = 11f + 4f * sin(phase)
+        val foot = at(back, 24.5f - 2f * max(0f, -cos(phase)))
+        // A knee bends towards where they are going, less so the straighter the leg is behind them.
+        val knee = at((9.5f + back) / 2 - 2.5f * (15f - back) / 8f - 0.5f, 20.5f)
+        line(hips, knee)
+        line(knee, foot)
+    }
+    line(shoulders, hips, width = 2.6f)
+    val elbow = at(2.5f, 15.5f)
+    line(shoulders, elbow, width = 1.6f)
+    line(elbow, at(0.3f, 13f), width = 1.6f)
+    drawCircle(color, 2.8f.dp.toPx(), at(3f, 8f))
 }
