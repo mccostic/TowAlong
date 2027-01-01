@@ -98,18 +98,6 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
         Place(name ?: getString(Res.string.dropped_pin), location)
     }
 
-    override suspend fun areaOf(location: LatLng): Outcome<String> = safeApiCall("Maps", logger) {
-        val found = http.get(GEOCODE) {
-            parameter("latlng", "${location.lat},${location.lng}")
-            // None of these is as exact as a street.
-            parameter("result_type", "locality|administrative_area_level_3|administrative_area_level_2|administrative_area_level_1")
-            parameter("language", language())
-            parameter("key", key)
-        }.body<Geocoded>()
-        check(found.status == "OK" || found.status == "ZERO_RESULTS") { "Geocoding said ${found.status}" }
-        found.results.firstOrNull()?.formattedAddress?.substringBefore(',') ?: getString(Res.string.unnamed_area)
-    }
-
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
         directions(from, to, "OVERVIEW", "TRAFFIC_UNAWARE") { it.points() }
 

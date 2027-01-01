@@ -9,7 +9,6 @@ import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
-import com.towalong.app.model.Place
 import com.towalong.app.model.Problem
 import com.towalong.app.model.Rating
 import com.towalong.app.model.RoadNetwork
@@ -45,7 +44,7 @@ class FirebaseJobsTest {
         override fun now() = now
     }
     private val files = FakeFiles()
-    private val jobs = FirebaseJobRepository(auth, documents, files, TownPlaces, Telemetry.None, clock)
+    private val jobs = FirebaseJobRepository(auth, documents, files, Telemetry.None, clock)
     private val trips = FirebaseTripRepository(auth, documents, Telemetry.None, TownPlaces, clock)
 
     private val request = TowRequest(
@@ -105,20 +104,6 @@ class FirebaseJobsTest {
         assertEquals(listOf(id), jobs.observeHistory(now - 1.days, now + 1.days).value().map { it.id })
         assertEquals(emptyList(), jobs.observeHistory(now - 30.days, now - 1.days).value())
         assertEquals(JobStatus.CANCELLED, jobs.observeJob(id).value()?.status)
-    }
-
-    @Test
-    fun aTruckLearnsTheAddressOnlyByAccepting() = runTest {
-        seed()
-        val home = Place("12 Elm Street", LatLng(46.03712, -65.06391))
-        jobs.request(request.copy(pickup = home), null)
-
-        auth.userId.value = "truck"
-        val offered = jobs.observeNearbyJobs().value().single()
-        assertEquals(Place("Salisbury", LatLng(46.04, -65.06)), offered.request.pickup)
-        assertEquals(offered.request.pickup, jobs.observeJob(offered.id).value()?.request?.pickup ?: offered.request.pickup)
-        jobs.accept(offered.id)
-        assertEquals(home, mine().request.pickup)
     }
 
     @Test

@@ -114,45 +114,14 @@ test('only an approved company can list a truck, under its own name', async () =
   await assertSucceeds(deleteDoc(doc(as('b'), 'trips/b')))
 })
 
-const exactPickup = { pickupName: '12 Elm Street', pickupLat: 46.03712, pickupLng: -65.06391 }
-
-// A request as the app writes it: the job, with the exact pick-up kept apart in the same write.
-const ask = (db, id, data) => {
-  const batch = writeBatch(db)
-  batch.set(doc(db, `jobs/${id}`), data)
-  batch.set(doc(db, `jobs/${id}/private/pickup`), exactPickup)
-  return batch.commit()
-}
-
 test('a customer creates a job and their contact together', async () => {
   const db = as('a')
   const batch = writeBatch(db)
   batch.set(doc(db, 'jobs/j'), job)
   batch.set(doc(db, 'jobs/j/contacts/customer'), contact)
-  batch.set(doc(db, 'jobs/j/private/pickup'), exactPickup)
   await assertSucceeds(batch.commit())
-  // As an old app would write it, with the address in the job itself.
-  await assertFails(setDoc(doc(db, 'jobs/old'), job))
-  await assertFails(ask(db, 'k', { ...job, customerId: 'z' }))
-  await assertFails(ask(db, 'k', { ...job, status: 'ACCEPTED', providerId: 'b' }))
-})
-
-test('only the truck that accepted reads the exact pick-up', async () => {
-  await seed('companies/b', approved)
-  await seed('companies/c', approved)
-  await seed('jobs/j', job)
-  const pickup = (uid) => doc(as(uid), 'jobs/j/private/pickup')
-  await assertFails(setDoc(pickup('b'), exactPickup))
-  await assertSucceeds(setDoc(pickup('a'), exactPickup))
-  await assertSucceeds(getDoc(pickup('a')))
-  await assertFails(getDoc(pickup('b')))
-  await seed('jobs/j', { ...job, offeredTo: 'b' })
-  await assertFails(getDoc(pickup('b')))
-  await seed('jobs/j', { ...job, status: 'ACCEPTED', providerId: 'b' })
-  await assertSucceeds(getDoc(pickup('b')))
-  await assertFails(getDoc(pickup('c')))
-  await seed('jobs/j', { ...job, status: 'CANCELLED', providerId: 'b' })
-  await assertFails(getDoc(pickup('b')))
+  await assertFails(setDoc(doc(db, 'jobs/k'), { ...job, customerId: 'z' }))
+  await assertFails(setDoc(doc(db, 'jobs/k'), { ...job, status: 'ACCEPTED', providerId: 'b' }))
 })
 
 test('open jobs are for approved companies, and only one can accept', async () => {
@@ -265,7 +234,7 @@ const jpeg = { contentType: 'image/jpeg' }
 const file = (uid, path) => ref(env.authenticatedContext(uid).storage(), path)
 
 test('a request lists only the customer\'s own pictures, and a known condition', async () => {
-  const create = (changes) => ask(as('a'), 'j', { ...job, ...changes })
+  const create = (changes) => setDoc(doc(as('a'), 'jobs/j'), { ...job, ...changes })
   await assertFails(create({ photos: ['jobs/z/j/0'] }))
   await assertFails(create({ photos: [0, 1, 2, 3, 4].map((i) => `jobs/a/j/${i}`) }))
   await assertFails(create({ condition: 'FINE' }))
@@ -316,8 +285,8 @@ test('a suspended company cannot apply again, work a job or be booked', async ()
   await assertFails(setDoc(doc(db, 'trips/b'), trip))
   await assertFails(updateDoc(doc(db, 'jobs/mine'), { status: 'EN_ROUTE' }))
   await assertFails(updateDoc(doc(db, 'jobs/open'), { status: 'ACCEPTED', providerId: 'b', offeredTo: '' }))
-  await assertFails(ask(db, 'own', { ...job, customerId: 'b' }))
-  await assertFails(ask(as('a'), 'k', { ...job, offeredTo: 'b', tripId: 'b' }))
+  await assertFails(setDoc(doc(db, 'jobs/own'), { ...job, customerId: 'b' }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/k'), { ...job, offeredTo: 'b', tripId: 'b' }))
   // Its own listing can still be taken down, and the customer can still call the job off.
   await assertSucceeds(deleteDoc(doc(db, 'trips/b')))
   await assertSucceeds(updateDoc(doc(as('a'), 'jobs/mine'), { status: 'CANCELLED' }))
@@ -394,19 +363,19 @@ test('admins move a company only along the allowed steps', async () => {
 
 test('a request carries at most four vehicles', async () => {
   const extra = { make: 'Honda', model: 'Fit' }
-  await assertSucceeds(ask(as('a'), 'two', { ...job, moreVehicles: [extra] }))
-  await assertFails(ask(as('a'), 'five', { ...job, moreVehicles: [extra, extra, extra, extra] }))
-  await assertFails(ask(as('a'), 'odd', { ...job, moreVehicles: 'many' }))
+  await assertSucceeds(setDoc(doc(as('a'), 'jobs/two'), { ...job, moreVehicles: [extra] }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/five'), { ...job, moreVehicles: [extra, extra, extra, extra] }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/odd'), { ...job, moreVehicles: 'many' }))
 })
 
 test("each vehicle's pictures are in the customer's own folder, under its number", async () => {
   const path = (name) => `jobs/a/p/${name}`
   const extra = (photos) => ({ make: 'Honda', model: 'Fit', photos })
-  await assertFails(ask(as('a'), 'p', { ...job, moreVehicles: [extra(['jobs/z/p/1-0'])] }))
-  await assertFails(ask(as('a'), 'p', { ...job, moreVehicles: [extra([path('0')])] }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/p'), { ...job, moreVehicles: [extra(['jobs/z/p/1-0'])] }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/p'), { ...job, moreVehicles: [extra([path('0')])] }))
   await assertSucceeds(uploadBytes(ref(env.authenticatedContext('a').storage(), path('1-0')), new Uint8Array(8), { contentType: 'image/jpeg' }))
   await assertFails(uploadBytes(ref(env.authenticatedContext('a').storage(), path('4-0')), new Uint8Array(8), { contentType: 'image/jpeg' }))
-  await assertSucceeds(ask(as('a'), 'p', { ...job, photos: [path('0')], moreVehicles: [extra([path('1-0'), path('1-1')])] }))
+  await assertSucceeds(setDoc(doc(as('a'), 'jobs/p'), { ...job, photos: [path('0')], moreVehicles: [extra([path('1-0'), path('1-1')])] }))
 })
 
 test('a company in good standing can change its truck, and nothing else with it', async () => {
@@ -428,7 +397,7 @@ test('a company that is not available cannot be listed or booked', async () => {
   await assertSucceeds(updateDoc(doc(as('b'), 'companies/b'), { takingWork: false }))
   await assertFails(updateDoc(doc(as('b'), 'companies/b'), { takingWork: 'no' }))
   await assertFails(setDoc(doc(as('b'), 'trips/b'), trip))
-  await assertFails(ask(as('a'), 'k', { ...job, offeredTo: 'b', tripId: 'b' }))
+  await assertFails(setDoc(doc(as('a'), 'jobs/k'), { ...job, offeredTo: 'b', tripId: 'b' }))
   await assertSucceeds(updateDoc(doc(as('b'), 'companies/b'), { takingWork: true }))
   await assertSucceeds(setDoc(doc(as('b'), 'trips/b'), trip))
 })
@@ -450,7 +419,6 @@ test('a customer creates their name on its own, without the number in it', async
   const db = as('a')
   const batch = writeBatch(db)
   batch.set(doc(db, 'jobs/m'), job)
-  batch.set(doc(db, 'jobs/m/private/pickup'), exactPickup)
   batch.set(doc(db, 'jobs/m/contacts/customerName'), { name: 'Cara' })
   await assertSucceeds(batch.commit())
   await assertFails(setDoc(doc(db, 'jobs/m/contacts/other'), { name: 'Cara' }))
@@ -487,7 +455,12 @@ test('a request asked again points back only to one of your own', async () => {
   await companies()
   await seed('jobs/old', job)
   await seed('jobs/theirs', { ...job, customerId: 'z' })
-  const again = (id, repeatOf) => ask(as('a'), id, { ...job, repeatOf })
+  const again = (id, repeatOf) => {
+    const db = as('a')
+    const batch = writeBatch(db)
+    batch.set(doc(db, `jobs/${id}`), { ...job, repeatOf })
+    return batch.commit()
+  }
   await assertSucceeds(again('n1', 'old'))
   // The one asked again can't be asked again in turn.
   await assertFails(again('n4', 'n1'))
@@ -513,7 +486,7 @@ test("the truck's position is shared by its driver with the job's two sides, onl
 
 test('a truck can be booked only while it is listed', async () => {
   await companies()
-  const booking = (id) => ask(as('a'), id, { ...job, offeredTo: 'b', tripId: 'b' })
+  const booking = (id) => setDoc(doc(as('a'), `jobs/${id}`), { ...job, offeredTo: 'b', tripId: 'b' })
   await assertFails(booking('gone'))
   await seed('trips/b', { providerName: 'Bo Towing' })
   await assertSucceeds(booking('listed'))
@@ -529,8 +502,8 @@ test('anyone signed in can read a rating, and nobody can write one', async () =>
 
 test('a request cannot be dated in the future so that it never expires', async () => {
   const db = as('a')
-  await assertFails(ask(db, 'j', { ...job, createdAt: Date.now() + 30 * 86400000 }))
-  await assertFails(ask(db, 'j', { ...job, createdAt: 'today' }))
-  await assertFails(ask(db, 'j', { ...job, scheduledFor: 'never' }))
-  await assertSucceeds(ask(db, 'j', { ...job, scheduledFor: Date.now() + 30 * 86400000 }))
+  await assertFails(setDoc(doc(db, 'jobs/j'), { ...job, createdAt: Date.now() + 30 * 86400000 }))
+  await assertFails(setDoc(doc(db, 'jobs/j'), { ...job, createdAt: 'today' }))
+  await assertFails(setDoc(doc(db, 'jobs/j'), { ...job, scheduledFor: 'never' }))
+  await assertSucceeds(setDoc(doc(db, 'jobs/j'), { ...job, scheduledFor: Date.now() + 30 * 86400000 }))
 })

@@ -17,7 +17,6 @@ import com.towalong.app.model.Vehicle
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.VehicleSize
 import com.towalong.app.model.VehicleStatus
-import kotlin.math.round
 import kotlin.time.Instant
 
 /*
@@ -133,18 +132,6 @@ private fun vehicleOf(data: Map<String, Any?>) = Vehicle(
     size = data.whole("lengthCm").toInt().takeIf { it > 0 }
         ?.let { VehicleSize(it, data.whole("widthCm").toInt(), data.whole("heightCm").toInt()) },
 )
-
-/**
- * What any truck may read of [pickup]: the [area] it is in, and a point rounded to about a kilometre. The exact
- * place is kept apart, see [pickupFields].
- */
-internal fun roughly(pickup: Place, area: String): Place =
-    Place(area, LatLng(round(pickup.location.lat * 100) / 100, round(pickup.location.lng * 100) / 100))
-
-internal fun pickupFields(pickup: Place): Map<String, Any?> = pickup.fields("pickup")
-
-/** The job with its exact pick-up, as kept in [data]. */
-internal fun Job.withPickup(data: Map<String, Any?>): Job = copy(request = request.copy(pickup = data.place("pickup")))
 
 /** A new, unclaimed job. An empty string stands for "nobody", which a query can ask for. */
 internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
