@@ -1,5 +1,8 @@
 package com.towalong.app
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import com.towalong.app.feature.request.VehicleCatalog
 import com.towalong.app.maps.MapsConfig
 import com.towalong.app.model.Outcome
@@ -22,7 +26,9 @@ import org.junit.runner.RunWith
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowNetworkCapabilities
 
 private object FixedCatalog : VehicleCatalog {
     override suspend fun makes(vehicleClass: VehicleClass) = Outcome.Success(listOf("Honda"))
@@ -54,10 +60,19 @@ class AppFlowTest {
         compose.waitForIdle()
     }
 
+    /** The simulated phone has a network, but not one that Android has seen get through. */
+    private fun goOnline() {
+        val manager = ApplicationProvider.getApplicationContext<Context>().getSystemService(ConnectivityManager::class.java)
+        val through = ShadowNetworkCapabilities.newInstance()
+        shadowOf(through).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        shadowOf(manager).setNetworkCapabilities(manager.activeNetwork, through)
+    }
+
     @Test
     fun createAnAccountBookATruckAndSignOut() {
         // The vehicle list comes from the network, which a test must not depend on.
         initKoin(firebase = false, maps = MapsConfig())
+        goOnline()
         loadKoinModules(module { single<VehicleCatalog> { FixedCatalog } })
         // The slides advance by themselves, so the screen is never idle: step the clock by hand.
         compose.mainClock.autoAdvance = false

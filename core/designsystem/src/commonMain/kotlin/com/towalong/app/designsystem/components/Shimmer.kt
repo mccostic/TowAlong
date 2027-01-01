@@ -53,11 +53,12 @@ import towalong.core.designsystem.generated.resources.Res
 private const val SWEEP_MILLIS = 1300
 private val BAND = 240.dp
 
-/** The grey of a placeholder, with a band of light passing over it. */
+/** The grey of a placeholder, with a band of light passing over it. With no connection the light stops: nothing is coming. */
 @Composable
 fun Modifier.shimmer(shape: Shape = RoundedCornerShape(TowAlong.shapes.sm)): Modifier {
     // Tinted from the text colour rather than the muted surface, which is too faint to see on white.
     val base = TowAlong.colors.content.copy(alpha = 0.09f).compositeOver(TowAlong.colors.surface)
+    if (LocalOffline.current) return clip(shape).background(base)
     val light = Color.White.copy(alpha = if (base.luminance() > 0.5f) 0.7f else 0.08f)
     val progress by rememberInfiniteTransition().animateFloat(
         0f,

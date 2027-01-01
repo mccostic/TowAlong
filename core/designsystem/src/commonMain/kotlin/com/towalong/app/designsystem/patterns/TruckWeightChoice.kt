@@ -22,7 +22,7 @@ internal fun stopFor(weightKg: Int): Int = TRUCK_WEIGHTS.indices.minBy { abs(TRU
 
 /** The heaviest a truck can carry, slid to. One saved between two stops is shown as it is until moved. */
 @Composable
-fun TruckWeightChoice(weightKg: Int, onChoose: (Int) -> Unit) {
+fun TruckWeightChoice(weightKg: Int, enabled: Boolean = true, onChoose: (Int) -> Unit) {
     val words = TRUCK_WEIGHTS.map { stringResource(Res.string.kg, it) }
     TowAlongText(stringResource(Res.string.kg, weightKg), role = TextRole.Title)
     TowAlongSlider(
@@ -31,5 +31,6 @@ fun TruckWeightChoice(weightKg: Int, onChoose: (Int) -> Unit) {
         TRUCK_WEIGHTS.indices,
         stringResource(Res.string.heaviest_vehicle),
         format = { words[it] },
+        enabled = enabled,
     )
 }

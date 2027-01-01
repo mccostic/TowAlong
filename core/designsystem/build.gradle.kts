@@ -17,6 +17,7 @@ kotlin {
             api(libs.kotlinx.datetime)
             api(libs.compose.components.resources)
             implementation(libs.filekit.dialogs.compose)
+            implementation(libs.compottie)
         }
         androidMain.dependencies {
             implementation(libs.androidx.core)

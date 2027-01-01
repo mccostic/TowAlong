@@ -86,8 +86,10 @@ service cloud.firestore {
       allow get: if isMe(uid);
       allow read: if anyStaff();
 
-      // The truck can be changed without applying again, so long as the company is in good standing.
+      // The truck can be changed without applying again, so long as the company is in good standing and not on a
+      // job. Only the functions write onJob.
       allow update: if isMe(uid) && resource.data.status in ['PENDING', 'APPROVED']
+        && !resource.data.get('onJob', false)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['truckType', 'maxWeightKg'])
         && request.resource.data.truckType in ['FLATBED', 'WHEEL_LIFT']
         && request.resource.data.maxWeightKg is int
@@ -248,6 +250,7 @@ service cloud.firestore {
           && request.resource.data.offeredTo == ''
           && changes(['status', 'providerId', 'offeredTo'])
           && approved()
+          && !switchedOff(request.auth.uid)
           && inTime();
       }
       // An hour past the time asked for, or a day after asking for one as soon as possible (see Job.expiresAt).

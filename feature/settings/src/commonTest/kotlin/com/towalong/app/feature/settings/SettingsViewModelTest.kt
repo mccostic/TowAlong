@@ -37,7 +37,7 @@ class SettingsViewModelTest {
         backend.saveContact("Bo", "5065550124", Role.TOWING_COMPANY)
         val papers = DocumentKind.entries.associateWith { DocumentFile("a.pdf", byteArrayOf(1)) }
         backend.applyAsProvider("Bo Towing", Truck(TruckType.FLATBED, 3500), papers)
-        val viewModel = SettingsViewModel(backend, LanguageSettings(), ViewSettings())
+        val viewModel = SettingsViewModel(backend, LanguageSettings(), ViewSettings(), backend)
         assertFalse(viewModel.state.value.canSave)
 
         val bigger = Truck(TruckType.WHEEL_LIFT, 5000)
@@ -45,6 +45,24 @@ class SettingsViewModelTest {
         viewModel.onIntent(SettingsIntent.SaveTruck)
         assertEquals(bigger, viewModel.state.value.company?.truck)
         assertTrue(viewModel.state.value.saved)
+    }
+
+    @Test
+    fun theTruckStaysAsItIsWhileOnAJob() = runTest {
+        val backend = DemoBackend()
+        backend.saveContact("Bo", "5065550124", Role.TOWING_COMPANY)
+        val papers = DocumentKind.entries.associateWith { DocumentFile("a.pdf", byteArrayOf(1)) }
+        val truck = Truck(TruckType.FLATBED, 3500)
+        backend.applyAsProvider("Bo Towing", truck, papers)
+        val viewModel = SettingsViewModel(backend, LanguageSettings(), ViewSettings(), backend)
+        viewModel.onIntent(SettingsIntent.TruckChanged(Truck(TruckType.WHEEL_LIFT, 5000)))
+        assertTrue(viewModel.state.value.canSave)
+
+        backend.accept("demo-job")
+
+        assertTrue(viewModel.state.value.onJob)
+        assertEquals(truck, viewModel.state.value.truck)
+        assertFalse(viewModel.state.value.canSave)
     }
 
     @Test
@@ -57,7 +75,8 @@ class SettingsViewModelTest {
                 written[key] = value
             }
         }
-        val viewModel = SettingsViewModel(DemoBackend(), LanguageSettings(store), ViewSettings())
+        val backend = DemoBackend()
+        val viewModel = SettingsViewModel(backend, LanguageSettings(store), ViewSettings(), backend)
         viewModel.onIntent(SettingsIntent.LanguageChanged(AppLanguage.FRENCH))
         assertEquals("fr", written["language"])
         assertEquals(AppLanguage.FRENCH, viewModel.state.value.language)

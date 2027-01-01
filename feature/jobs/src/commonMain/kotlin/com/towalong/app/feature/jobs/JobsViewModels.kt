@@ -70,10 +70,18 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
     }
 }
 
-class JobDetailViewModel(private val jobId: String, auth: AuthRepository, private val jobs: JobRepository) :
+class JobDetailViewModel(private val jobId: String, auth: AuthRepository, private val jobs: JobRepository, profiles: ProfileRepository) :
     MviViewModel<JobDetailIntent, JobDetailMutation, JobDetailState, Nothing>(JobDetailState()) {
 
     init {
+        // A company that has switched itself off, perhaps with this job open, or is on another, takes nothing.
+        launch {
+            combine(profiles.observeProfile(), jobs.observeMyJobs()) { profile, mine ->
+                val found = (profile as? Outcome.Success)?.value ?: return@combine null
+                val current = (mine as? Outcome.Success)?.value.orEmpty()
+                JobDetailMutation.Availability(found.provider?.availability(found.userId, current) ?: Availability.AVAILABLE)
+            }.filterNotNull().collect { mutate(it) }
+        }
         launch {
             // A job is either one of mine, over or not, or an open one nearby that I might take.
             combine(
@@ -166,6 +174,8 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
     }
 
     override fun reduce(state: JobDetailState, mutation: JobDetailMutation): JobDetailState = when (mutation) {
+        is JobDetailMutation.Availability -> state.copy(availability = mutation.value)
+
         // A reload must not wipe the error from the action that just failed.
         is JobDetailMutation.Loaded -> state.copy(
             userId = mutation.userId,
