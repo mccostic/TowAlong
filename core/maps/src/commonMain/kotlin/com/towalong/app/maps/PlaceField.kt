@@ -48,13 +48,16 @@ fun PlaceField(
     placeholder: String,
     selected: Place?,
     trailing: (@Composable () -> Unit)? = null,
-    /** Without it the label is only for screen readers and the search screen. */
-    titled: Boolean = true,
+    /** Over a map: no label shown, which is then only for screen readers and the search screen, and no outline. */
+    floating: Boolean = false,
     onSelect: (Place?) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    if (titled) TowAlongText(label, role = TextRole.Label)
-    TowAlongRouteCard(listOf(RouteStop(label, selected?.name, placeholder, onClick = { open = true }, trailing = trailing)))
+    if (!floating) TowAlongText(label, role = TextRole.Label)
+    TowAlongRouteCard(
+        listOf(RouteStop(label, selected?.name, placeholder, onClick = { open = true }, trailing = trailing)),
+        floating = floating,
+    )
     if (open) {
         SearchScreen(stringResource(Res.string.location), listOf(End(label, placeholder, selected)), 0, { onSelect(it.single()) }) {
             open =

@@ -57,7 +57,7 @@ internal fun RequestsMap(onOpenJob: (String) -> Unit, modifier: Modifier = Modif
                 stringResource(Res.string.choose_where),
                 at,
                 trailing = at?.let { { JobRadius(it, state.radiusKm) { km -> onIntent(RequestsMapIntent.Look(it, km)) } } },
-                titled = false,
+                floating = true,
             ) { onIntent(RequestsMapIntent.Look(it, state.radiusKm)) }
         }
     }
