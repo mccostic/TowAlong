@@ -54,6 +54,8 @@ data class RouteStop(
     val active: Boolean = false,
     val onClear: (() -> Unit)? = null,
     val onMap: (() -> Unit)? = null,
+    /** Something else about this place, at the end of its row, pressed by itself. Not shown while typing. */
+    val trailing: (@Composable () -> Unit)? = null,
 )
 
 /**
@@ -112,11 +114,15 @@ private fun StopRow(stop: RouteStop) {
     val base = Modifier.fillMaxWidth().heightIn(min = TowAlong.sizes.controlLg)
     val onType = stop.onType
     if (onType == null) {
-        Box(
-            base.clickable(role = Role.Button, onClick = stop.onClick).semantics { contentDescription = stop.label },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            TowAlongText(stop.value ?: stop.placeholder, muted = stop.value == null, maxLines = 1)
+        Row(base, Arrangement.spacedBy(TowAlong.spacing.sm), Alignment.CenterVertically) {
+            Box(
+                Modifier.weight(1f).heightIn(min = TowAlong.sizes.controlLg)
+                    .clickable(role = Role.Button, onClick = stop.onClick).semantics { contentDescription = stop.label },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                TowAlongText(stop.value ?: stop.placeholder, muted = stop.value == null, maxLines = 1)
+            }
+            stop.trailing?.invoke()
         }
         return
     }

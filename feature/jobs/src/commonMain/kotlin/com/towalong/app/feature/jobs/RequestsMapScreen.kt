@@ -44,12 +44,14 @@ fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel
             Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm), Arrangement.spacedBy(spacing.sm)) {
                 AppErrorBanner(state.error)
                 if (state.located) {
-                    PlaceField(stringResource(Res.string.take_jobs_near), stringResource(Res.string.choose_where), at) {
-                        onIntent(RequestsMapIntent.Look(it, state.radiusKm))
-                    }
+                    PlaceField(
+                        stringResource(Res.string.take_jobs_near),
+                        stringResource(Res.string.choose_where),
+                        at,
+                        trailing = at?.let { { JobRadius(it, state.radiusKm) { km -> onIntent(RequestsMapIntent.Look(it, km)) } } },
+                    ) { onIntent(RequestsMapIntent.Look(it, state.radiusKm)) }
                 }
                 if (at != null) {
-                    JobRadius(at, state.radiusKm) { onIntent(RequestsMapIntent.Look(at, it)) }
                     TowAlongText(
                         if (state.requests ==
                             null

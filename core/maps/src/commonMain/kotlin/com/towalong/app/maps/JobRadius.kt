@@ -13,10 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import com.towalong.app.designsystem.components.TowAlongButton
+import com.towalong.app.designsystem.components.TowAlongEditPill
 import com.towalong.app.designsystem.components.TowAlongFullScreen
-import com.towalong.app.designsystem.components.TowAlongIcon
-import com.towalong.app.designsystem.components.TowAlongIcons
-import com.towalong.app.designsystem.components.TowAlongListItem
 import com.towalong.app.designsystem.components.TowAlongRadioGroup
 import com.towalong.app.designsystem.components.TowAlongSlider
 import com.towalong.app.designsystem.components.TowAlongTextField
@@ -36,16 +34,12 @@ private val SUGGESTED_KM = ProviderDetails.DEFAULT_RADIUS_KM
 private const val SLIDER_KM = 400
 private const val MAX_RADIUS_KM = 1000
 
-/** How far around [at] jobs are taken from. Pressing it opens the map to change that. */
+/** How far around [at] jobs are taken from, small enough to sit in its field. Pressing it opens the map to change that. */
 @Composable
 fun JobRadius(at: Place, radiusKm: Int, onChoose: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    TowAlongListItem(
-        stringResource(Res.string.job_radius),
-        supporting = stringResource(Res.string.km, radiusKm),
-        onClick = { open = true },
-        trailing = { TowAlongIcon(TowAlongIcons.ChevronRight, null) },
-    )
+    val distance = stringResource(Res.string.km, radiusKm)
+    TowAlongEditPill(distance, "${stringResource(Res.string.job_radius)}: $distance", { open = true })
     if (open) {
         RadiusScreen(at, radiusKm, { open = false }) {
             open = false
