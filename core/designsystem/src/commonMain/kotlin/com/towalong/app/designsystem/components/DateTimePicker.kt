@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -100,10 +103,22 @@ fun TowAlongDateField(
     zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ) {
     var open by remember { mutableStateOf(false) }
-    val shown = stringResource(Res.string.full_date, value.month.title(), value.day, value.year)
+    // Short, so that two of these fit side by side.
+    val month = stringArrayResource(Res.array.months_short)[value.month.ordinal]
+    val shown = stringResource(Res.string.full_date, month, value.day, value.year)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
         TowAlongText(label, role = TextRole.Label)
-        TowAlongRouteCard(listOf(RouteStop(label, shown, shown, onClick = { open = true })))
+        val shape = RoundedCornerShape(TowAlong.shapes.lg)
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = TowAlong.sizes.controlLg).clip(shape).background(TowAlong.colors.surface)
+                .border(TowAlong.sizes.focusBorder, TowAlong.colors.borderStrong, shape)
+                .clickable(role = Role.Button) { open = true }
+                .semantics { contentDescription = "$label, $shown" }
+                .padding(horizontal = TowAlong.spacing.md),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            TowAlongText(shown, maxLines = 1)
+        }
     }
     if (open) {
         var month by remember { mutableStateOf(LocalDate(value.year, value.month, 1)) }
