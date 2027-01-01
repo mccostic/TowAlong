@@ -74,7 +74,7 @@ internal class FirebaseTripRepository(
             val uid = userId()
             val provider = profileOf(uid, null, documents.get("companies/$uid")).provider
             if (provider?.status != ProviderStatus.APPROVED) throw FirebaseFailure(AppError.NotAllowed)
-            val taken = documents.observeWhere("jobs", mapOf("providerId" to uid)).first()
+            val taken = documents.observeWhere("jobs", mapOf("providerId" to uid), among = "status" to CURRENT_STATES).first()
             if (taken.any { (id, data) -> jobOf(id, data).keepsBusy(uid) }) throw FirebaseFailure(AppError.Invalid(Problem.BUSY))
             val trip = Trip(
                 id = uid, providerId = uid, providerName = provider.businessName,

@@ -36,6 +36,7 @@ import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.VehicleStatus
 import com.towalong.app.model.distanceKmTo
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -201,10 +202,25 @@ class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true,
     }.distinctUntilChanged()
 
     override fun observeMyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
-        db.jobs.filter { it.customerId == db.me || it.providerId == db.me || it.offeredTo == db.me }
+        db.jobs.filter { !it.status.isFinished && (it.customerId == db.me || it.providerId == db.me || it.offeredTo == db.me) }
             .sortedByDescending { it.createdAt }
             .map { it.withContact(db.me) }
     }.expiring(clock).map { Outcome.Success(it) }.distinctUntilChanged()
+
+    override fun observeHistory(from: Instant, until: Instant): Flow<Outcome<List<Job>>> = db.map { db ->
+        db.jobs.filter { (it.customerId == db.me || it.providerId == db.me) && it.createdAt >= from && it.createdAt < until }
+            .sortedByDescending { it.createdAt }
+            .map { it.withContact(db.me) }
+    }.expiring(clock).map { jobs -> Outcome.Success(jobs.filter { it.status.isFinished }) }.distinctUntilChanged()
+
+    override fun observeJob(jobId: String): Flow<Outcome<Job?>> = db.map { db ->
+        db.jobs.filter { it.id == jobId && (it.customerId == db.me || it.providerId == db.me || it.offeredTo == db.me) }
+            .map { it.withContact(db.me) }
+    }.expiring(clock).map { Outcome.Success(it.firstOrNull()) }.distinctUntilChanged()
+
+    override fun observeRepeatOf(jobId: String): Flow<Outcome<Job?>> = db.map { db ->
+        db.jobs.filter { it.customerId == db.me && it.request.repeatOf == jobId }
+    }.expiring(clock).map { jobs -> Outcome.Success(jobs.maxByOrNull { it.createdAt }) }.distinctUntilChanged()
 
     override fun observeNearbyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
         val provider = db.profile.provider

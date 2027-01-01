@@ -20,6 +20,7 @@ import com.towalong.app.designsystem.gallery.DesignSystemGallery
 import com.towalong.app.feature.account.AccountScreen
 import com.towalong.app.feature.drive.DriveScreen
 import com.towalong.app.feature.jobs.BookingRequests
+import com.towalong.app.feature.jobs.HistoryScreen
 import com.towalong.app.feature.jobs.JobDetailScreen
 import com.towalong.app.feature.jobs.JobsScreen
 import com.towalong.app.feature.jobs.RequestsMapScreen
@@ -46,6 +47,8 @@ import towalong.core.designsystem.generated.resources.Res
 @Serializable internal data object GalleryRoute
 
 @Serializable internal data object RequestsMapRoute
+
+@Serializable internal data object HistoryRoute
 
 @Serializable internal data class JobRoute(val jobId: String)
 
@@ -87,7 +90,7 @@ internal fun MainScaffold(isCompany: Boolean) {
     ) {
         NavHost(navigation, startDestination = tabs.first().route) {
             composable<RequestRoute> { RequestScreen(onOpenJob = openJob) }
-            composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob, onOpenMap = openMap) }
+            composable<JobsRoute> { JobsScreen(isCompany, onOpenJob = openJob) }
             composable<DriveRoute> { DriveScreen(onOpenMap = openMap, bookings = { BookingRequests(openJob) }) }
             composable<RequestsMapRoute> { RequestsMapScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
             composable<SettingsRoute> {
@@ -99,8 +102,10 @@ internal fun MainScaffold(isCompany: Boolean) {
                 // The component gallery is a development aid, so only demo builds link to it.
                 AccountScreen(
                     onOpenGallery = if (demoMode) ({ navigation.navigate(GalleryRoute) }) else null,
+                    onOpenHistory = { navigation.navigate(HistoryRoute) },
                 )
             }
+            composable<HistoryRoute> { HistoryScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
             composable<JobRoute> { entry ->
                 JobDetailScreen(
                     entry.toRoute<JobRoute>().jobId,

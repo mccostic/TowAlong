@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.monthCells
+import com.towalong.app.designsystem.rememberNow
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.designsystem.timeSlots
@@ -88,6 +89,35 @@ fun TowAlongDateTimeField(
     }
 }
 
+/** A day, chosen from those in [allowed] on a calendar over the whole screen. */
+@Composable
+fun TowAlongDateField(
+    label: String,
+    value: LocalDate,
+    allowed: ClosedRange<LocalDate>,
+    onChange: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+) {
+    var open by remember { mutableStateOf(false) }
+    val shown = stringResource(Res.string.full_date, value.month.title(), value.day, value.year)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs)) {
+        TowAlongText(label, role = TextRole.Label)
+        TowAlongRouteCard(listOf(RouteStop(label, shown, shown, onClick = { open = true })))
+    }
+    if (open) {
+        var month by remember { mutableStateOf(LocalDate(value.year, value.month, 1)) }
+        val today = rememberNow().value.toLocalDateTime(zone).date
+        TowAlongFullScreen(label, { open = false }) {
+            TowAlongSheetHeader(label, { open = false })
+            Calendar(month, value, today, allowed, onMonth = { month = it }) {
+                open = false
+                onChange(it)
+            }
+        }
+    }
+}
+
 @Composable
 private fun DateTimePicker(
     value: Instant?,
@@ -114,6 +144,8 @@ private fun DateTimePicker(
             month,
             date,
             today,
+            // Nothing past, and as far ahead as anyone likes.
+            today..LocalDate(9999, 12, 31),
             onMonth = { month = it },
             onDay = {
                 date = it
@@ -176,14 +208,22 @@ private fun DateTimePicker(
 }
 
 @Composable
-private fun Calendar(month: LocalDate, selected: LocalDate, today: LocalDate, onMonth: (LocalDate) -> Unit, onDay: (LocalDate) -> Unit) {
+private fun Calendar(
+    month: LocalDate,
+    selected: LocalDate,
+    today: LocalDate,
+    /** The days that can be chosen. */
+    allowed: ClosedRange<LocalDate>,
+    onMonth: (LocalDate) -> Unit,
+    onDay: (LocalDate) -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = TowAlong.spacing.lg)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TowAlongIconButton(
                 TowAlongIcons.ChevronLeft,
                 stringResource(Res.string.previous_month),
                 { onMonth(month.minus(DatePeriod(months = 1))) },
-                enabled = month > today,
+                enabled = month > allowed.start,
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TowAlongText(
@@ -197,9 +237,12 @@ private fun Calendar(month: LocalDate, selected: LocalDate, today: LocalDate, on
                     role = TextRole.Subtitle,
                 )
             }
-            TowAlongIconButton(TowAlongIcons.ChevronRight, stringResource(Res.string.next_month), {
-                onMonth(month.plus(DatePeriod(months = 1)))
-            })
+            TowAlongIconButton(
+                TowAlongIcons.ChevronRight,
+                stringResource(Res.string.next_month),
+                { onMonth(month.plus(DatePeriod(months = 1))) },
+                enabled = month.plus(DatePeriod(months = 1)) <= allowed.endInclusive,
+            )
         }
         Row {
             stringArrayResource(Res.array.weekday_initials).forEach {
@@ -214,7 +257,7 @@ private fun Calendar(month: LocalDate, selected: LocalDate, today: LocalDate, on
                     if (day == null) {
                         Spacer(Modifier.weight(1f))
                     } else {
-                        Day(day, day == selected, day == today, past = day < today, Modifier.weight(1f)) { onDay(day) }
+                        Day(day, day == selected, day == today, off = day !in allowed, Modifier.weight(1f)) { onDay(day) }
                     }
                 }
                 repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
@@ -224,15 +267,15 @@ private fun Calendar(month: LocalDate, selected: LocalDate, today: LocalDate, on
 }
 
 @Composable
-private fun Day(day: LocalDate, chosen: Boolean, today: Boolean, past: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Day(day: LocalDate, chosen: Boolean, today: Boolean, off: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val spoken = stringResource(Res.string.month_day, day.month.title(), day.day)
     Box(
         modifier.height(TowAlong.sizes.controlMd)
-            .clickable(enabled = !past, role = Role.Button, onClick = onClick)
+            .clickable(enabled = !off, role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = spoken
                 selected = chosen
-                if (past) disabled()
+                if (off) disabled()
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -250,7 +293,7 @@ private fun Day(day: LocalDate, chosen: Boolean, today: Boolean, past: Boolean, 
                 role = TextRole.Label,
                 color = when {
                     chosen -> TowAlong.colors.onPrimary
-                    past -> TowAlong.colors.content.copy(alpha = 0.3f)
+                    off -> TowAlong.colors.content.copy(alpha = 0.3f)
                     else -> TowAlong.colors.content
                 },
             )

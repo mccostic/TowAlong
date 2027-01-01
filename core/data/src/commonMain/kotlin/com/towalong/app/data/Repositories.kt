@@ -15,6 +15,7 @@ import com.towalong.app.model.Trip
 import com.towalong.app.model.TripDraft
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.Truck
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 sealed interface Session {
@@ -75,8 +76,20 @@ interface TripRepository {
 }
 
 interface JobRepository {
-    /** Jobs where the signed-in user is the customer, the assigned provider or the booked provider. */
+    /**
+     * Jobs not yet over where the signed-in user is the customer, the assigned provider or the booked provider.
+     * One that has just run out of time is among them, as expired.
+     */
     fun observeMyJobs(): Flow<Outcome<List<Job>>>
+
+    /** The finished jobs the signed-in user asked for or took, of those asked for from [from] up to [until]. */
+    fun observeHistory(from: Instant, until: Instant): Flow<Outcome<List<Job>>>
+
+    /** One job, finished or not; null if there is none. */
+    fun observeJob(jobId: String): Flow<Outcome<Job?>>
+
+    /** The request the customer made to ask again for [jobId], if any. */
+    fun observeRepeatOf(jobId: String): Flow<Outcome<Job?>>
 
     /** Open jobs an available, approved provider could take right now. */
     fun observeNearbyJobs(): Flow<Outcome<List<Job>>>

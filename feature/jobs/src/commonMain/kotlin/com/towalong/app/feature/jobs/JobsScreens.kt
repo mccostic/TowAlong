@@ -2,15 +2,19 @@ package com.towalong.app.feature.jobs
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +36,7 @@ import com.towalong.app.designsystem.components.TowAlongRating
 import com.towalong.app.designsystem.components.TowAlongRatingSummary
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonListItem
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
@@ -65,43 +70,68 @@ import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
 
 @Composable
-fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, onOpenMap: () -> Unit = {}, viewModel: JobsViewModel = koinViewModel()) {
+fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     TowAlongScaffold(topBar = {
         TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs))
     }) {
-        TowAlongScreen {
-            val jobs = state.jobs
-            // With no list to show, the reason stays on the page.
-            if (jobs != null) AppErrorBanner(state.error)
-            if (jobs == null) {
-                val error = state.error
-                if (error == null) {
-                    TowAlongLoading { repeat(3) { JobCardSkeleton() } }
-                } else {
-                    TowAlongAlert(error.message(), tone = Tone.Danger)
-                }
-                return@TowAlongScreen
-            }
-            // First, because a customer is waiting.
-            Bookings(state, onOpenJob)
-            if (isCompany && state.approved) {
-                OpenNearby(state, onOpenJob, onOpenMap)
-                TowAlongDivider()
-                TowAlongText(stringResource(Res.string.your_jobs), role = TextRole.Subtitle)
-            }
-            if (jobs.isEmpty()) {
-                TowAlongEmptyState(
-                    TowAlongIcons.List,
-                    stringResource(Res.string.no_jobs),
-                    if (isCompany) stringResource(Res.string.no_jobs_company) else stringResource(Res.string.no_jobs_customer),
+        // A company that could take a job now can look for one as a list or on a map.
+        val canLook = isCompany && state.approved && state.availability == Availability.AVAILABLE
+        var view by rememberSaveable { mutableStateOf(JobsView.LIST) }
+        Column(Modifier.fillMaxSize()) {
+            if (canLook) {
+                TowAlongSegmentedControl(
+                    JobsView.entries,
+                    view,
+                    { stringResource(if (it == JobsView.MAP) Res.string.map else Res.string.list_view) },
+                    { view = it },
+                    Modifier.padding(horizontal = TowAlong.spacing.lg, vertical = TowAlong.spacing.sm),
                 )
             }
-            val (finished, active) = (jobs - state.bookings.toSet()).partition { it.status.isFinished }
-            active.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
-            if (finished.isNotEmpty()) TowAlongText(stringResource(Res.string.finished), role = TextRole.Subtitle)
-            finished.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+            if (canLook && view == JobsView.MAP) {
+                RequestsMap(onOpenJob, Modifier.weight(1f).fillMaxWidth())
+            } else {
+                CurrentJobs(isCompany, state, onOpenJob)
+            }
         }
+    }
+}
+
+private enum class JobsView { LIST, MAP }
+
+/** What there is to do: bookings, what could be taken, and what is under way. Finished jobs are in the history. */
+@Composable
+private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String) -> Unit) {
+    TowAlongScreen {
+        val jobs = state.jobs
+        // With no list to show, the reason stays on the page.
+        if (jobs != null) AppErrorBanner(state.error)
+        if (jobs == null) {
+            val error = state.error
+            if (error == null) {
+                TowAlongLoading { repeat(3) { JobCardSkeleton() } }
+            } else {
+                TowAlongAlert(error.message(), tone = Tone.Danger)
+            }
+            return@TowAlongScreen
+        }
+        // First, because a customer is waiting.
+        Bookings(state, onOpenJob)
+        if (isCompany && state.approved) {
+            OpenNearby(state, onOpenJob)
+            TowAlongDivider()
+            TowAlongText(stringResource(Res.string.your_jobs), role = TextRole.Subtitle)
+        }
+        // One that has only run out of time is over too.
+        val current = jobs.filterNot { it.status.isFinished }
+        if (current.isEmpty()) {
+            TowAlongEmptyState(
+                TowAlongIcons.List,
+                stringResource(Res.string.no_jobs),
+                stringResource(Res.string.no_current_jobs_help),
+            )
+        }
+        (current - state.bookings.toSet()).forEach { job -> JobCard(job) { onOpenJob(job.id) } }
     }
 }
 
@@ -123,19 +153,10 @@ private fun Bookings(state: JobsState, onOpenJob: (String) -> Unit) {
 
 /** What a company could take now, around where it said it is. */
 @Composable
-private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit, onOpenMap: () -> Unit) {
+private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit) {
     TowAlongText(stringResource(Res.string.open_nearby), role = TextRole.Subtitle)
     val at = state.at
     val nearby = state.nearby
-    if (state.availability == Availability.AVAILABLE) {
-        TowAlongButton(
-            stringResource(Res.string.see_on_map),
-            onOpenMap,
-            Modifier.fillMaxWidth(),
-            variant = ButtonVariant.Outline,
-            icon = TowAlongIcons.Pin,
-        )
-    }
     when {
         state.availability == Availability.NOT_AVAILABLE ->
             TowAlongText(stringResource(Res.string.nearby_off), muted = true)

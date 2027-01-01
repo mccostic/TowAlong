@@ -33,57 +33,63 @@ import towalong.core.designsystem.generated.resources.Res
 
 /** The open requests around where the company is: a car at each pick-up, its details below once pressed. */
 @Composable
-fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel: RequestsMapViewModel = koinViewModel()) {
+fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit) {
+    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.requests_around), onBack = onBack) }) {
+        RequestsMap(onOpenJob, Modifier.fillMaxSize())
+    }
+}
+
+/** The map and what goes with it, for the screen above and the Jobs tab. */
+@Composable
+internal fun RequestsMap(onOpenJob: (String) -> Unit, modifier: Modifier = Modifier, viewModel: RequestsMapViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onIntent = viewModel::onIntent
-    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.requests_around), onBack = onBack) }) {
-        Column(Modifier.fillMaxSize()) {
-            val at = state.at
-            val requests = state.requests.orEmpty()
-            val spacing = TowAlong.spacing
-            Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm), Arrangement.spacedBy(spacing.sm)) {
-                AppErrorBanner(state.error)
-                if (state.located) {
-                    PlaceField(
-                        stringResource(Res.string.take_jobs_near),
-                        stringResource(Res.string.choose_where),
-                        at,
-                        trailing = at?.let { { JobRadius(it, state.radiusKm) { km -> onIntent(RequestsMapIntent.Look(it, km)) } } },
-                    ) { onIntent(RequestsMapIntent.Look(it, state.radiusKm)) }
-                }
-                if (at != null) {
-                    TowAlongText(
-                        if (state.requests ==
-                            null
-                        ) {
-                            stringResource(Res.string.looking_for_requests)
-                        } else {
-                            stringResource(Res.string.requests_found, requests.size, state.radiusKm)
-                        },
-                        muted = true,
-                    )
-                }
+    Column(modifier) {
+        val at = state.at
+        val requests = state.requests.orEmpty()
+        val spacing = TowAlong.spacing
+        Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm), Arrangement.spacedBy(spacing.sm)) {
+            AppErrorBanner(state.error)
+            if (state.located) {
+                PlaceField(
+                    stringResource(Res.string.take_jobs_near),
+                    stringResource(Res.string.choose_where),
+                    at,
+                    trailing = at?.let { { JobRadius(it, state.radiusKm) { km -> onIntent(RequestsMapIntent.Look(it, km)) } } },
+                ) { onIntent(RequestsMapIntent.Look(it, state.radiusKm)) }
             }
-            if (at == null) return@Column
-            val pins = requests.map { job ->
-                // Each car points the way it is to be taken.
-                val heading = job.request.pickup.location.headingTo(job.request.dropoff.location)
-                MapPin(job.id, job.request.pickup.location, job.request.pickup.name, heading, job.id == state.selectedId)
-            }
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                AreaMap(at.location, state.radiusKm, pins, { onIntent(RequestsMapIntent.Select(it)) }, Modifier.fillMaxSize()) {
-                    // Without a map the requests are still here to be read.
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(spacing.lg),
-                        Arrangement.spacedBy(spacing.sm),
+            if (at != null) {
+                TowAlongText(
+                    if (state.requests ==
+                        null
                     ) {
-                        requests.forEach { job -> JobCard(job, weightOf(job)) { onOpenJob(job.id) } }
-                    }
+                        stringResource(Res.string.looking_for_requests)
+                    } else {
+                        stringResource(Res.string.requests_found, requests.size, state.radiusKm)
+                    },
+                    muted = true,
+                )
+            }
+        }
+        if (at == null) return@Column
+        val pins = requests.map { job ->
+            // Each car points the way it is to be taken.
+            val heading = job.request.pickup.location.headingTo(job.request.dropoff.location)
+            MapPin(job.id, job.request.pickup.location, job.request.pickup.name, heading, job.id == state.selectedId)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+            AreaMap(at.location, state.radiusKm, pins, { onIntent(RequestsMapIntent.Select(it)) }, Modifier.fillMaxSize()) {
+                // Without a map the requests are still here to be read.
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(spacing.lg),
+                    Arrangement.spacedBy(spacing.sm),
+                ) {
+                    requests.forEach { job -> JobCard(job, weightOf(job)) { onOpenJob(job.id) } }
                 }
             }
-            if (requests.isNotEmpty()) {
-                Box(Modifier.padding(spacing.lg)) { PickedRequest(requests, state.selectedId, onOpenJob) }
-            }
+        }
+        if (requests.isNotEmpty()) {
+            Box(Modifier.padding(spacing.lg)) { PickedRequest(requests, state.selectedId, onOpenJob) }
         }
     }
 }

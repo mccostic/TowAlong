@@ -373,4 +373,13 @@
     <string name="custom_radius">Rayon personnalisé</string>
     <string name="suggested_radius">Rayon suggéré (%1$s km)</string>
     <string name="apply">Appliquer</string>
+    <string name="full_date">%2$s %1$s %3$s</string>
+    <string name="job_history">Historique des travaux</string>
+    <string name="job_history_help">Travaux livrés, annulés et expirés</string>
+    <string name="history_from">Du</string>
+    <string name="history_to">Au</string>
+    <string name="history_limit">Un an à la fois au plus, selon la date de la demande.</string>
+    <string name="history_empty">Rien de terminé entre ces dates</string>
+    <string name="history_empty_help">Essayez d’autres dates.</string>
+    <string name="no_current_jobs_help">Les travaux terminés sont sous Compte, dans Historique des travaux.</string>
 </resources>

@@ -40,13 +40,22 @@ internal interface DocumentSdk {
 
     /**
      * The documents of [collection] whose fields equal [equals], by id, again when any changes. Silent until
-     * there is something in the cache or the server has answered.
+     * there is something in the cache or the server has answered. [among] further asks for a field to be one of
+     * several values, and [between] for a number field to be within bounds.
      */
-    fun observeWhere(collection: String, equals: Map<String, Any> = emptyMap()): Flow<Map<String, Map<String, Any?>>>
+    fun observeWhere(
+        collection: String,
+        equals: Map<String, Any> = emptyMap(),
+        among: Pair<String, List<Any>>? = null,
+        between: Between? = null,
+    ): Flow<Map<String, Map<String, Any?>>>
 
     /** All of the writes happen, or none. */
     suspend fun write(writes: List<Write>)
 }
+
+/** [field] from [from] up to, not including, [until]. */
+internal data class Between(val field: String, val from: Long, val until: Long)
 
 internal sealed interface Write {
     val path: String
