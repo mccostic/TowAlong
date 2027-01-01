@@ -23,6 +23,7 @@ object TowAlongIcons {
     val FullScreen = icon("FullScreen", "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5")
     val FitAll = icon("FitAll", "M4 4l5 5 M9 5v4H5 M20 4l-5 5 M15 5v4h4 M4 20l5-5 M5 15h4v4 M20 20l-5-5 M19 15h-4v4")
     val Check = icon("Check", "M5 13l4 4L19 7")
+    val Edit = icon("Edit", "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4")
     val Search = icon("Search", "M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M21 21l-4.6-4.6")
     val Close = icon("Close", "M6 6l12 12 M18 6L6 18")
     val Pin = icon("Pin", "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0")

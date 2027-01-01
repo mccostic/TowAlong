@@ -172,8 +172,10 @@ private fun NearbyNow(company: ProviderDetails, onIntent: (SettingsIntent) -> Un
     val radius = company.availableRadiusKm
     TowAlongText(stringResource(Res.string.nearby_now), role = TextRole.Subtitle)
     TowAlongText(stringResource(Res.string.nearby_help), muted = true)
-    PlaceField(stringResource(Res.string.take_jobs_near), stringResource(Res.string.choose_where), at) {
-        onIntent(SettingsIntent.SetAvailability(it, radius))
-    }
-    if (at != null) JobRadius(at, radius) { onIntent(SettingsIntent.SetAvailability(at, it)) }
+    PlaceField(
+        stringResource(Res.string.take_jobs_near),
+        stringResource(Res.string.choose_where),
+        at,
+        trailing = at?.let { { JobRadius(it, radius) { km -> onIntent(SettingsIntent.SetAvailability(it, km)) } } },
+    ) { onIntent(SettingsIntent.SetAvailability(it, radius)) }
 }

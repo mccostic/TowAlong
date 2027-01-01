@@ -41,12 +41,18 @@ import towalong.core.designsystem.generated.resources.Res
 /** One end of what the search screen is filling in. */
 private data class End(val label: String, val placeholder: String, val place: Place?)
 
-/** One place, chosen on the search screen. */
+/** One place, chosen on the search screen. [trailing] sits at the end of the field, for something about the place. */
 @Composable
-fun PlaceField(label: String, placeholder: String, selected: Place?, onSelect: (Place?) -> Unit) {
+fun PlaceField(
+    label: String,
+    placeholder: String,
+    selected: Place?,
+    trailing: (@Composable () -> Unit)? = null,
+    onSelect: (Place?) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     TowAlongText(label, role = TextRole.Label)
-    TowAlongRouteCard(listOf(RouteStop(label, selected?.name, placeholder, onClick = { open = true })))
+    TowAlongRouteCard(listOf(RouteStop(label, selected?.name, placeholder, onClick = { open = true }, trailing = trailing)))
     if (open) {
         SearchScreen(stringResource(Res.string.location), listOf(End(label, placeholder, selected)), 0, { onSelect(it.single()) }) {
             open =
