@@ -1,6 +1,5 @@
 package com.towalong.app.feature.jobs
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TowAlongScaffold
-import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.patterns.JobCard
@@ -51,7 +48,7 @@ internal fun RequestsMap(onOpenJob: (String) -> Unit, modifier: Modifier = Modif
     val requests = state.requests.orEmpty()
     val spacing = TowAlong.spacing
 
-    // Where to look, and how many were found there.
+    // Where to look.
     val search: @Composable ColumnScope.() -> Unit = {
         AppErrorBanner(state.error)
         if (state.located) {
@@ -60,11 +57,8 @@ internal fun RequestsMap(onOpenJob: (String) -> Unit, modifier: Modifier = Modif
                 stringResource(Res.string.choose_where),
                 at,
                 trailing = at?.let { { JobRadius(it, state.radiusKm) { km -> onIntent(RequestsMapIntent.Look(it, km)) } } },
+                titled = false,
             ) { onIntent(RequestsMapIntent.Look(it, state.radiusKm)) }
-        }
-        if (at != null) {
-            val found = state.requests?.let { stringResource(Res.string.requests_found, requests.size, state.radiusKm) }
-            TowAlongText(found ?: stringResource(Res.string.looking_for_requests), muted = true)
         }
     }
 
@@ -89,12 +83,7 @@ internal fun RequestsMap(onOpenJob: (String) -> Unit, modifier: Modifier = Modif
     Box(modifier.clipToBounds()) {
         AreaMap(at.location, state.radiusKm, pins, { onIntent(RequestsMapIntent.Select(it)) }, Modifier.fillMaxSize())
         Column(Modifier.padding(spacing.md), Arrangement.spacedBy(spacing.sm)) {
-            val shape = RoundedCornerShape(TowAlong.shapes.lg)
-            Column(
-                Modifier.fillMaxWidth().background(TowAlong.colors.surface, shape).padding(spacing.md),
-                Arrangement.spacedBy(spacing.sm),
-                content = search,
-            )
+            search()
             PickedRequest(requests, state.selectedId, onOpenJob)
         }
     }
