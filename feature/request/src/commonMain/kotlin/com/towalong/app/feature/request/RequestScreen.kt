@@ -59,11 +59,13 @@ import com.towalong.app.maps.TruckMark
 import com.towalong.app.maps.TrucksMap
 import com.towalong.app.maps.isTrucksMapShown
 import com.towalong.app.model.DocumentFile
+import com.towalong.app.model.Place
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.VehicleSize
 import com.towalong.app.model.VehicleStatus
+import com.towalong.app.model.distanceKmTo
 import com.towalong.app.mvi.CollectEffects
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
@@ -349,10 +351,10 @@ private fun SummaryStep(state: RequestState, onIntent: (RequestIntent) -> Unit) 
                 if (picked == null) {
                     TowAlongText(stringResource(Res.string.tap_a_truck), muted = true)
                 } else {
-                    MatchCard(picked, state.busy, onIntent)
+                    MatchCard(picked, form, state.busy, onIntent)
                 }
             } else {
-                matches.forEach { MatchCard(it, state.busy, onIntent) }
+                matches.forEach { MatchCard(it, form, state.busy, onIntent) }
             }
         }
     }
@@ -463,6 +465,12 @@ private enum class TrucksView { MAP, LIST }
 @Composable
 private fun TrucksView.label() = stringResource(if (this == TrucksView.MAP) Res.string.map else Res.string.list_view)
 
+/** A listing saved without its town has the town of the customer's own [end] when the two are close enough to share it. */
+private fun Place.town(end: Place?): String =
+    city.ifEmpty { end?.takeIf { it.location.distanceKmTo(location) <= SAME_TOWN_KM }?.city.orEmpty() }.ifEmpty { name }
+
+private const val SAME_TOWN_KM = 5.0
+
 /** [MatchCard] while trucks are being looked for. */
 @Composable
 private fun MatchCardSkeleton() {
@@ -474,7 +482,7 @@ private fun MatchCardSkeleton() {
 }
 
 @Composable
-private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent) -> Unit) {
+private fun MatchCard(match: TripMatch, form: RequestForm, busy: Boolean, onIntent: (RequestIntent) -> Unit) {
     val trip = match.trip
     TowAlongCard {
         TowAlongListItem(
@@ -485,8 +493,8 @@ private fun MatchCard(match: TripMatch, busy: Boolean, onIntent: (RequestIntent)
         )
         TowAlongRatingSummary(trip.rating.tenths, trip.rating.count)
         // Towns only: where a truck sets off and ends up can be someone's home.
-        val from = trip.origin.city.ifEmpty { trip.origin.name }
-        val to = trip.destination.city.ifEmpty { trip.destination.name }
+        val from = trip.origin.town(form.pickup)
+        val to = trip.destination.town(form.dropoff)
         TowAlongText(stringResource(Res.string.heading_now, from, to))
         TowAlongButton(stringResource(Res.string.book_truck), {
             onIntent(RequestIntent.Book(match))
