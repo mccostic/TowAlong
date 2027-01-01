@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +32,9 @@ import towalong.core.designsystem.generated.resources.Res
 
 /** Going from one network to another looks for a moment like having none. */
 private val GRACE = 2.seconds
+
+/** Whether there is no connection, for what shows that something is on its way. */
+internal val LocalOffline = compositionLocalOf { false }
 
 /** [content], with a bar above it for as long as [offline]: every screen says so, whatever it is waiting for. */
 @Composable
@@ -53,6 +58,8 @@ fun TowAlongOfflineFrame(offline: Boolean, content: @Composable () -> Unit) {
             )
         }
         // The bar has taken the status bar's room, so what is below doesn't leave it again.
-        Box(Modifier.weight(1f).then(if (shown) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) { content() }
+        Box(Modifier.weight(1f).then(if (shown) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+            CompositionLocalProvider(LocalOffline provides shown, content = content)
+        }
     }
 }
