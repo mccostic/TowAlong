@@ -59,20 +59,18 @@ import towalong.core.designsystem.generated.resources.Res
 @Composable
 fun DriveScreen(
     onBack: (() -> Unit)? = null,
-    onOpenMap: () -> Unit = {},
     /** Customers waiting for an answer, which another feature shows. */
     bookings: @Composable () -> Unit = {},
     viewModel: DriveViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DriveContent(state, onBack, onOpenMap, viewModel::onIntent, bookings)
+    DriveContent(state, onBack, viewModel::onIntent, bookings)
 }
 
 @Composable
 internal fun DriveContent(
     state: DriveState,
     onBack: (() -> Unit)?,
-    onOpenMap: () -> Unit,
     onIntent: (DriveIntent) -> Unit,
     bookings: @Composable () -> Unit = {},
 ) {
@@ -114,7 +112,7 @@ internal fun DriveContent(
             }
             if (provider.status == ProviderStatus.APPROVED) {
                 bookings()
-                Dashboard(state, onOpenMap, onIntent)
+                Dashboard(state, onIntent)
             } else {
                 TowAlongAlert(
                     stringResource(Res.string.in_review_alert),
@@ -226,7 +224,7 @@ private fun DocumentRow(kind: DocumentKind, chosen: DocumentFile?, onChoose: (Do
 }
 
 @Composable
-private fun Dashboard(state: DriveState, onOpenMap: () -> Unit, onIntent: (DriveIntent) -> Unit) {
+private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
     val availability = state.availability
     when (availability) {
         Availability.NOT_AVAILABLE -> {
@@ -251,13 +249,6 @@ private fun Dashboard(state: DriveState, onOpenMap: () -> Unit, onIntent: (Drive
 
         Availability.AVAILABLE -> Unit
     }
-    TowAlongButton(
-        stringResource(Res.string.requests_around_map),
-        onOpenMap,
-        Modifier.fillMaxWidth(),
-        variant = ButtonVariant.Outline,
-        icon = TowAlongIcons.Pin,
-    )
     TowAlongText(stringResource(Res.string.heading_somewhere), role = TextRole.Subtitle)
     val trips = state.trips
     val listed = trips?.firstOrNull()

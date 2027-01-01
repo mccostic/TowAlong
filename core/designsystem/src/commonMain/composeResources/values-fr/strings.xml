@@ -330,9 +330,6 @@
         <item>V</item>
         <item>S</item>
     </string-array>
-    <string name="requests_around">Demandes autour de vous</string>
-    <string name="requests_around_map">Voir les demandes sur la carte</string>
-    <string name="see_on_map">Voir sur la carte</string>
     <string name="job_expired">Expirée : aucun camion ne l'a prise</string>
     <string name="request_again">Redemander</string>
     <string name="request_again_help">Tout est conservé. Choisissez seulement une nouvelle heure.</string>

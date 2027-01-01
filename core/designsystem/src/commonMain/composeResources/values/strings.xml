@@ -330,9 +330,6 @@
         <item>F</item>
         <item>S</item>
     </string-array>
-    <string name="requests_around">Requests around you</string>
-    <string name="requests_around_map">Requests around you on a map</string>
-    <string name="see_on_map">See them on a map</string>
     <string name="job_expired">Expired: no truck took it</string>
     <string name="request_again">Request again</string>
     <string name="request_again_help">Everything is kept. Just pick a new time.</string>

@@ -14,8 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.towalong.app.designsystem.components.TowAlongScaffold
-import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.patterns.JobCard
 import com.towalong.app.designsystem.theme.TowAlong
@@ -31,15 +29,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
 
-/** The open requests around where the company is: a car at each pick-up, its details below once pressed. */
-@Composable
-fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit) {
-    TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.requests_around), onBack = onBack) }) {
-        RequestsMap(onOpenJob, Modifier.fillMaxSize())
-    }
-}
-
-/** The map and what goes with it, for the screen above and the Jobs tab. */
+/** The open requests around where the company is, on a map: a car at each pick-up, its details once pressed. */
 @Composable
 internal fun RequestsMap(onOpenJob: (String) -> Unit, modifier: Modifier = Modifier, viewModel: RequestsMapViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
