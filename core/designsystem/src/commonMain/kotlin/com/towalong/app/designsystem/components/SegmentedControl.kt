@@ -2,6 +2,7 @@ package com.towalong.app.designsystem.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +49,38 @@ fun <T> TowAlongSegmentedControl(
                     color = if (on) LocalContentColor.current else TowAlong.colors.contentMuted,
                     align = TextAlign.Center,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Two to four equal options to answer a question with, as on a form: each its own box, the one picked filled and
+ * outlined in the brand's colour. To switch what is shown, use [TowAlongSegmentedControl].
+ */
+@Composable
+fun <T> TowAlongSegmentedChoice(
+    options: List<T>,
+    selected: T?,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(TowAlong.shapes.md)
+    Row(modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(TowAlong.spacing.sm)) {
+        options.forEach { option ->
+            val on = option == selected
+            Box(
+                Modifier.weight(1f)
+                    .defaultMinSize(minHeight = TowAlong.sizes.touchTarget)
+                    .clip(shape)
+                    .background(if (on) TowAlong.colors.primaryMuted else TowAlong.colors.surface)
+                    .border(TowAlong.sizes.focusBorder, if (on) TowAlong.colors.primary else TowAlong.colors.borderStrong, shape)
+                    .selectable(on, role = Role.RadioButton) { onSelect(option) }
+                    .padding(horizontal = TowAlong.spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                TowAlongText(label(option), role = TextRole.Label, align = TextAlign.Center)
             }
         }
     }
