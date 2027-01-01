@@ -187,6 +187,7 @@
     <string name="match_summary">%1$s · environ %2$s min de plus</string>
     <string name="asking">Demande %1$s $</string>
     <string name="heading_now">%1$s → %2$s, départ maintenant</string>
+    <string name="within_now">Remorquage à %1$s, départ maintenant</string>
     <string name="book_truck">Réserver ce camion</string>
     <string name="list_failed">Impossible de charger la liste. Tapez la valeur dans la recherche.</string>
     <string name="jobs_title">Travaux</string>

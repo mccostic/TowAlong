@@ -187,6 +187,7 @@
     <string name="match_summary">%1$s · about %2$s min added</string>
     <string name="asking">Asking $%1$s</string>
     <string name="heading_now">%1$s → %2$s, heading out now</string>
+    <string name="within_now">Towing within %1$s, heading out now</string>
     <string name="book_truck">Book this truck</string>
     <string name="list_failed">Couldn't load the list. Type it in the search box instead.</string>
     <string name="jobs_title">Jobs</string>
