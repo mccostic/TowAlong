@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.towalong.app.designsystem.theme.LocalContentColor
@@ -23,6 +24,8 @@ fun TowAlongText(
     color: Color = Color.Unspecified,
     align: TextAlign = TextAlign.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
+    /** Heavier than the role's own weight, for a heading that has to stand out at a smaller size. */
+    bold: Boolean = false,
 ) {
     val type = TowAlong.typography
     val style = when (role) {
@@ -44,7 +47,7 @@ fun TowAlongText(
     BasicText(
         text = text,
         modifier = if (isHeading) modifier.semantics { heading() } else modifier,
-        style = style.copy(color = resolved, textAlign = align),
+        style = style.copy(color = resolved, textAlign = align, fontWeight = if (bold) FontWeight.Bold else style.fontWeight),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
