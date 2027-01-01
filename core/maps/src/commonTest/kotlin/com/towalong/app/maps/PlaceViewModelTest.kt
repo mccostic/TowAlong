@@ -1,6 +1,7 @@
 package com.towalong.app.maps
 
 import com.towalong.app.data.DeviceLocation
+import com.towalong.app.data.PlaceSearch
 import com.towalong.app.data.TownPlaces
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
@@ -63,6 +64,13 @@ class PlaceViewModelTest {
 
     @Test
     fun aCustomerCannotChooseAPlaceWithoutAPostalCode() = runTest(dispatcher) {
+        // A maps account has postal codes; there is none at this spot.
+        val model = PlaceViewModel(
+            object : PlaceSearch by TownPlaces {
+                override val knowsPostcodes = true
+            },
+            refused,
+        )
         model.onIntent(PlaceIntent.Opened(needsPostcode = true))
         model.onIntent(PlaceIntent.PickedOnMap(spot))
         advanceUntilIdle()

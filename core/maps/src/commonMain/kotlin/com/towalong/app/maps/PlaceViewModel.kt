@@ -118,7 +118,7 @@ class PlaceViewModel(private val search: PlaceSearch, private val location: Devi
 
     private fun choose(found: Outcome<Place>) {
         when (found) {
-            is Outcome.Success -> if (state.value.needsPostcode && !found.value.hasPostcode) {
+            is Outcome.Success -> if (state.value.needsPostcode && search.knowsPostcodes && !found.value.hasPostcode) {
                 mutate(PlaceMutation.NoPostcode)
             } else {
                 mutate(PlaceMutation.Done)

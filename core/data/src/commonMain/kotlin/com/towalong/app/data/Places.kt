@@ -13,6 +13,9 @@ data class PlaceSuggestion(val id: String, val name: String, val detail: String 
 
 /** Finding places by typing, or from where the phone is. */
 interface PlaceSearch {
+    /** Whether places come with their postal codes, so that one can be asked for. */
+    val knowsPostcodes: Boolean get() = true
+
     suspend fun suggest(query: String, near: LatLng? = null): Outcome<List<PlaceSuggestion>>
     suspend fun resolve(suggestion: PlaceSuggestion): Outcome<Place>
     suspend fun placeAt(location: LatLng): Outcome<Place>
@@ -53,14 +56,15 @@ interface DeviceLocation {
 
 /** The built-in New Brunswick towns, for when there is no maps account configured. */
 object TownPlaces : PlaceSearch, Router {
+    override val knowsPostcodes = false
+
     override suspend fun suggest(query: String, near: LatLng?) = Outcome.Success(
         RoadNetwork.towns.filter { it.name.contains(query.trim(), ignoreCase = true) }
             .take(5)
             .map { PlaceSuggestion(it.name, it.name, "New Brunswick", near?.distanceKmTo(it.location)) },
     )
 
-    // A stand-in code: these are whole towns, and a customer may only choose somewhere that has one.
-    override suspend fun resolve(suggestion: PlaceSuggestion) = Outcome.Success(RoadNetwork.town(suggestion.id).copy(postcode = "E1C 1A1"))
+    override suspend fun resolve(suggestion: PlaceSuggestion) = Outcome.Success(RoadNetwork.town(suggestion.id))
 
     override suspend fun placeAt(location: LatLng) = Outcome.Success(
         Place("Near " + RoadNetwork.towns.minBy { it.location.distanceKmTo(location) }.name, location),
