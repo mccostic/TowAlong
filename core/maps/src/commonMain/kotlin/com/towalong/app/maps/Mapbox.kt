@@ -18,6 +18,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.encodeURLPathPart
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -84,6 +85,17 @@ class Mapbox(private val http: HttpClient, private val logger: AppLogger, privat
     // The time allows for the traffic there is now.
     override suspend fun trip(from: Place, to: Place): Outcome<Trip> =
         directions("$DIRECTIONS-traffic", from, to, "full") { Trip(it.points(), it.duration.seconds) }
+
+    override suspend fun drivingTime(stops: List<LatLng>): Outcome<Duration> {
+        val through = stops.joinToString(";") { "${it.lng},${it.lat}" }
+        val found = fetch<RoadTimes, _>("$DIRECTIONS/$through", { parameter("overview", "false") }) { it }
+        return when (found) {
+            is Outcome.Failure -> found
+
+            is Outcome.Success -> found.value.routes.firstOrNull()?.let { Outcome.Success(it.duration.seconds) }
+                ?: Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE))
+        }
+    }
 
     private suspend fun <T> directions(url: String, from: Place, to: Place, overview: String, read: (Road) -> T): Outcome<T> {
         val ends = listOf(from, to).joinToString(";") { "${it.location.lng},${it.location.lat}" }
@@ -152,6 +164,15 @@ private data class Road(
 ) {
     fun points() = geometry.coordinates.map { (lng, lat) -> LatLng(lat, lng) }
 }
+
+@Serializable
+private data class RoadTimes(val routes: List<RoadTime> = emptyList())
+
+@Serializable
+private data class RoadTime(
+    /** Seconds. */
+    val duration: Double = 0.0,
+)
 
 @Serializable
 private data class Line(val coordinates: List<List<Double>>)

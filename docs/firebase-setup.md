@@ -223,6 +223,7 @@ is not pushed: it is kept in the repository's encrypted secrets, with the other 
 | `ANDROID_KEYSTORE_BASE64` | the key file as text: `base64 -i towalong-release.jks \| pbcopy` on a Mac |
 | `ANDROID_KEYSTORE_PASSWORD` | the key's password |
 | `MAPBOX_PUBLIC_TOKEN` | your public Mapbox token, `pk.…` |
+| `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_SERVICES_KEY` | only for [Google maps](maps.md) |
 | `FIREBASE_SERVICE_ACCOUNT` | the whole JSON key of a service account with the **Firebase App Distribution Admin** role only |
 
 The workflow expects the key's alias to be `towalong`, and one password for the store and the key, which is what

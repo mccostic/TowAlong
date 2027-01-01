@@ -51,6 +51,13 @@ class GoogleMapsServicesTest {
     }
 
     @Test
+    fun aDrivingTimeThroughSeveralStopsIsRead() = runTest {
+        val stops = listOf(moncton.location, fredericton.location, moncton.location)
+        val time = google("""{"routes":[{"duration":"7260s"}]}""").drivingTime(stops)
+        assertEquals(121L, (time as Outcome.Success).value.inWholeMinutes)
+    }
+
+    @Test
     fun noRoadAndRefusalsAreValues() = runTest {
         assertEquals(
             Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE)),

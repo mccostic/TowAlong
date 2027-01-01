@@ -22,6 +22,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -105,8 +106,36 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
 
     // The time allows for the traffic there is now.
     override suspend fun trip(from: Place, to: Place): Outcome<Trip> = directions(from, to, "HIGH_QUALITY", "TRAFFIC_AWARE") {
-        Trip(it.points(), (it.duration.removeSuffix("s").toDoubleOrNull() ?: 0.0).seconds)
+        Trip(it.points(), seconds(it.duration))
     }
+
+    // Only the time is asked for, and without today's traffic, which is the cheaper kind of request.
+    override suspend fun drivingTime(stops: List<LatLng>): Outcome<Duration> {
+        val found = safeApiCall("Maps", logger) {
+            http.post(ROUTES) {
+                header(KEY, key)
+                header(FIELDS, "routes.duration")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    TimeRequest(
+                        origin = Waypoint.at(stops.first()),
+                        destination = Waypoint.at(stops.last()),
+                        intermediates = stops.drop(1).dropLast(1).map { Waypoint.at(it) },
+                        travelMode = "DRIVE",
+                        routingPreference = "TRAFFIC_UNAWARE",
+                    ),
+                )
+            }.body<Times>()
+        }
+        return when (found) {
+            is Outcome.Failure -> found
+
+            is Outcome.Success -> found.value.routes.firstOrNull()?.let { Outcome.Success(seconds(it.duration)) }
+                ?: Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE))
+        }
+    }
+
+    private fun seconds(text: String): Duration = (text.removeSuffix("s").toDoubleOrNull() ?: 0.0).seconds
 
     private suspend fun <T> directions(from: Place, to: Place, quality: String, traffic: String, read: (GoogleRoad) -> T): Outcome<T> {
         val found = safeApiCall("Maps", logger) {
@@ -199,6 +228,24 @@ private data class RouteRequest(
     val routingPreference: String,
     val polylineQuality: String,
     val polylineEncoding: String,
+)
+
+@Serializable
+private data class TimeRequest(
+    val origin: Waypoint,
+    val destination: Waypoint,
+    val intermediates: List<Waypoint>,
+    val travelMode: String,
+    val routingPreference: String,
+)
+
+@Serializable
+private data class Times(val routes: List<Time> = emptyList())
+
+@Serializable
+private data class Time(
+    /** Such as "1234s". */
+    val duration: String = "0s",
 )
 
 @Serializable

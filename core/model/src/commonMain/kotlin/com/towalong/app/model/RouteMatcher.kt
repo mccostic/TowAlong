@@ -8,7 +8,7 @@ data class TripMatch(val trip: Trip, val addedMinutes: Int, val pickupOffRouteKm
  * The matching rules, run on the customer's phone against the trucks listed in Firestore.
  *
  * A listing counts until its driver stops it or its time is up: the app doesn't guess how far the truck has got.
- * Added time is an estimate (straight out and back) until a routing engine can give real driving times.
+ * The added time here is a first estimate (straight out and back), which the repository replaces with driving time by road.
  */
 object RouteMatcher {
     private const val DETOUR_SPEED_KMH = 60.0

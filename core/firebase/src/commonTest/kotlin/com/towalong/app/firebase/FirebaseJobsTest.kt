@@ -1,5 +1,6 @@
 package com.towalong.app.firebase
 
+import com.towalong.app.data.Router
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TownPlaces
 import com.towalong.app.model.AppError
@@ -24,6 +25,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -206,6 +208,22 @@ class FirebaseJobsTest {
         }
         documents.delete("trips/truck")
         assertEquals(listOf(1, 0), seen)
+    }
+
+    @Test
+    fun theAddedTimeIsWhatTheRoadsSay() = runTest {
+        seed()
+        auth.userId.value = "truck"
+        // Ten minutes for every leg driven: two more legs with the tow than without it.
+        val roads = object : Router by TownPlaces {
+            override suspend fun drivingTime(stops: List<LatLng>) = Outcome.Success((10 * (stops.size - 1)).minutes)
+        }
+        val listings = FirebaseTripRepository(auth, documents, Telemetry.None, roads, clock)
+        listings.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+
+        auth.userId.value = "customer"
+        val found = listings.observeMatches(request.copy(scheduledFor = null)).first() as Outcome.Success<List<TripMatch>>
+        assertEquals(20, found.value.single().addedMinutes)
     }
 
     @Test
