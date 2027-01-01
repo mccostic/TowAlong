@@ -28,10 +28,6 @@ data class JobsState(
     val bookings: List<Job> get() = jobs.orEmpty().filter { it.status == JobStatus.OPEN && it.offeredTo == me }
 }
 
-sealed interface JobsIntent {
-    data class Show(val onMap: Boolean) : JobsIntent
-}
-
 sealed interface JobsMutation {
     data class Shown(val onMap: Boolean) : JobsMutation
     data class Loaded(val jobs: List<Job>) : JobsMutation

@@ -64,7 +64,8 @@ class Mapbox(private val http: HttpClient, private val logger: AppLogger, privat
         }) {
             val (lng, lat) = it.features.first().geometry.coordinates
             session = Uuid.random().toString()
-            Place(suggestion.name, LatLng(lat, lng), it.features.first().city)
+            val found = it.features.first()
+            Place(suggestion.name, LatLng(lat, lng), found.city, found.postcode)
         }
 
     override suspend fun placeAt(location: LatLng): Outcome<Place> = fetch<Features, _>("$SEARCH/reverse", {
@@ -75,7 +76,12 @@ class Mapbox(private val http: HttpClient, private val logger: AppLogger, privat
     }) { found ->
         // The point stays exactly where the phone or pin was; only the name comes from Mapbox.
         val feature = found.features.firstOrNull()
-        Place(feature?.properties?.name ?: getString(Res.string.dropped_pin), location, feature?.city.orEmpty())
+        Place(
+            feature?.properties?.name ?: getString(Res.string.dropped_pin),
+            location,
+            feature?.city.orEmpty(),
+            feature?.postcode.orEmpty(),
+        )
     }
 
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
@@ -148,6 +154,7 @@ private data class Features(val features: List<Feature> = emptyList())
 @Serializable
 private data class Feature(val geometry: Point, val properties: Properties? = null) {
     val city: String get() = properties?.context?.let { (it.place ?: it.locality ?: it.district)?.name }.orEmpty()
+    val postcode: String get() = properties?.context?.postcode?.name.orEmpty()
 }
 
 @Serializable
@@ -158,7 +165,7 @@ private data class Properties(val name: String? = null, val context: Context? = 
 
 /** What a feature is part of. */
 @Serializable
-private data class Context(val place: Named? = null, val locality: Named? = null, val district: Named? = null)
+private data class Context(val place: Named? = null, val locality: Named? = null, val district: Named? = null, val postcode: Named? = null)
 
 @Serializable
 private data class Named(val name: String? = null)

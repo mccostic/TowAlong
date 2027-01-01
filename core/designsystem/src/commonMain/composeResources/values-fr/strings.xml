@@ -382,4 +382,6 @@
     <string name="pickup_hidden">Ramassage masqué</string>
     <string name="dropoff_hidden">Destination masquée</string>
     <string name="within_town">Remorquage à %1$s</string>
+    <string name="needs_postcode">Ce lieu n\'a pas de code postal complet. Choisissez une adresse, par exemple le 787, rue Windsor.</string>
+    <string name="jobs_view">Afficher les travaux en</string>
 </resources>

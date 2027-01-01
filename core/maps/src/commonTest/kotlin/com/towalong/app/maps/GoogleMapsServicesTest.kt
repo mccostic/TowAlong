@@ -1,10 +1,12 @@
 package com.towalong.app.maps
 
+import com.towalong.app.data.PlaceSuggestion
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.Problem
+import com.towalong.app.model.hasPostcode
 import com.towalong.app.network.AppLogger
 import com.towalong.app.network.HttpClientFactory
 import io.ktor.client.engine.mock.MockEngine
@@ -14,6 +16,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 private object Silent : AppLogger {
@@ -55,6 +58,33 @@ class GoogleMapsServicesTest {
         val stops = listOf(moncton.location, fredericton.location, moncton.location)
         val time = google("""{"routes":[{"duration":"7260s"}]}""").drivingTime(stops)
         assertEquals(121L, (time as Outcome.Success).value.inWholeMinutes)
+    }
+
+    @Test
+    fun thePlacePickedCarriesItsTownAndPostalCode() = runTest {
+        val found = google(
+            """{"addressComponents":[
+            {"longText":"787","shortText":"787","types":["street_number"],"languageCode":"en"},
+            {"longText":"College Hill","shortText":"College Hill","types":["neighborhood","political"]},
+            {"longText":"Fredericton","shortText":"Fredericton","types":["locality","political"]},
+            {"longText":"E3B 4G7","shortText":"E3B 4G7","types":["postal_code"]}],
+            "location":{"latitude":45.9460997,"longitude":-66.6465265}}""",
+        ).resolve(PlaceSuggestion("a1", "787 Windsor Street"))
+        val place = (found as Outcome.Success).value
+        assertEquals("Fredericton" to "E3B 4G7", place.city to place.postcode)
+        assertTrue(place.hasPostcode)
+    }
+
+    @Test
+    fun theAddressAtASpotCarriesItsTownAndPostalCode() = runTest {
+        // No "locality", as out in the country.
+        val found = google(
+            """{"status":"OK","results":[{"formatted_address":"12 Route 105, Maugerville, NB E3A 8H9, Canada",
+            "address_components":[{"long_name":"Sunbury County","types":["administrative_area_level_2","political"]},
+            {"long_name":"E3A 8H9","types":["postal_code"]}]}]}""",
+        ).placeAt(fredericton.location)
+        val place = (found as Outcome.Success).value
+        assertEquals("Sunbury County" to "E3A 8H9", place.city to place.postcode)
     }
 
     @Test
