@@ -377,4 +377,5 @@
     <string name="history_empty">Nothing finished between these dates</string>
     <string name="history_empty_help">Try other dates.</string>
     <string name="no_current_jobs_help">Finished jobs are in Account, under Job history.</string>
+    <string name="pickup_hidden">Pick-up hidden</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.towalong.app.maps
 
+import com.towalong.app.data.PlaceSuggestion
 import com.towalong.app.model.AppError
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
@@ -45,6 +46,15 @@ class MapboxTest {
         val road = mapbox("""{"routes":[{"geometry":{"coordinates":[[-64.78,46.09],[-66.64,45.96]]}}]}""")
             .route(moncton, fredericton)
         assertEquals(listOf(moncton.location, fredericton.location), (road as Outcome.Success).value)
+    }
+
+    @Test
+    fun thePlacePickedCarriesItsTown() = runTest {
+        val found = mapbox(
+            """{"features":[{"geometry":{"coordinates":[-66.64654,45.946073]},"properties":{"name":"787 Windsor Street",
+            "context":{"street":{"name":"Windsor Street"},"place":{"name":"Fredericton"},"district":{"name":"York County"}}}}]}""",
+        ).resolve(PlaceSuggestion("a1", "787 Windsor Street"))
+        assertEquals("Fredericton", (found as Outcome.Success).value.city)
     }
 
     @Test

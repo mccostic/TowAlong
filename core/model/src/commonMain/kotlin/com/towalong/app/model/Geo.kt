@@ -9,7 +9,8 @@ import kotlin.math.sqrt
 
 data class LatLng(val lat: Double, val lng: Double)
 
-data class Place(val name: String, val location: LatLng)
+/** [city] is the town the place is in, where the maps say: it can be shown to someone who mustn't have the address. */
+data class Place(val name: String, val location: LatLng, val city: String = "")
 
 private const val EARTH_RADIUS_KM = 6371.0088
 private const val DEGREE_KM = EARTH_RADIUS_KM * PI / 180

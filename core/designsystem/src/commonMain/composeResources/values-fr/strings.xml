@@ -377,4 +377,5 @@
     <string name="history_empty">Rien de terminé entre ces dates</string>
     <string name="history_empty_help">Essayez d’autres dates.</string>
     <string name="no_current_jobs_help">Les travaux terminés sont sous Compte, dans Historique des travaux.</string>
+    <string name="pickup_hidden">Ramassage masqué</string>
 </resources>

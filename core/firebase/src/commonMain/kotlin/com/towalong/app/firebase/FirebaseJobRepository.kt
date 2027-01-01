@@ -10,6 +10,7 @@ import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
+import com.towalong.app.model.Place
 import com.towalong.app.model.Problem
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
@@ -17,6 +18,7 @@ import com.towalong.app.model.Rating
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
 import com.towalong.app.model.distanceKmTo
+import kotlin.math.round
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -38,6 +40,14 @@ import kotlinx.coroutines.flow.retryWhen
 
 /** The stored states of a job that isn't over. One that has only run out of time is still stored as one of them. */
 internal val CURRENT_STATES = JobStatus.entries.filterNot { it.isFinished }.map { it.name }
+
+/** The job as a truck sees it before accepting: the pick-up's town but not its address, and where to a kilometre. */
+private fun Job.withPickupHidden(): Job {
+    val at = request.pickup.location
+    val near = LatLng(round(at.lat * 100) / 100, round(at.lng * 100) / 100)
+    // A job saved before towns were has none, and shows as hidden.
+    return copy(request = request.copy(pickup = Place(request.pickup.city, near, request.pickup.city)))
+}
 
 private const val CONTACT_TRIES = 5
 private val CONTACT_RETRY = 1.seconds
@@ -94,7 +104,8 @@ internal class FirebaseJobRepository(
     }
 
     private fun withContact(job: Job, me: String): Flow<Job> {
-        if (job.providerId == null) return flowOf(job)
+        // Booked, perhaps, but not yet accepted: only the customer sees the address until then.
+        if (job.providerId == null) return flowOf(if (job.customerId == me) job else job.withPickupHidden())
         // The customer's name and number are apart, because a rule can't hide one field of a document.
         val other = when {
             job.customerId == me -> "provider"
@@ -132,7 +143,7 @@ internal class FirebaseJobRepository(
                         job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
                 }
                 .sortedByDescending { it.createdAt }
-        }.expiring(clock).map { jobs -> jobs.filter { it.status == JobStatus.OPEN } }
+        }.expiring(clock).map { jobs -> jobs.filter { it.status == JobStatus.OPEN }.map { it.withPickupHidden() } }
     }
 
     override suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>>): Outcome<Job> {

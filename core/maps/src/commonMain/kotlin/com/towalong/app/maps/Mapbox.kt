@@ -64,7 +64,7 @@ class Mapbox(private val http: HttpClient, private val logger: AppLogger, privat
         }) {
             val (lng, lat) = it.features.first().geometry.coordinates
             session = Uuid.random().toString()
-            Place(suggestion.name, LatLng(lat, lng))
+            Place(suggestion.name, LatLng(lat, lng), it.features.first().city)
         }
 
     override suspend fun placeAt(location: LatLng): Outcome<Place> = fetch<Features, _>("$SEARCH/reverse", {
@@ -74,7 +74,8 @@ class Mapbox(private val http: HttpClient, private val logger: AppLogger, privat
         parameter("language", language())
     }) { found ->
         // The point stays exactly where the phone or pin was; only the name comes from Mapbox.
-        Place(found.features.firstOrNull()?.properties?.name ?: getString(Res.string.dropped_pin), location)
+        val feature = found.features.firstOrNull()
+        Place(feature?.properties?.name ?: getString(Res.string.dropped_pin), location, feature?.city.orEmpty())
     }
 
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
@@ -145,13 +146,22 @@ private data class Suggestion(
 private data class Features(val features: List<Feature> = emptyList())
 
 @Serializable
-private data class Feature(val geometry: Point, val properties: Properties? = null)
+private data class Feature(val geometry: Point, val properties: Properties? = null) {
+    val city: String get() = properties?.context?.let { (it.place ?: it.locality ?: it.district)?.name }.orEmpty()
+}
 
 @Serializable
 private data class Point(val coordinates: List<Double>)
 
 @Serializable
-private data class Properties(val name: String? = null)
+private data class Properties(val name: String? = null, val context: Context? = null)
+
+/** What a feature is part of. */
+@Serializable
+private data class Context(val place: Named? = null, val locality: Named? = null, val district: Named? = null)
+
+@Serializable
+private data class Named(val name: String? = null)
 
 @Serializable
 private data class Directions(val routes: List<Road> = emptyList())

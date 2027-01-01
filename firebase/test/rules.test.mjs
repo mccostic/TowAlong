@@ -90,6 +90,7 @@ const trip = {
 }
 const job = {
   customerId: 'a', providerId: '', offeredTo: '', tripId: '', status: 'OPEN', createdAt: Date.now(), scheduledFor: 0, note: '',
+  pickupCity: 'Moncton', dropoffCity: 'Fredericton',
   pickupName: '1 Main St, Moncton', pickupLat: 46.08, pickupLng: -64.77,
   dropoffName: '2 Queen St, Fredericton', dropoffLat: 45.96, dropoffLng: -66.64,
   make: 'Honda', model: 'Civic', problem: 'Flat battery', vehicleClass: 'CAR', weightKg: 1500, rolls: true, rating: 0,
