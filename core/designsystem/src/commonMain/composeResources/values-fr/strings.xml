@@ -94,7 +94,6 @@
     <string name="kg">%1$s kg</string>
     <string name="km">%1$s km</string>
     <string name="km_decimal">%1$s,%2$s km</string>
-    <string name="custom">Autre</string>
     <string name="heaviest_kg">Poids maximal en kg</string>
     <string name="from_to_kg">De %1$s à %2$s kg</string>
     <string name="pick_datetime">Choisir la date et l'heure</string>

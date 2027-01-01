@@ -37,12 +37,21 @@ private val THUMB = 28.dp
 
 /**
  * A whole number picked by sliding along [range], or by pressing anywhere on the track. The ends are named under
- * it; [label] is what screen readers call it. A [value] outside the range rests at the nearer end.
+ * it; [label] is what screen readers call it. Sliding lands on multiples of [step] from the start of the range. A [value]
+ * outside the range rests at the nearer end.
  */
 @Composable
-fun TowAlongSlider(value: Int, onValueChange: (Int) -> Unit, range: IntRange, label: String, modifier: Modifier = Modifier) {
+fun TowAlongSlider(
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    range: IntRange,
+    label: String,
+    modifier: Modifier = Modifier,
+    step: Int = 1,
+) {
     val change by rememberUpdatedState(onValueChange)
     val steps = range.last - range.first
+    fun snapped(along: Float) = (range.first + (along / step).roundToInt() * step).coerceIn(range)
     val fraction = ((value - range.first).toFloat() / steps).coerceIn(0f, 1f)
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
 
@@ -54,7 +63,7 @@ fun TowAlongSlider(value: Int, onValueChange: (Int) -> Unit, range: IntRange, la
                     contentDescription = label
                     progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat())
                     setProgress {
-                        change(it.roundToInt().coerceIn(range))
+                        change(snapped(it - range.first))
                         true
                     }
                 },
@@ -67,7 +76,7 @@ fun TowAlongSlider(value: Int, onValueChange: (Int) -> Unit, range: IntRange, la
             val length = with(LocalDensity.current) { travel.toPx() }
             fun choose(x: Float) {
                 val along = ((x - start) / length).coerceIn(0f, 1f)
-                change(range.first + ((if (rightToLeft) 1f - along else along) * steps).roundToInt())
+                change(snapped((if (rightToLeft) 1f - along else along) * steps))
             }
             Box(
                 Modifier.matchParentSize()
