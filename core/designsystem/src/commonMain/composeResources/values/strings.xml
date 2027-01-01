@@ -185,6 +185,7 @@
     <string name="altogether">%1$s kg altogether. Only a flatbed that can carry all of it can take this.</string>
     <string name="edit">Edit</string>
     <string name="match_summary">%1$s · about %2$s min added</string>
+    <string name="match_no_detour">%1$s · no detour</string>
     <string name="asking">Asking $%1$s</string>
     <string name="heading_now">%1$s → %2$s, heading out now</string>
     <string name="within_now">Towing within %1$s, heading out now</string>

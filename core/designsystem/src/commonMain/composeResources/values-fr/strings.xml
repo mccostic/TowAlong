@@ -185,6 +185,7 @@
     <string name="altogether">%1$s kg au total. Seul un camion à plateau pouvant tout porter peut s'en charger.</string>
     <string name="edit">Modifier</string>
     <string name="match_summary">%1$s · environ %2$s min de plus</string>
+    <string name="match_no_detour">%1$s · sans détour</string>
     <string name="asking">Demande %1$s $</string>
     <string name="heading_now">%1$s → %2$s, départ maintenant</string>
     <string name="within_now">Remorquage à %1$s, départ maintenant</string>

@@ -479,7 +479,12 @@ private fun MatchCard(match: TripMatch, form: RequestForm, busy: Boolean, onInte
     TowAlongCard {
         TowAlongListItem(
             trip.providerName,
-            supporting = stringResource(Res.string.match_summary, trip.truck.type.label, match.addedMinutes),
+            // Less than a minute out of their way reads better in words than as "0 min".
+            supporting = if (match.addedMinutes > 0) {
+                stringResource(Res.string.match_summary, trip.truck.type.label, match.addedMinutes)
+            } else {
+                stringResource(Res.string.match_no_detour, trip.truck.type.label)
+            },
             leading = { TowAlongAvatar(trip.providerName) },
             trailing = { trip.priceCad?.let { TowAlongBadge(stringResource(Res.string.asking, it), tone = Tone.Success) } },
         )
