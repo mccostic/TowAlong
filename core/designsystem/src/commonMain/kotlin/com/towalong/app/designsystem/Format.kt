@@ -100,7 +100,9 @@ val JobStatus.label: String
         },
     )
 
-val Job.routeLabel: String get() = "${request.pickup.name} → ${request.dropoff.name}"
+/** Where from and where to. A job whose pick-up is kept from the viewer has no name for it. */
+val Job.routeLabel: String
+    @Composable get() = "${request.pickup.name.ifEmpty { stringResource(Res.string.pickup_hidden) }} → ${request.dropoff.name}"
 
 val Availability.label: String
     @Composable get() = stringResource(

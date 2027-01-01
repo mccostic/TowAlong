@@ -107,6 +107,19 @@ class FirebaseJobsTest {
     }
 
     @Test
+    fun aTruckSeesThePickUpOnlyOnceItHasAccepted() = runTest {
+        seed()
+        jobs.request(request, null)
+
+        auth.userId.value = "truck"
+        val offered = jobs.observeNearbyJobs().value().single()
+        assertEquals("", offered.request.pickup.name)
+        assertEquals("", jobs.observeJob(offered.id).value()?.request?.pickup?.name)
+        jobs.accept(offered.id)
+        assertEquals(request.pickup, mine().request.pickup)
+    }
+
+    @Test
     fun aRequestIsStoredAndReadBackWhole() = runTest {
         seed()
         jobs.request(request, null)
