@@ -172,7 +172,7 @@ service cloud.firestore {
           ['customerId', 'providerId', 'offeredTo', 'tripId', 'status', 'createdAt', 'scheduledFor', 'note',
            'pickupName', 'pickupLat', 'pickupLng', 'dropoffName', 'dropoffLat', 'dropoffLng', 'make', 'model',
            'problem', 'vehicleClass', 'weightKg', 'rolls', 'rating', 'condition', 'year', 'lengthCm', 'widthCm',
-           'heightCm', 'photos', 'deliveryPhoto', 'moreVehicles', 'repeatOf'])
+           'heightCm', 'photos', 'deliveryPhoto', 'moreVehicles', 'repeatOf', 'pickupCity', 'dropoffCity'])
         && (!('repeatOf' in request.resource.data) || firstRepeat(request.resource.data.repeatOf))
         // Up to three besides the first.
         && request.resource.data.get('moreVehicles', []) is list
@@ -200,6 +200,8 @@ service cloud.firestore {
         && request.resource.data.pickupLat is number && request.resource.data.pickupLng is number
         && request.resource.data.dropoffLat is number && request.resource.data.dropoffLng is number
         && place(request.resource.data, 'pickup') && place(request.resource.data, 'dropoff')
+        && request.resource.data.get('pickupCity', '') is string && request.resource.data.get('pickupCity', '').size() <= 100
+        && request.resource.data.get('dropoffCity', '') is string && request.resource.data.get('dropoffCity', '').size() <= 100
         && request.resource.data.condition in ['RUNS', 'ROLLS', 'IMMOBILE']
         && request.resource.data.deliveryPhoto == ''
         && ownPhotos(request.resource.data.photos, '')

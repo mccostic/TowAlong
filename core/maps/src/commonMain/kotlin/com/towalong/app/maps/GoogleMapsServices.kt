@@ -77,12 +77,13 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
     override suspend fun resolve(suggestion: PlaceSuggestion): Outcome<Place> = safeApiCall("Maps", logger) {
         val found = http.get("$PLACES/places/${suggestion.id.encodeURLPathPart()}") {
             header(KEY, key)
-            header(FIELDS, "location")
+            header(FIELDS, "location,addressComponents")
             parameter("sessionToken", session)
             parameter("languageCode", language())
         }.body<PlaceDetails>()
         session = Uuid.random().toString()
-        Place(suggestion.name, LatLng(found.location.latitude, found.location.longitude))
+        val city = found.addressComponents.firstOrNull { "locality" in it.types }?.longText.orEmpty()
+        Place(suggestion.name, LatLng(found.location.latitude, found.location.longitude), city)
     }
 
     override suspend fun placeAt(location: LatLng): Outcome<Place> = safeApiCall("Maps", logger) {
@@ -95,7 +96,8 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
         check(found.status == "OK" || found.status == "ZERO_RESULTS") { "Geocoding said ${found.status}" }
         // The point stays exactly where the phone or pin was; only the name comes from Google.
         val name = found.results.firstOrNull()?.formattedAddress?.substringBefore(',')
-        Place(name ?: getString(Res.string.dropped_pin), location)
+        val city = found.results.firstOrNull()?.components?.firstOrNull { "locality" in it.types }?.longName.orEmpty()
+        Place(name ?: getString(Res.string.dropped_pin), location, city)
     }
 
     override suspend fun route(from: Place, to: Place): Outcome<List<LatLng>> =
@@ -202,13 +204,25 @@ private data class Wording(val mainText: Text, val secondaryText: Text? = null)
 private data class Text(val text: String)
 
 @Serializable
-private data class PlaceDetails(val location: GooglePoint)
+private data class PlaceDetails(val location: GooglePoint, val addressComponents: List<Component> = emptyList())
+
+@Serializable
+private data class Component(val longText: String = "", val types: List<String> = emptyList())
 
 @Serializable
 private data class Geocoded(val status: String, val results: List<Address> = emptyList())
 
 @Serializable
-private data class Address(@kotlinx.serialization.SerialName("formatted_address") val formattedAddress: String)
+private data class Address(
+    @kotlinx.serialization.SerialName("formatted_address") val formattedAddress: String,
+    @kotlinx.serialization.SerialName("address_components") val components: List<GeocodedComponent> = emptyList(),
+)
+
+@Serializable
+private data class GeocodedComponent(
+    @kotlinx.serialization.SerialName("long_name") val longName: String = "",
+    val types: List<String> = emptyList(),
+)
 
 @Serializable
 private data class Waypoint(val location: Location) {

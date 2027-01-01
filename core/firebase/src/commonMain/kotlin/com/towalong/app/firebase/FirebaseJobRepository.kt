@@ -41,11 +41,12 @@ import kotlinx.coroutines.flow.retryWhen
 /** The stored states of a job that isn't over. One that has only run out of time is still stored as one of them. */
 internal val CURRENT_STATES = JobStatus.entries.filterNot { it.isFinished }.map { it.name }
 
-/** The job as a truck sees it before accepting: no pick-up address, and only roughly where it is, to a kilometre. */
+/** The job as a truck sees it before accepting: the pick-up's town but not its address, and where to a kilometre. */
 private fun Job.withPickupHidden(): Job {
     val at = request.pickup.location
     val near = LatLng(round(at.lat * 100) / 100, round(at.lng * 100) / 100)
-    return copy(request = request.copy(pickup = Place("", near)))
+    // A job saved before towns were has none, and shows as hidden.
+    return copy(request = request.copy(pickup = Place(request.pickup.city, near, request.pickup.city)))
 }
 
 private const val CONTACT_TRIES = 5

@@ -66,7 +66,8 @@ private fun Map<String, Any?>.flag(key: String) = this[key].let { it == true || 
 
 private fun Place.fields(prefix: String) = mapOf("${prefix}Name" to name, "${prefix}Lat" to location.lat, "${prefix}Lng" to location.lng)
 
-private fun Map<String, Any?>.place(prefix: String) = Place(text("${prefix}Name"), LatLng(decimal("${prefix}Lat"), decimal("${prefix}Lng")))
+private fun Map<String, Any?>.place(prefix: String) =
+    Place(text("${prefix}Name"), LatLng(decimal("${prefix}Lat"), decimal("${prefix}Lng")), text("${prefix}City"))
 
 internal fun tripFields(trip: Trip): Map<String, Any?> = buildMap {
     put("providerName", trip.providerName)
@@ -148,6 +149,9 @@ internal fun jobFields(job: Job): Map<String, Any?> = buildMap {
     request.repeatOf?.let { put("repeatOf", it) }
     putAll(request.pickup.fields("pickup"))
     putAll(request.dropoff.fields("dropoff"))
+    // The towns apart, for showing without the addresses.
+    put("pickupCity", request.pickup.city)
+    put("dropoffCity", request.dropoff.city)
     putAll(request.vehicle.fields())
     // Left out when there is only one.
     if (request.moreVehicles.isNotEmpty()) {

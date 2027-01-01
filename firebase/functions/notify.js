@@ -74,14 +74,14 @@ export async function notifyCustomer(before, after, jobId, services) {
 }
 
 const BOOKED = {
-  en: (j) => ({ title: 'New booking request', body: `${j.vehicle}, going to ${j.dropoff}. Open to accept or decline.` }),
-  fr: (j) => ({ title: 'Nouvelle réservation', body: `${j.vehicle}, vers ${j.dropoff}. Ouvrez pour accepter ou refuser.` }),
+  en: (j) => ({ title: 'New booking request', body: `${j.vehicle}: ${j.city ? `${j.city} to ` : 'going to '}${j.dropoff}. Open to accept or decline.` }),
+  fr: (j) => ({ title: 'Nouvelle réservation', body: `${j.vehicle} : ${j.city ? `${j.city} ` : ''}vers ${j.dropoff}. Ouvrez pour accepter ou refuser.` }),
 }
 
 /** Tells the one truck a customer booked, which nobody else can answer for. */
 export async function notifyBookedTruck(job, jobId, services) {
   if (!job.offeredTo || job.status !== 'OPEN') return
-  // Never the pick-up: a truck learns that by accepting.
-  const about = { vehicle: `${job.make} ${job.model}`.trim(), dropoff: job.dropoffName }
+  // Only the pick-up's town: a truck learns the address by accepting.
+  const about = { vehicle: `${job.make} ${job.model}`.trim(), city: job.pickupCity, dropoff: job.dropoffName }
   await send(job.offeredTo, jobId, (language) => (BOOKED[language] ?? BOOKED.en)(about), services)
 }

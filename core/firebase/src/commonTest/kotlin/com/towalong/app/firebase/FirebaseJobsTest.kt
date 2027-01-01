@@ -109,14 +109,15 @@ class FirebaseJobsTest {
     @Test
     fun aTruckSeesThePickUpOnlyOnceItHasAccepted() = runTest {
         seed()
-        jobs.request(request, null)
+        val home = request.pickup.copy(name = "787 Windsor Street", city = "Fredericton")
+        jobs.request(request.copy(pickup = home), null)
 
         auth.userId.value = "truck"
         val offered = jobs.observeNearbyJobs().value().single()
-        assertEquals("", offered.request.pickup.name)
-        assertEquals("", jobs.observeJob(offered.id).value()?.request?.pickup?.name)
+        assertEquals("Fredericton", offered.request.pickup.name)
+        assertEquals("Fredericton", jobs.observeJob(offered.id).value()?.request?.pickup?.name)
         jobs.accept(offered.id)
-        assertEquals(request.pickup, mine().request.pickup)
+        assertEquals(home, mine().request.pickup)
     }
 
     @Test
