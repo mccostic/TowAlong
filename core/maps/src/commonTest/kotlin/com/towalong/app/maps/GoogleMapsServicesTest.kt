@@ -76,6 +76,18 @@ class GoogleMapsServicesTest {
     }
 
     @Test
+    fun theAddressAtASpotCarriesItsTownAndPostalCode() = runTest {
+        // No "locality", as out in the country.
+        val found = google(
+            """{"status":"OK","results":[{"formatted_address":"12 Route 105, Maugerville, NB E3A 8H9, Canada",
+            "address_components":[{"long_name":"Sunbury County","types":["administrative_area_level_2","political"]},
+            {"long_name":"E3A 8H9","types":["postal_code"]}]}]}""",
+        ).placeAt(fredericton.location)
+        val place = (found as Outcome.Success).value
+        assertEquals("Sunbury County" to "E3A 8H9", place.city to place.postcode)
+    }
+
+    @Test
     fun noRoadAndRefusalsAreValues() = runTest {
         assertEquals(
             Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE)),
