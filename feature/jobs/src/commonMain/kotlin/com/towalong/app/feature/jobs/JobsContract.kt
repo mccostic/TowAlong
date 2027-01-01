@@ -10,6 +10,8 @@ import com.towalong.app.model.Place
 import com.towalong.app.model.Rating
 
 data class JobsState(
+    /** Open jobs are to be shown as a map. */
+    val onMap: Boolean = false,
     val jobs: List<Job>? = null,
     /** Whether the company may take jobs; until then there are none to offer it. */
     val approved: Boolean = false,
@@ -26,7 +28,12 @@ data class JobsState(
     val bookings: List<Job> get() = jobs.orEmpty().filter { it.status == JobStatus.OPEN && it.offeredTo == me }
 }
 
+sealed interface JobsIntent {
+    data class Show(val onMap: Boolean) : JobsIntent
+}
+
 sealed interface JobsMutation {
+    data class Shown(val onMap: Boolean) : JobsMutation
     data class Loaded(val jobs: List<Job>) : JobsMutation
     data class NearbyLoaded(val jobs: List<Job>) : JobsMutation
     data class Located(val at: Place?, val approved: Boolean, val availability: Availability, val me: String) : JobsMutation

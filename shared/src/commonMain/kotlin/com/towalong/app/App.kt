@@ -58,7 +58,7 @@ import towalong.core.designsystem.generated.resources.Res
 
 @Composable
 fun App() {
-    initKoin(rememberFirebaseStarted(), rememberMapsConfig(), rememberIsDebugBuild(), rememberLanguageStore())
+    initKoin(rememberFirebaseStarted(), rememberMapsConfig(), rememberIsDebugBuild(), rememberDeviceStore())
     val language by koinInject<LanguageSettings>().language.collectAsStateWithLifecycle()
     ProvideAppLanguage(language?.tag) {
         TowAlongTheme {

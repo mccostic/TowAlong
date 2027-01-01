@@ -3,11 +3,12 @@ package com.towalong.app
 import androidx.compose.ui.text.intl.Locale
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
+import com.towalong.app.data.KeyValueStore
 import com.towalong.app.data.LanguageSettings
-import com.towalong.app.data.LanguageStore
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.TripRepository
+import com.towalong.app.data.ViewSettings
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.feature.account.accountModule
 import com.towalong.app.feature.auth.authModule
@@ -71,7 +72,7 @@ private val appModule = module {
 
 private var started = false
 
-internal fun initKoin(firebase: Boolean, maps: MapsConfig, debugging: Boolean = false, languages: LanguageStore? = null) {
+internal fun initKoin(firebase: Boolean, maps: MapsConfig, debugging: Boolean = false, store: KeyValueStore? = null) {
     if (started) return
     started = true
     demoMode = !firebase
@@ -79,7 +80,8 @@ internal fun initKoin(firebase: Boolean, maps: MapsConfig, debugging: Boolean = 
         modules(
             appModule,
             module {
-                single { LanguageSettings(languages) }
+                single { LanguageSettings(store) }
+                single { ViewSettings(store) }
             },
             networkModule(debugging) { installNetworkInspector() }, mapsModule(maps), if (firebase) firebaseModule else demoModule,
             authModule, accountModule, requestModule, jobsModule, driveModule, settingsModule,

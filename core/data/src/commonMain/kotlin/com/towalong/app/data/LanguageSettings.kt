@@ -5,20 +5,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Where the choice is remembered on the device, as a language tag. */
-interface LanguageStore {
-    var saved: String?
-}
+private const val KEY = "language"
 
-/** The language chosen for this device. It outlives signing out. */
-class LanguageSettings(private val store: LanguageStore? = null) {
-    private val chosen = MutableStateFlow(AppLanguage.entries.find { it.tag == store?.saved })
+/** The language chosen for this device, kept as a language tag. It outlives signing out. */
+class LanguageSettings(private val store: KeyValueStore? = null) {
+    private val chosen = MutableStateFlow(AppLanguage.entries.find { it.tag == store?.get(KEY) })
 
     /** Null until one is chosen, and until then the app is in the phone's language. */
     val language: StateFlow<AppLanguage?> = chosen.asStateFlow()
 
     fun choose(language: AppLanguage) {
-        store?.saved = language.tag
+        store?.set(KEY, language.tag)
         chosen.value = language
     }
 }

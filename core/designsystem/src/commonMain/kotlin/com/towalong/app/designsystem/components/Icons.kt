@@ -33,6 +33,8 @@ object TowAlongIcons {
     )
     val List = icon("List", "M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01")
 
+    val Map = icon("Map", "M9 4L3 6.5v13.5l6-2.500 6 2.500 6-2.500V4l-6 2.500z M9 4v13.500 M15 6.500v13.500")
+
     /** A tow truck, drawn in design/tow_truck.svg. */
     val Truck: ImageVector
         @Composable get() = vectorResource(Res.drawable.tow_truck)

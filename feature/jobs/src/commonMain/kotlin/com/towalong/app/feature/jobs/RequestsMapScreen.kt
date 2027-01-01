@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.layout.Layout
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongText
@@ -87,29 +86,19 @@ internal fun RequestsMap(onOpenJob: (String) -> Unit, modifier: Modifier = Modif
                     requests.forEach { job -> JobCard(job, weightOf(job)) { onOpenJob(job.id) } }
                 }
             }
-        }
-        if (requests.isNotEmpty()) {
-            Box(Modifier.padding(spacing.lg)) { PickedRequest(requests, state.selectedId, onOpenJob) }
+            // Over the map, so it has the whole height and doesn't change size, and redraw, as cars are pressed.
+            if (requests.isNotEmpty()) {
+                Box(Modifier.padding(spacing.lg)) { PickedRequest(requests, state.selectedId, onOpenJob) }
+            }
         }
     }
 }
 
-/**
- * The card of the request picked, in a space as tall as the tallest of them. The map takes what is left, and one
- * that changed size with every car pressed would flash as it redrew.
- */
+/** The card of the request picked; nothing until one is. */
 @Composable
 private fun PickedRequest(requests: List<Job>, selectedId: String?, onOpenJob: (String) -> Unit) {
-    val picked = requests.indexOfFirst { it.id == selectedId }
-    Layout(
-        content = {
-            requests.forEach { job -> JobCard(job, weightOf(job)) { onOpenJob(job.id) } }
-        },
-    ) { cards, constraints ->
-        val measured = cards.map { it.measure(constraints.copy(minHeight = 0)) }
-        // Only the one picked is placed, so the others are neither seen nor pressed.
-        layout(constraints.maxWidth, measured.maxOf { it.height }) { measured.getOrNull(picked)?.place(0, 0) }
-    }
+    val job = requests.find { it.id == selectedId } ?: return
+    JobCard(job, weightOf(job)) { onOpenJob(job.id) }
 }
 
 /** What the truck would be carrying. */

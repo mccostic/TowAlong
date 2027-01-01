@@ -4,6 +4,7 @@ import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Session
+import com.towalong.app.data.ViewSettings
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Availability
 import com.towalong.app.model.JobStatus
@@ -15,8 +16,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 
-class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) :
-    MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState()) {
+class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, private val views: ViewSettings) :
+    MviViewModel<JobsIntent, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap)) {
 
     init {
         launch {
@@ -45,9 +46,16 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository) :
         }
     }
 
-    override fun handle(intent: Nothing) = Unit
+    override fun handle(intent: JobsIntent) = when (intent) {
+        is JobsIntent.Show -> {
+            views.jobsOnMap = intent.onMap
+            mutate(JobsMutation.Shown(intent.onMap))
+        }
+    }
 
     override fun reduce(state: JobsState, mutation: JobsMutation): JobsState = when (mutation) {
+        is JobsMutation.Shown -> state.copy(onMap = mutation.onMap)
+
         is JobsMutation.Loaded -> state.copy(jobs = mutation.jobs, error = null)
 
         is JobsMutation.NearbyLoaded -> state.copy(nearby = mutation.jobs)
