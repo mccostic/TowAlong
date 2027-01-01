@@ -37,7 +37,8 @@ export const stopListingOfBusyTruck = onDocumentUpdated('jobs/{jobId}', (event) 
   removeListingOfBusyTruck(event.data.before.data(), event.data.after.data(), getFirestore()),
 )
 
-export const recordTruckOnJob = onDocumentUpdated('jobs/{jobId}', (event) =>
+// On any write, so that a job deleted in the console lifts the mark too.
+export const keepTruckOnJobMark = onDocumentWritten('jobs/{jobId}', (event) =>
   markBusyTruck(event.data.before.data(), event.data.after.data(), getFirestore()),
 )
 

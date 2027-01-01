@@ -45,3 +45,9 @@ test('changes that take or finish nothing write nothing', async () => {
   await markBusyTruck(open, { status: 'ACCEPTED', providerId: 'gone' }, db)
   assert.deepEqual(written, [])
 })
+
+test('deleting the job a company is on lifts the mark', async () => {
+  const { db, written } = fake([])
+  await markBusyTruck(taken, undefined, db)
+  assert.deepEqual(written, [['companies/bo', { onJob: false }]])
+})

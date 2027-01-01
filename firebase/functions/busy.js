@@ -4,7 +4,8 @@
 // As Job.keepsBusy has it: taken, and neither delivered nor cancelled.
 const ON = ['ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
 
-export async function markBusyTruck(before, after, db) {
+// [before] is missing for a new job, and [after] for a deleted one.
+export async function markBusyTruck(before = {}, after = {}, db) {
   if (before.status === after.status && before.providerId === after.providerId) return
   const providers = new Set([before.providerId, after.providerId].filter(Boolean))
   for (const provider of providers) {
