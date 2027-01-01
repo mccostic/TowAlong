@@ -173,6 +173,9 @@ service cloud.firestore {
            'pickupName', 'pickupLat', 'pickupLng', 'dropoffName', 'dropoffLat', 'dropoffLng', 'make', 'model',
            'problem', 'vehicleClass', 'weightKg', 'rolls', 'rating', 'condition', 'year', 'lengthCm', 'widthCm',
            'heightCm', 'photos', 'deliveryPhoto', 'moreVehicles', 'repeatOf'])
+        // The exact pick-up is kept apart, in the same write. An app too old to do that is turned away rather than
+        // allowed to put the customer's address where every truck can read it.
+        && existsAfter(/databases/$(database)/documents/jobs/$(job)/private/pickup)
         && (!('repeatOf' in request.resource.data) || firstRepeat(request.resource.data.repeatOf))
         // Up to three besides the first.
         && request.resource.data.get('moreVehicles', []) is list
