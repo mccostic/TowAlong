@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.theme.TowAlong
@@ -38,7 +39,7 @@ private val THUMB = 28.dp
 /**
  * A whole number picked by sliding along [range], or by pressing anywhere on the track. The ends are named under
  * it; [label] is what screen readers call it. Sliding lands on multiples of [step] from the start of the range. A [value]
- * outside the range rests at the nearer end.
+ * outside the range rests at the nearer end. [format] words a number for the ends and for screen readers.
  */
 @Composable
 fun TowAlongSlider(
@@ -48,6 +49,7 @@ fun TowAlongSlider(
     label: String,
     modifier: Modifier = Modifier,
     step: Int = 1,
+    format: (Int) -> String = { it.toString() },
 ) {
     val change by rememberUpdatedState(onValueChange)
     val steps = range.last - range.first
@@ -61,6 +63,7 @@ fun TowAlongSlider(
                 .height(TowAlong.sizes.touchTarget)
                 .semantics {
                     contentDescription = label
+                    stateDescription = format(value)
                     progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat())
                     setProgress {
                         change(snapped(it - range.first))
@@ -98,8 +101,8 @@ fun TowAlongSlider(
             )
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            TowAlongText(range.first.toString(), role = TextRole.BodySmall, muted = true)
-            TowAlongText(range.last.toString(), role = TextRole.BodySmall, muted = true)
+            TowAlongText(format(range.first), role = TextRole.BodySmall, muted = true)
+            TowAlongText(format(range.last), role = TextRole.BodySmall, muted = true)
         }
     }
 }
