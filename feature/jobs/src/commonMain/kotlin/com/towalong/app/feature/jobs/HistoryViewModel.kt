@@ -30,7 +30,8 @@ data class Period(val from: LocalDate, val to: LocalDate) {
     val days: Int get() = from.daysUntil(to) + 1
 
     companion object {
-        const val MAX_DAYS = 92
+        /** A year, leap day and all. */
+        const val MAX_DAYS = 366
 
         fun lastMonth(today: LocalDate) = Period(today.minus(DatePeriod(days = 29)), today)
     }

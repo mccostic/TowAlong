@@ -378,7 +378,7 @@
     <string name="job_history_help">Delivered, cancelled and expired jobs</string>
     <string name="history_from">From</string>
     <string name="history_to">To</string>
-    <string name="history_limit">Up to 3 months at a time, by the day the tow was asked for.</string>
+    <string name="history_limit">Up to a year at a time, by the day the tow was asked for.</string>
     <string name="history_empty">Nothing finished between these dates</string>
     <string name="history_empty_help">Try other dates.</string>
     <string name="no_current_jobs_help">Finished jobs are in Account, under Job history.</string>
