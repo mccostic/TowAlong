@@ -19,9 +19,9 @@ import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.patterns.JobCard
-import com.towalong.app.designsystem.patterns.RadiusChoice
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.maps.AreaMap
+import com.towalong.app.maps.JobRadius
 import com.towalong.app.maps.MapPin
 import com.towalong.app.maps.PlaceField
 import com.towalong.app.maps.headingTo
@@ -49,7 +49,7 @@ fun RequestsMapScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel
                     }
                 }
                 if (at != null) {
-                    RadiusChoice(state.radiusKm) { onIntent(RequestsMapIntent.Look(at, it)) }
+                    JobRadius(at, state.radiusKm) { onIntent(RequestsMapIntent.Look(at, it)) }
                     TowAlongText(
                         if (state.requests ==
                             null

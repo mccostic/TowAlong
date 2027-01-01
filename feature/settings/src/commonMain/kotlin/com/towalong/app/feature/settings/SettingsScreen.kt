@@ -29,10 +29,10 @@ import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTopBar
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.patterns.AppErrorBanner
-import com.towalong.app.designsystem.patterns.RadiusChoice
 import com.towalong.app.designsystem.patterns.TruckWeightChoice
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
+import com.towalong.app.maps.JobRadius
 import com.towalong.app.maps.PlaceField
 import com.towalong.app.model.AppLanguage
 import com.towalong.app.model.ProviderDetails
@@ -175,5 +175,5 @@ private fun NearbyNow(company: ProviderDetails, onIntent: (SettingsIntent) -> Un
     PlaceField(stringResource(Res.string.take_jobs_near), stringResource(Res.string.choose_where), at) {
         onIntent(SettingsIntent.SetAvailability(it, radius))
     }
-    if (at != null) RadiusChoice(radius) { onIntent(SettingsIntent.SetAvailability(at, it)) }
+    if (at != null) JobRadius(at, radius) { onIntent(SettingsIntent.SetAvailability(at, it)) }
 }

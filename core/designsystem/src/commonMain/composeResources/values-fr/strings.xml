@@ -95,7 +95,6 @@
     <string name="km">%1$s km</string>
     <string name="km_decimal">%1$s,%2$s km</string>
     <string name="custom">Autre</string>
-    <string name="custom_km">Autre : %1$s km</string>
     <string name="heaviest_kg">Poids maximal en kg</string>
     <string name="from_to_kg">De %1$s à %2$s kg</string>
     <string name="pick_datetime">Choisir la date et l'heure</string>
@@ -268,7 +267,6 @@
     <string name="register_on_drive">Inscrivez votre entreprise dans l'onglet Conduire.</string>
     <string name="radius_km">Rayon en km</string>
     <string name="radius_range">De 1 à %1$s km</string>
-    <string name="use_radius">Utiliser ce rayon</string>
     <string name="nearby_now">À proximité</string>
     <string name="nearby_help">Indiquez où vous êtes pour recevoir des travaux autour. Ils s'affichent sous Travaux.</string>
     <string name="take_jobs_near">Accepter des travaux près de</string>
@@ -374,4 +372,8 @@
     <string name="booking_declined">Le conducteur réservé n’a pas accepté. Envoyez la demande à toute remorqueuse à proximité, ou annulez.</string>
     <string name="build_label">Version : %1$s</string>
     <string name="network_inspector">Inspecteur réseau</string>
+    <string name="job_radius">Rayon des travaux</string>
+    <string name="custom_radius">Rayon personnalisé</string>
+    <string name="suggested_radius">Rayon suggéré (%1$s km)</string>
+    <string name="apply">Appliquer</string>
 </resources>

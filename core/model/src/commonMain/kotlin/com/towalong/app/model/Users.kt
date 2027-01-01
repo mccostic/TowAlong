@@ -25,10 +25,14 @@ data class ProviderDetails(
     val documents: Set<DocumentKind> = emptySet(),
     /** Set while the provider is taking "nearby now" jobs. */
     val availableAt: Place? = null,
-    val availableRadiusKm: Int = 50,
+    val availableRadiusKm: Int = DEFAULT_RADIUS_KM,
     /** False once the company has said it is not available. */
     val takingWork: Boolean = true,
 ) {
+    companion object {
+        const val DEFAULT_RADIUS_KM = 50
+    }
+
     /** [jobs] are any that may be this company's; [me] is its id. */
     fun availability(me: String, jobs: List<Job>): Availability = when {
         !takingWork -> Availability.NOT_AVAILABLE

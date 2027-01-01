@@ -95,7 +95,6 @@
     <string name="km">%1$s km</string>
     <string name="km_decimal">%1$s.%2$s km</string>
     <string name="custom">Custom</string>
-    <string name="custom_km">Custom: %1$s km</string>
     <string name="heaviest_kg">Heaviest in kg</string>
     <string name="from_to_kg">From %1$s to %2$s kg</string>
     <string name="pick_datetime">Choose date and time</string>
@@ -268,7 +267,6 @@
     <string name="register_on_drive">Register your company on the Drive tab.</string>
     <string name="radius_km">Radius in km</string>
     <string name="radius_range">From 1 to %1$s km</string>
-    <string name="use_radius">Use this radius</string>
     <string name="nearby_now">Nearby now</string>
     <string name="nearby_help">Say where you are to be offered jobs around there. They show under Jobs.</string>
     <string name="take_jobs_near">Take jobs near</string>
@@ -374,4 +372,8 @@
     <string name="booking_declined">The driver you booked didn't accept. Send it to any truck nearby, or cancel.</string>
     <string name="build_label">Build: %1$s</string>
     <string name="network_inspector">Network inspector</string>
+    <string name="job_radius">Job radius</string>
+    <string name="custom_radius">Custom radius</string>
+    <string name="suggested_radius">Suggested radius (%1$s km)</string>
+    <string name="apply">Apply</string>
 </resources>
