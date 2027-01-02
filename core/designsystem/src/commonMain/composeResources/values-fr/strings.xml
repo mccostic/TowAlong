@@ -228,6 +228,10 @@
     <string name="keep_it">La garder</string>
     <string name="rate_tow">Évaluez votre remorquage</string>
     <string name="your_rating">Votre évaluation</string>
+    <string name="rate_prompt_title">Comment s’est passé le remorquage ?</string>
+    <string name="rate_hint">Touchez pour évaluer cette livraison</string>
+    <string name="see_delivery">Voir la livraison</string>
+    <string name="not_now">Plus tard</string>
     <string name="register_title">Inscrire votre entreprise</string>
     <string name="your_truck">Votre camion</string>
     <string name="not_approved_alert">Votre demande n'a pas été approuvée. Vérifiez vos documents et renvoyez-la.</string>

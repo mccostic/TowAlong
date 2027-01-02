@@ -19,6 +19,7 @@ import com.towalong.app.designsystem.patterns.AppErrorBanner
 import com.towalong.app.designsystem.patterns.JobCard
 import com.towalong.app.designsystem.patterns.JobCardSkeleton
 import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.model.JobStatus
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -30,7 +31,7 @@ private val EARLIEST = LocalDate(2025, 1, 1)
 
 /** Finished jobs, between two dates. */
 @Composable
-fun HistoryScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel: HistoryViewModel = koinViewModel()) {
+fun HistoryScreen(isCompany: Boolean, onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel: HistoryViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     TowAlongScaffold(topBar = { TowAlongTopBar(stringResource(Res.string.job_history), onBack = onBack) }) {
         TowAlongScreen {
@@ -63,7 +64,11 @@ fun HistoryScreen(onBack: () -> Unit, onOpenJob: (String) -> Unit, viewModel: Hi
                     stringResource(Res.string.history_empty_help),
                 )
 
-                else -> jobs.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+                else -> jobs.forEach { job ->
+                    // Only the customer rates, and only once the vehicle is there.
+                    val unrated = !isCompany && job.status == JobStatus.DELIVERED && job.rating == null
+                    JobCard(job, hint = if (unrated) stringResource(Res.string.rate_hint) else null) { onOpenJob(job.id) }
+                }
             }
         }
     }

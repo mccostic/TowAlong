@@ -9,6 +9,7 @@ import org.koin.dsl.module
 val jobsModule = module {
     viewModelOf(::JobsViewModel)
     viewModelOf(::RequestsMapViewModel)
+    viewModel { RatePromptViewModel(get(), get(), Clock.System) }
     viewModel { HistoryViewModel(get(), Clock.System, TimeZone.currentSystemDefault()) }
     viewModel { (jobId: String) -> JobDetailViewModel(jobId, get(), get(), get()) }
 }

@@ -1,14 +1,20 @@
 package com.towalong.app.designsystem.patterns
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import com.towalong.app.designsystem.components.TextRole
 import com.towalong.app.designsystem.components.Tone
 import com.towalong.app.designsystem.components.TowAlongBadge
 import com.towalong.app.designsystem.components.TowAlongCard
+import com.towalong.app.designsystem.components.TowAlongIcon
+import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongSkeletonText
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.label
 import com.towalong.app.designsystem.routeLabel
+import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import org.jetbrains.compose.resources.stringResource
@@ -36,7 +42,14 @@ fun JobCardSkeleton() {
 }
 
 @Composable
-fun JobCard(job: Job, detail: String? = null, badge: String? = null, onClick: () -> Unit) {
+fun JobCard(
+    job: Job,
+    detail: String? = null,
+    badge: String? = null,
+    /** Something this job still wants done, said at the foot of the card. */
+    hint: String? = null,
+    onClick: () -> Unit,
+) {
     TowAlongCard(onClick = onClick) {
         TowAlongBadge(badge ?: job.status.label, tone = job.status.tone)
         TowAlongText(job.routeLabel, role = TextRole.Subtitle)
@@ -51,5 +64,11 @@ fun JobCard(job: Job, detail: String? = null, badge: String? = null, onClick: ()
         )
         if (detail != null) TowAlongText(detail, role = TextRole.BodySmall)
         TowAlongText(job.request.scheduledFor?.label() ?: stringResource(Res.string.asap), role = TextRole.BodySmall, muted = true)
+        if (hint != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TowAlong.spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                TowAlongIcon(TowAlongIcons.Star, null, tint = TowAlong.colors.primary)
+                TowAlongText(hint, role = TextRole.Label, color = TowAlong.colors.primary)
+            }
+        }
     }
 }

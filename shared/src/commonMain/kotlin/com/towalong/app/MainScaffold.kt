@@ -25,6 +25,7 @@ import com.towalong.app.feature.jobs.BookingRequests
 import com.towalong.app.feature.jobs.HistoryScreen
 import com.towalong.app.feature.jobs.JobDetailScreen
 import com.towalong.app.feature.jobs.JobsScreen
+import com.towalong.app.feature.jobs.RatePrompt
 import com.towalong.app.feature.request.RequestScreen
 import com.towalong.app.feature.settings.SettingsScreen
 import com.towalong.app.inspector.NetworkInspector
@@ -110,7 +111,7 @@ internal fun MainScaffold(isCompany: Boolean) {
                     onOpenHistory = { navigation.navigate(HistoryRoute) },
                 )
             }
-            composable<HistoryRoute> { HistoryScreen(onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
+            composable<HistoryRoute> { HistoryScreen(isCompany, onBack = { navigation.popBackStack() }, onOpenJob = openJob) }
             composable<JobRoute> { entry ->
                 JobDetailScreen(
                     entry.toRoute<JobRoute>().jobId,
@@ -137,6 +138,9 @@ internal fun MainScaffold(isCompany: Boolean) {
             composable<GalleryRoute> { DesignSystemGallery(onBack = { navigation.popBackStack() }) }
         }
     }
+
+    // Asked wherever the customer is when their vehicle is dropped off.
+    if (!isCompany) RatePrompt(openJob)
 
     // Below the NavHost, which has by now given the controller its graph.
     val pressed by NotificationTaps.jobId.collectAsStateWithLifecycle()
