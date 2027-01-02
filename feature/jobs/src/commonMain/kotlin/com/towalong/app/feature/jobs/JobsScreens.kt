@@ -2,18 +2,23 @@ package com.towalong.app.feature.jobs
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
@@ -78,19 +83,29 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A company that could take a job now can look for one as a list or on a map.
     val canLook = isCompany && state.approved && state.availability == Availability.AVAILABLE
-    // A booking waiting for an answer, and the order of several stops, are only on the list, so the list shows then.
+    // A booking waiting for an answer is only on the list, so the list shows then.
     val onMap = canLook && state.onMap && state.bookings.isEmpty() && state.stops.isEmpty()
+    // With several stops to make, their map has the whole tab, and the list is a press away.
+    val stopsMapped = state.stops.isNotEmpty() && state.stopsOnMap && isTrucksMapShown()
+    var listed by rememberSaveable { mutableStateOf(false) }
     TowAlongScaffold(topBar = {
         TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs))
     }) {
-        if (onMap) RequestsMap(onOpenJob, Modifier.fillMaxSize()) else CurrentJobs(isCompany, state, onOpenJob)
+        when {
+            stopsMapped && !listed -> StopsView(isCompany, state, onOpenJob) { listed = true }
+            onMap -> RequestsMap(onOpenJob, Modifier.fillMaxSize())
+            else -> CurrentJobs(isCompany, state, onOpenJob, backToMap = { listed = false }.takeIf { stopsMapped })
+        }
     }
 }
 
 /** What there is to do: bookings, what could be taken, and what is under way. Finished jobs are in the history. */
 @Composable
-private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String) -> Unit) {
+private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String) -> Unit, backToMap: (() -> Unit)?) {
     TowAlongScreen {
+        if (backToMap != null) {
+            TowAlongButton(stringResource(Res.string.back_to_map), backToMap, variant = ButtonVariant.Secondary)
+        }
         val jobs = state.jobs
         // With no list to show, the reason stays on the page.
         if (jobs != null) AppErrorBanner(state.error)
@@ -112,7 +127,7 @@ private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String
         // With several to get through, they show as stops in the order to make them.
         val stops = state.stops
         val others = current - state.bookings.toSet() - stops.map { it.job }.toSet()
-        Stops(stops, state.truckAt, state.stopsOnMap && isTrucksMapShown(), onOpenJob)
+        Stops(stops, onOpenJob)
         // A company has what it could take to look at, so with no jobs of its own nothing is said about them.
         if (offered && others.isNotEmpty()) {
             TowAlongDivider()
@@ -130,22 +145,48 @@ private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String
 }
 
 @Composable
-private fun Stops(stops: List<Stop>, truckAt: LatLng?, onMap: Boolean, onOpenJob: (String) -> Unit) {
+private fun Stops(stops: List<Stop>, onOpenJob: (String) -> Unit) {
     if (stops.isEmpty()) return
     TowAlongDivider()
     TowAlongText(stringResource(Res.string.your_stops), role = TextRole.Subtitle)
     // To order them from where the truck is.
     AskToLocate()
-    if (!onMap) {
-        stops.forEachIndexed { index, stop -> StopCard(stop, index, onOpenJob) }
-        return
-    }
+    stops.forEachIndexed { index, stop -> StopCard(stop, index, onOpenJob) }
+}
+
+/** The stops on a map that fills the tab, with what is picked on it, and the way to everything else, over the top. */
+@Composable
+private fun StopsView(isCompany: Boolean, state: JobsState, onOpenJob: (String) -> Unit, onList: () -> Unit) {
+    val stops = state.stops
+    AskToLocate()
     // A stop's card shows once its pin is pressed, and goes with a press elsewhere on the map. It is remembered by
     // what it is rather than its place, which changes as the truck moves.
     var picked by remember { mutableStateOf<String?>(null) }
-    StopsMap(stops.map { it.place.location }, truckAt) { pressed -> picked = pressed?.let { stops.getOrNull(it)?.key } }
-    val index = stops.indexOfFirst { it.key == picked }
-    if (index >= 0) StopCard(stops[index], index, onOpenJob)
+    // What is on the list and not on the map.
+    val offered = if (isCompany && state.approved) state.nearby.orEmpty().size else 0
+    val others = state.jobs.orEmpty().filterNot { it.status.isFinished }.toSet() - stops.map { it.job }.toSet()
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        StopsMap(
+            stops.map { it.place.location },
+            state.truckAt,
+            { pressed -> picked = pressed?.let { stops.getOrNull(it)?.key } },
+            Modifier.fillMaxSize(),
+        )
+        Column(Modifier.padding(TowAlong.spacing.md), Arrangement.spacedBy(TowAlong.spacing.sm)) {
+            AppErrorBanner(state.error)
+            val more = offered + (others + state.bookings).size
+            if (more > 0) {
+                val label = if (state.bookings.isEmpty()) {
+                    stringResource(Res.string.jobs_and_requests, more)
+                } else {
+                    stringResource(Res.string.booking_requests_count, state.bookings.size)
+                }
+                TowAlongButton(label, onList, size = ButtonSize.Small)
+            }
+            val index = stops.indexOfFirst { it.key == picked }
+            if (index >= 0) StopCard(stops[index], index, onOpenJob)
+        }
+    }
 }
 
 @Composable

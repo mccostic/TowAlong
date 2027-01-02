@@ -228,6 +228,10 @@
     <string name="keep_it">La garder</string>
     <string name="rate_tow">Évaluez votre remorquage</string>
     <string name="your_rating">Votre évaluation</string>
+    <string name="rate_prompt_title">Comment s’est passé le remorquage ?</string>
+    <string name="rate_hint">Touchez pour évaluer cette livraison</string>
+    <string name="see_delivery">Voir la livraison</string>
+    <string name="not_now">Plus tard</string>
     <string name="register_title">Inscrire votre entreprise</string>
     <string name="your_truck">Votre camion</string>
     <string name="not_approved_alert">Votre demande n'a pas été approuvée. Vérifiez vos documents et renvoyez-la.</string>
@@ -403,6 +407,9 @@
     <string name="on_way_none">Aucune demande sur votre route pour l’instant.</string>
     <string name="stops_before">Votre conducteur fait d’abord d’autres arrêts. Arrêts avant le vôtre : %1$d.</string>
     <string name="your_stops">Vos arrêts, le plus près d’abord</string>
+    <string name="jobs_and_requests">Courses et demandes : %1$d</string>
+    <string name="back_to_map">Retour à la carte</string>
+    <string name="booking_requests_count">Demandes de réservation : %1$d</string>
     <string name="stop_pickup">%1$d · Ramassage</string>
     <string name="stop_dropoff">%1$d · Livraison</string>
     <string name="stops_view">Afficher vos arrêts sous forme de</string>

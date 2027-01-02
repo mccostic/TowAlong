@@ -228,6 +228,10 @@
     <string name="keep_it">Keep it</string>
     <string name="rate_tow">Rate your tow</string>
     <string name="your_rating">Your rating</string>
+    <string name="rate_prompt_title">How was your tow?</string>
+    <string name="rate_hint">Tap to rate this delivery</string>
+    <string name="see_delivery">See the delivery</string>
+    <string name="not_now">Not now</string>
     <string name="register_title">Register your company</string>
     <string name="your_truck">Your truck</string>
     <string name="not_approved_alert">Your application was not approved. Check your documents and send it again.</string>
@@ -403,6 +407,9 @@
     <string name="on_way_none">No requests on your way right now.</string>
     <string name="stops_before">Your driver is making other stops first. Stops before yours: %1$d.</string>
     <string name="your_stops">Your stops, nearest first</string>
+    <string name="jobs_and_requests">Jobs and requests: %1$d</string>
+    <string name="back_to_map">Back to the map</string>
+    <string name="booking_requests_count">Booking requests: %1$d</string>
     <string name="stop_pickup">%1$d · Pick up</string>
     <string name="stop_dropoff">%1$d · Drop off</string>
     <string name="stops_view">Show your stops as</string>
