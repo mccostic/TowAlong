@@ -57,6 +57,9 @@ export async function markBusyTruck(before = {}, after = {}, db) {
       }
       transaction.update(company, { onJob: jobs.length > 0, spareKg: spare(held.data(), jobs) })
       if (jobs.length === 0) return
+      // Before it has set off on any, the truck is taken to be where the company says it is.
+      const { availableLat: lat, availableLng: lng } = held.data()
+      truck ??= lat === undefined ? undefined : { lat, lng }
       stopsBefore(jobs, truck).forEach((ahead, i) => {
         if ((jobs[i].stopsBefore ?? 0) !== ahead) transaction.update(found.docs[i].ref, { stopsBefore: ahead })
       })

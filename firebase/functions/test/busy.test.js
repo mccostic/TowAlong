@@ -65,6 +65,12 @@ test('each job is told how many stops come before its own', async () => {
   ])
 })
 
+test('before setting off, stops are counted from where the company is', async () => {
+  const { db, written } = fake([at('ACCEPTED', -67, -67.5), at('ACCEPTED', -64, -64.5)], { ...flatbed, availableLat: 46, availableLng: -64 })
+  await markBusyTruck(open, taken, db)
+  assert.deepEqual(written.slice(1), [['jobs/0', { stopsBefore: 2 }]])
+})
+
 test('the one left is next again', async () => {
   const { db, written } = fake([{ ...at('LOADED', -64, -67), stopsBefore: 1 }])
   await markBusyTruck(loaded, done, db)

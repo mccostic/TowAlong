@@ -1,6 +1,7 @@
 package com.towalong.app.feature.jobs
 
 import com.towalong.app.data.AuthRepository
+import com.towalong.app.data.DeviceLocation
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Session
@@ -8,22 +9,22 @@ import com.towalong.app.data.ViewSettings
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Availability
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Quote
+import com.towalong.app.model.distanceKmTo
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: ViewSettings) :
+class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: ViewSettings, location: DeviceLocation) :
     MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap.value, stopsOnMap = views.stopsOnMap.value)) {
 
     init {
@@ -34,12 +35,24 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
             jobs.observeMyJobs().collect { mutate(it.fold(JobsMutation::Loaded, JobsMutation::Failed)) }
         }
         launch {
-            // The stops are ordered from where the truck is.
-            jobs.observeMyJobs()
-                .map { outcome -> (outcome as? Outcome.Success)?.value?.firstOrNull { it.status.isTracked }?.id }
-                .distinctUntilChanged()
-                .flatMapLatest { tracked -> if (tracked == null) flowOf(null) else jobs.observeTruck(tracked) }
-                .collect { mutate(JobsMutation.TruckMoved(it)) }
+            // With several jobs in hand the stops are ordered from where the truck is, which this phone is on,
+            // and ordered again as it moves.
+            combine(profiles.observeProfile(), jobs.observeMyJobs()) { profile, mine ->
+                val me = (profile as? Outcome.Success)?.value?.userId ?: return@combine false
+                (mine as? Outcome.Success)?.value.orEmpty().count { it.keepsBusy(me) } > 1
+            }.distinctUntilChanged().collectLatest { several ->
+                var from: LatLng? = null
+                while (several) {
+                    // Without the location, say if not allowed yet, the order starts from a pick-up instead.
+                    val at = (location.current() as? Outcome.Success)?.value
+                    // A reading wanders by a few metres, which is no reason to change the order.
+                    if (at != null && (from == null || at.distanceKmTo(from) >= MOVED_KM)) {
+                        from = at
+                        mutate(JobsMutation.TruckMoved(at))
+                    }
+                    delay(LOCATE_EVERY)
+                }
+            }
         }
         launch {
             jobs.observeNearbyJobs().collect { outcome ->
@@ -91,6 +104,9 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
         is JobsMutation.Failed -> state.copy(error = mutation.error)
     }
 }
+
+private val LOCATE_EVERY = 10.seconds
+private const val MOVED_KM = 0.1
 
 /** As many as the highest price has. */
 private const val PRICE_DIGITS = 6

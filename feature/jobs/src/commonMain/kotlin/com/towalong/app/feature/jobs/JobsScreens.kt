@@ -52,6 +52,7 @@ import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.styles.CardVariant
 import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.maps.AskToLocate
 import com.towalong.app.maps.LiveTruckMap
 import com.towalong.app.maps.RouteDistance
 import com.towalong.app.maps.RoutePreview
@@ -133,6 +134,8 @@ private fun Stops(stops: List<Stop>, truckAt: LatLng?, onMap: Boolean, onOpenJob
     if (stops.isEmpty()) return
     TowAlongDivider()
     TowAlongText(stringResource(Res.string.your_stops), role = TextRole.Subtitle)
+    // To order them from where the truck is.
+    AskToLocate()
     if (!onMap) {
         stops.forEachIndexed { index, stop -> StopCard(stop, index, onOpenJob) }
         return
