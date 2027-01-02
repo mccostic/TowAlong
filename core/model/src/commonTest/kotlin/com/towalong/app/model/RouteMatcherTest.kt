@@ -21,7 +21,7 @@ class RouteMatcherTest {
         id = id, providerId = "p", providerName = "Hub City Towing",
         origin = moncton, destination = fredericton,
         route = RoadNetwork.route(moncton, fredericton),
-        departure = departure, truck = Truck(type, 3000), maxDetourKm = detourKm, priceCad = null,
+        departure = departure, truck = Truck(type, 3000), maxDetourKm = detourKm,
     )
 
     private fun request(from: Place = salisbury, to: Place = oromocto, vehicle: Vehicle = sedan) = TowRequest(from, to, vehicle)

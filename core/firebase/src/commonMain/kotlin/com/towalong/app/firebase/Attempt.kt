@@ -11,6 +11,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
@@ -29,13 +30,16 @@ internal suspend fun <T> Telemetry.attempt(timeout: Duration = TIMEOUT, block: s
 }
 
 /** A listener as values: a failure is reported and listening starts again. */
-internal fun <T> Flow<T>.outcomes(telemetry: Telemetry): Flow<Outcome<T>> = map<T, Outcome<T>> { Outcome.Success(it) }
-    .retryWhen { cause, _ ->
-        emit(Outcome.Failure(telemetry.report(cause)))
-        delay(RETRY)
-        true
-    }
-    .distinctUntilChanged()
+internal fun <T> Flow<T>.outcomes(telemetry: Telemetry, retryRefused: Boolean = true): Flow<Outcome<T>> =
+    map<T, Outcome<T>> { Outcome.Success(it) }
+        .retryWhen { cause, _ ->
+            val error = telemetry.report(cause)
+            emit(Outcome.Failure(error))
+            (retryRefused || error != AppError.NotAllowed).also { if (it) delay(RETRY) }
+        }
+        // Giving up leaves the failure as the last word, rather than throwing it at whoever is watching.
+        .catch { }
+        .distinctUntilChanged()
 
 private val RETRY = 5.seconds
 

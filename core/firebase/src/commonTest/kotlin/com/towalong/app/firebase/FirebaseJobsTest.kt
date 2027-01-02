@@ -30,6 +30,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -114,6 +115,19 @@ class FirebaseJobsTest {
         assertEquals(listOf(id), jobs.observeHistory(now - 1.days, now + 1.days).value().map { it.id })
         assertEquals(emptyList(), jobs.observeHistory(now - 30.days, now - 1.days).value())
         assertEquals(JobStatus.CANCELLED, jobs.observeJob(id).value()?.status)
+    }
+
+    @Test
+    fun aRefusedJobIsNotAskedForAgain() = runTest {
+        seed()
+        documents.refusesReads = true
+        val seen = mutableListOf<Outcome<Job?>>()
+        backgroundScope.launch { jobs.observeJob("gone").collect { seen += it } }
+        // Long past when it would have been tried again.
+        delay(1.minutes)
+
+        assertEquals(listOf<Outcome<Job?>>(Outcome.Failure(AppError.NotAllowed)), seen)
+        assertEquals(1, documents.reads)
     }
 
     @Test
@@ -220,7 +234,7 @@ class FirebaseJobsTest {
         seed()
         jobs.request(request, null)
         auth.userId.value = "truck"
-        val draft = TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null)
+        val draft = TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"))
         trips.post(draft)
         val id = jobs.observeNearbyJobs().value().single().id
         take(id)
@@ -237,19 +251,19 @@ class FirebaseJobsTest {
     fun aListedTruckMatchesACustomerAlongItsRoad() = runTest {
         seed()
         auth.userId.value = "truck"
-        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), 180))
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton")))
         assertEquals(1, trips.observeMyTrips().value().size)
 
         auth.userId.value = "customer"
         val found = trips.observeMatches(request.copy(scheduledFor = null)).first() as Outcome.Success<List<TripMatch>>
-        assertEquals("Bo Towing" to 180, found.value.single().trip.let { it.providerName to it.priceCad })
+        assertEquals("Bo Towing", found.value.single().trip.providerName)
     }
 
     @Test
     fun aStoppedListingLeavesTheCustomersListAtOnce() = runTest {
         seed()
         auth.userId.value = "truck"
-        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton")))
 
         auth.userId.value = "customer"
         val seen = mutableListOf<Int>()
@@ -269,7 +283,7 @@ class FirebaseJobsTest {
             override suspend fun drivingTime(stops: List<LatLng>) = Outcome.Success((10 * (stops.size - 1)).minutes)
         }
         val listings = FirebaseTripRepository(auth, documents, Telemetry.None, roads, clock)
-        listings.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        listings.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton")))
 
         auth.userId.value = "customer"
         val found = listings.observeMatches(request.copy(scheduledFor = null)).first() as Outcome.Success<List<TripMatch>>
@@ -280,7 +294,7 @@ class FirebaseJobsTest {
     fun aListingComesDownAfterAnHour() = runTest {
         seed()
         auth.userId.value = "truck"
-        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton")))
         val mine = mutableListOf<Int>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             trips.observeMyTrips().collect { mine += (it as Outcome.Success).value.size }
@@ -299,7 +313,7 @@ class FirebaseJobsTest {
     fun listingARouteTakesJobsNearWhereItStarts() = runTest {
         seed()
         auth.userId.value = "truck"
-        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton")))
 
         val company = documents.get("companies/truck")!!
         assertEquals("Moncton", company["availableName"])
@@ -310,7 +324,7 @@ class FirebaseJobsTest {
     fun aListedTruckIsShownWithItsStars() = runTest {
         seed()
         auth.userId.value = "truck"
-        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton")))
         documents.set("ratings/truck", mapOf("count" to 2L, "total" to 9L))
 
         auth.userId.value = "customer"
@@ -322,7 +336,7 @@ class FirebaseJobsTest {
     fun aBookingReachesTheTruckThatWasBooked() = runTest {
         seed()
         auth.userId.value = "truck"
-        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null))
+        trips.post(TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton")))
 
         auth.userId.value = "customer"
         val asked = request.copy(scheduledFor = null)
@@ -350,7 +364,7 @@ class FirebaseJobsTest {
     @Test
     fun onlyAnApprovedCompanyCanListATruck() = runTest {
         seed()
-        val draft = TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"), null)
+        val draft = TripDraft(RoadNetwork.town("Moncton"), RoadNetwork.town("Fredericton"))
         assertEquals(Outcome.Failure(AppError.NotAllowed), trips.post(draft))
     }
 }

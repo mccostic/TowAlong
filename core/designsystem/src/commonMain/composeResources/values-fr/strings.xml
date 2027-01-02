@@ -186,7 +186,6 @@
     <string name="edit">Modifier</string>
     <string name="match_summary">%1$s · environ %2$s min de plus</string>
     <string name="match_no_detour">%1$s · sans détour</string>
-    <string name="asking">Demande %1$s $</string>
     <string name="heading_now">%1$s → %2$s, départ maintenant</string>
     <string name="within_now">Remorquage à %1$s, départ maintenant</string>
     <string name="book_truck">Réserver ce camion</string>
@@ -257,7 +256,6 @@
     <string name="leaving_from">Départ de</string>
     <string name="choose_start">Choisir le point de départ</string>
     <string name="heading_to">En direction de</string>
-    <string name="asking_price">Prix demandé en $ CA (facultatif)</string>
     <string name="truck_saved">Votre camion est enregistré.</string>
     <string name="save_truck">Enregistrer le camion</string>
     <string name="available_for_jobs">Disponible pour des travaux</string>

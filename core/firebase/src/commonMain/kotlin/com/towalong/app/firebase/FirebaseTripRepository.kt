@@ -81,7 +81,7 @@ internal class FirebaseTripRepository(
                 id = uid, providerId = uid, providerName = provider.businessName,
                 origin = draft.origin, destination = draft.destination, route = route,
                 departure = clock.now(), truck = provider.truck,
-                maxDetourKm = RouteMatcher.MAX_DETOUR_KM, priceCad = draft.priceCad,
+                maxDetourKm = RouteMatcher.MAX_DETOUR_KM,
             )
             // Setting off from somewhere says where the truck is, so jobs are offered around there.
             val here = mapOf(

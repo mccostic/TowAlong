@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -54,7 +55,13 @@ internal class FakeAuth(uid: String? = null) : AuthSdk {
 
 internal class FakeDocuments : DocumentSdk {
     val stored = MutableStateFlow(emptyMap<String, Map<String, Any?>>())
-    override fun observe(path: String): Flow<Map<String, Any?>?> = stored.map { it[path] }
+    var refusesReads = false
+    var reads = 0
+
+    override fun observe(path: String): Flow<Map<String, Any?>?> = stored.map { it[path] }.onStart {
+        reads++
+        if (refusesReads) throw FirebaseFailure(AppError.NotAllowed)
+    }
     override suspend fun get(path: String) = stored.value[path]
     var unacknowledged = false
 

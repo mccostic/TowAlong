@@ -21,7 +21,7 @@ data class Application(
         get() = businessName.isNotBlank() && maxWeightKg in Truck.WEIGHT_KG && documents.keys.containsAll(DocumentKind.entries)
 }
 
-data class TripForm(val origin: Place? = null, val destination: Place? = null, val price: String = "") {
+data class TripForm(val origin: Place? = null, val destination: Place? = null) {
     val isComplete: Boolean get() = origin != null && destination != null && origin != destination
 }
 

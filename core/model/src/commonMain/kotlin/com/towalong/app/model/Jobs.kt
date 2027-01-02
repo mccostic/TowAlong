@@ -14,8 +14,6 @@ data class Trip(
     val departure: Instant,
     val truck: Truck,
     val maxDetourKm: Int,
-    /** The provider's own asking price; the app does not price jobs. */
-    val priceCad: Int?,
     /** What customers have made of the company so far. */
     val rating: Rating = Rating(),
 ) {
@@ -38,7 +36,7 @@ data class Quote(val providerId: String, val company: String, val priceCad: Int,
 }
 
 /** "I'm here, heading there." The truck is taken to be leaving now. */
-data class TripDraft(val origin: Place, val destination: Place, val priceCad: Int?)
+data class TripDraft(val origin: Place, val destination: Place)
 
 data class TowRequest(
     val pickup: Place,

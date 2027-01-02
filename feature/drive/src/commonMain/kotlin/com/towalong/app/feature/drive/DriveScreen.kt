@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.towalong.app.designsystem.components.TextRole
@@ -284,12 +283,5 @@ private fun Dashboard(state: DriveState, onIntent: (DriveIntent) -> Unit) {
             form.destination,
         ) { origin, destination -> edit(form.copy(origin = origin, destination = destination)) }
         RoutePreview(form.origin, form.destination)
-        TowAlongTextField(
-            form.price,
-            { edit(form.copy(price = it)) },
-            stringResource(Res.string.asking_price),
-            keyboardType = KeyboardType.Number,
-            digitsOnly = true,
-        )
     }
 }

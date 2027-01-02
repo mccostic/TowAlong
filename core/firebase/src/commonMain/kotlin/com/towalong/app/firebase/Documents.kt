@@ -80,7 +80,6 @@ internal fun tripFields(trip: Trip): Map<String, Any?> = buildMap {
     put("truckType", trip.truck.type.name)
     put("maxWeightKg", trip.truck.maxWeightKg)
     put("maxDetourKm", trip.maxDetourKm)
-    trip.priceCad?.let { put("priceCad", it) }
 }
 
 /** Null if it has no road to match against. A trip is stored under its provider's id. */
@@ -101,7 +100,6 @@ internal fun tripOf(providerId: String, data: Map<String, Any?>): Trip? {
             data.whole("maxWeightKg").toInt(),
         ),
         maxDetourKm = data.whole("maxDetourKm").toInt(),
-        priceCad = (data["priceCad"] as? Number)?.toInt(),
     )
 }
 
