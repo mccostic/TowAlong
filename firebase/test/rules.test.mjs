@@ -155,6 +155,15 @@ test('a company that is switched off or on a job cannot quote or be chosen', asy
   await assertSucceeds(choose('b'))
 })
 
+test('a truck on a job is chosen only for what it has room for', async () => {
+  await seed('jobs/j', { ...job, weightKg: 1500, moreVehicles: [{ weightKg: 500 }] })
+  await seed('companies/b', { ...approved, onJob: true, spareKg: 1999 })
+  await assertFails(send('b'))
+  await seed('companies/b', { ...approved, onJob: true, spareKg: 2000 })
+  await assertSucceeds(send('b'))
+  await assertSucceeds(choose('b'))
+})
+
 test('only the customer gives the job, at the price quoted', async () => {
   await seed('companies/b', approved)
   await seed('jobs/j', job)

@@ -80,7 +80,15 @@ export async function notifyOfQuote(before, after, jobId, services) {
   await send(job.customerId, jobId, (language) => (QUOTED[language] ?? QUOTED.en)(after), services)
 }
 
+const STOPPING = {
+  en: () => ({ title: 'Your driver is making a stop', body: 'They are picking up another vehicle on the way. Yours stays on the truck.' }),
+  fr: () => ({ title: 'Votre conducteur fait un arrêt', body: 'Un autre véhicule sera chargé en route. Le vôtre reste sur la remorqueuse.' }),
+}
+
 export async function notifyCustomer(before, after, jobId, services) {
+  if (after.driverStopping && !before.driverStopping) {
+    return send(after.customerId, jobId, (language) => (STOPPING[language] ?? STOPPING.en)(), services)
+  }
   if (before.status === after.status) return
   // The customer chose, so it is the truck that hasn't heard.
   if (before.status === 'OPEN' && after.status === 'ACCEPTED') {

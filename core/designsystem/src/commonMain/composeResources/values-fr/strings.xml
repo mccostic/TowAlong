@@ -199,7 +199,7 @@
     <string name="finished">Terminés</string>
     <string name="open_nearby">Disponibles à proximité</string>
     <string name="nearby_off">Vous êtes non disponible. Changez-le dans l'onglet Réglages pour recevoir des offres.</string>
-    <string name="nearby_busy">Les nouvelles offres sont suspendues pendant un travail.</string>
+    <string name="nearby_busy">Les nouvelles offres sont suspendues tant que le chargement n’est pas fait ou qu’il n’y a plus de place.</string>
     <string name="nearby_set_place">Indiquez votre position dans l'onglet Réglages pour recevoir des travaux autour.</string>
     <string name="nearby_none">Aucun travail disponible près de %1$s pour le moment.</string>
     <string name="job_title">Travail</string>
@@ -401,4 +401,7 @@
     <string name="accept_quote_body">%1$s remorquera pour %2$d $.</string>
     <string name="agreed_price">Prix convenu : %1$d $</string>
     <string name="error_price">Entrez un prix entre 1 $ et 100 000 $.</string>
+    <string name="open_on_way">Sur votre route</string>
+    <string name="on_way_none">Aucune demande sur votre route pour l’instant.</string>
+    <string name="driver_stopping">Votre conducteur fait un arrêt pour charger un autre véhicule. Le vôtre reste sur la remorqueuse.</string>
 </resources>

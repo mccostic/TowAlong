@@ -24,6 +24,8 @@ data class JobsState(
     val error: AppError? = null,
     /** The signed-in company. */
     val me: String = "",
+    /** With vehicles on board, what is offered is what is on their way. */
+    val carrying: Boolean = false,
 ) {
     /** Customers waiting on this truck in particular: nobody else can take these until it declines. */
     val bookings: List<Job> get() = jobs.orEmpty().filter { it.status == JobStatus.OPEN && it.offeredTo == me }
@@ -33,7 +35,13 @@ sealed interface JobsMutation {
     data class Shown(val onMap: Boolean) : JobsMutation
     data class Loaded(val jobs: List<Job>) : JobsMutation
     data class NearbyLoaded(val jobs: List<Job>) : JobsMutation
-    data class Located(val at: Place?, val approved: Boolean, val availability: Availability, val me: String) : JobsMutation
+    data class Located(
+        val at: Place?,
+        val approved: Boolean,
+        val availability: Availability,
+        val me: String,
+        val carrying: Boolean = false,
+    ) : JobsMutation
     data class Failed(val error: AppError) : JobsMutation
 }
 

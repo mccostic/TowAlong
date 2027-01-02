@@ -44,6 +44,7 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
                     approved = provider?.status == ProviderStatus.APPROVED,
                     availability = provider?.availability(profile.value.userId, found) ?: Availability.AVAILABLE,
                     me = profile.value.userId,
+                    carrying = found.any { it.isCarriedBy(profile.value.userId) },
                 )
             }.filterNotNull().collect { mutate(it) }
         }
@@ -64,6 +65,7 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
             approved = mutation.approved,
             availability = mutation.availability,
             me = mutation.me,
+            carrying = mutation.carrying,
         )
 
         // Keep showing the last good list.
@@ -78,12 +80,16 @@ class JobDetailViewModel(private val jobId: String, auth: AuthRepository, privat
     MviViewModel<JobDetailIntent, JobDetailMutation, JobDetailState, Nothing>(JobDetailState()) {
 
     init {
-        // A company that has switched itself off, perhaps with this job open, or is on another, takes nothing.
+        // A company that has switched itself off, perhaps with this job open, or has no room for it, takes nothing.
         launch {
-            combine(profiles.observeProfile(), jobs.observeMyJobs()) { profile, mine ->
+            combine(profiles.observeProfile(), jobs.observeMyJobs(), jobs.observeJob(jobId)) { profile, mine, looked ->
                 val found = (profile as? Outcome.Success)?.value ?: return@combine null
+                val provider = found.provider ?: return@combine null
                 val current = (mine as? Outcome.Success)?.value.orEmpty()
-                JobDetailMutation.Availability(found.provider?.availability(found.userId, current) ?: Availability.AVAILABLE)
+                val job = (looked as? Outcome.Success)?.value
+                val availability = provider.availability(found.userId, current)
+                val full = availability == Availability.AVAILABLE && job != null && !provider.canTake(job, found.userId, current)
+                JobDetailMutation.Availability(if (full) Availability.ON_JOB else availability)
             }.filterNotNull().collect { mutate(it) }
         }
         launch {

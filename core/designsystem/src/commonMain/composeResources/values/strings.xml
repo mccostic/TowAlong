@@ -199,7 +199,7 @@
     <string name="finished">Finished</string>
     <string name="open_nearby">Open nearby</string>
     <string name="nearby_off">You're set to not available. Change that on the Settings tab to be offered jobs.</string>
-    <string name="nearby_busy">New jobs are paused while you're on one.</string>
+    <string name="nearby_busy">New jobs are paused until your load is on the truck, or while there's no room.</string>
     <string name="nearby_set_place">Set where you are on the Settings tab to be offered jobs around there.</string>
     <string name="nearby_none">No open jobs near %1$s yet.</string>
     <string name="job_title">Job</string>
@@ -401,4 +401,7 @@
     <string name="accept_quote_body">%1$s will tow for $%2$d.</string>
     <string name="agreed_price">Agreed price: $%1$d</string>
     <string name="error_price">Enter a price between $1 and $100,000.</string>
+    <string name="open_on_way">Open on your way</string>
+    <string name="on_way_none">No requests on your way right now.</string>
+    <string name="driver_stopping">Your driver is making a stop to pick up another vehicle. Yours stays on the truck.</string>
 </resources>

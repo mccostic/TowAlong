@@ -9,7 +9,6 @@ import com.towalong.app.data.TownPlaces
 import com.towalong.app.data.TripRepository
 import com.towalong.app.data.expiring
 import com.towalong.app.model.AppError
-import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
@@ -35,7 +34,6 @@ import com.towalong.app.model.TruckType
 import com.towalong.app.model.Vehicle
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.VehicleStatus
-import com.towalong.app.model.distanceKmTo
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -227,16 +225,9 @@ class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true,
 
     override fun observeNearbyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
         val provider = db.profile.provider
-        val at = provider?.availableAt
-        val free = provider?.availability(db.me, db.jobs) == Availability.AVAILABLE
-        if (provider == null || at == null || !free) {
-            emptyList()
-        } else {
-            db.jobs.filter { job ->
-                job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me && job.declinedBy != db.me &&
-                    provider.truck.canCarry(job.request.vehicles) &&
-                    job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
-            }
+        db.jobs.filter { job ->
+            job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me && job.declinedBy != db.me &&
+                provider?.isOffered(job, db.me, db.jobs) == true
         }
     }.expiring(clock).map { jobs -> Outcome.Success(jobs.filter { it.status == JobStatus.OPEN }) }.distinctUntilChanged()
 
@@ -275,7 +266,7 @@ class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true,
         if (priceCad !in Quote.PRICE_CAD) return invalid(Problem.PRICE_OUT_OF_RANGE)
         val provider = approvedProvider() ?: return fail(AppError.NotAllowed)
         val job = db.value.jobs.firstOrNull { it.id == jobId }
-        if (job == null || !job.isOpenTo(me)) return fail(AppError.Conflict)
+        if (job == null || !job.isOpenTo(me) || !provider.canTake(job, me, db.value.jobs)) return fail(AppError.Conflict)
         val quote = Quote(me, provider.businessName, priceCad, note.trim(), clock.now())
         change { it.withQuote(jobId, quote) }
         return if (job.customerId == OTHER) take(jobId, quote) { it.customerId == OTHER } else ok()

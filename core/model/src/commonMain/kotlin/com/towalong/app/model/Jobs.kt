@@ -142,6 +142,8 @@ data class Job(
     val deliveryPhoto: String? = null,
     /** What the customer agreed to pay, from the quote they took. */
     val priceCad: Int? = null,
+    /** With this vehicle on board, the truck is going to pick up another. Set by a function. */
+    val driverStopping: Boolean = false,
 ) {
     /**
      * Until when a truck may take it: a while past the time asked for, or a day after asking for one as soon as
@@ -155,6 +157,11 @@ data class Job(
 
     /** Whether [provider] has taken this job and it is neither delivered nor cancelled. */
     fun keepsBusy(provider: String): Boolean = providerId == provider && !status.isUnclaimed && !status.isFinished
+
+    /** Whether the vehicles are on the truck and it is still driving them. */
+    val isAboard: Boolean get() = status == JobStatus.LOADED || status == JobStatus.IN_TRANSIT
+
+    fun isCarriedBy(provider: String): Boolean = providerId == provider && isAboard
 
     /** Whether the customer can give up on the one truck booked and offer this to all of them. */
     val canGoToAnyTruck: Boolean get() = status == JobStatus.DECLINED || (status == JobStatus.OPEN && offeredTo != null)

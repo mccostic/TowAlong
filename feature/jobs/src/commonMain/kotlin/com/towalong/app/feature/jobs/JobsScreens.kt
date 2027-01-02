@@ -140,7 +140,7 @@ private fun Bookings(state: JobsState, onOpenJob: (String) -> Unit) {
 /** What a company could take now, around where it said it is. */
 @Composable
 private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit) {
-    TowAlongText(stringResource(Res.string.open_nearby), role = TextRole.Subtitle)
+    TowAlongText(stringResource(if (state.carrying) Res.string.open_on_way else Res.string.open_nearby), role = TextRole.Subtitle)
     val at = state.at
     val nearby = state.nearby
     when {
@@ -150,11 +150,18 @@ private fun OpenNearby(state: JobsState, onOpenJob: (String) -> Unit) {
         state.availability == Availability.ON_JOB ->
             TowAlongText(stringResource(Res.string.nearby_busy), muted = true)
 
-        at == null -> TowAlongText(stringResource(Res.string.nearby_set_place), muted = true)
+        at == null && !state.carrying -> TowAlongText(stringResource(Res.string.nearby_set_place), muted = true)
 
         nearby == null -> TowAlongLoading { JobCardSkeleton() }
 
-        nearby.isEmpty() -> TowAlongText(stringResource(Res.string.nearby_none, at.name), muted = true)
+        nearby.isEmpty() -> TowAlongText(
+            if (state.carrying) {
+                stringResource(Res.string.on_way_none)
+            } else {
+                stringResource(Res.string.nearby_none, at?.name.orEmpty())
+            },
+            muted = true,
+        )
 
         else -> nearby.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
     }
@@ -222,6 +229,9 @@ internal fun JobDetailContent(
                     variant = if (job.status == JobStatus.DECLINED) ButtonVariant.Primary else ButtonVariant.Outline,
                     loading = state.busy,
                 )
+            }
+            if (state.isCustomer && job.driverStopping && job.isAboard) {
+                TowAlongAlert(stringResource(Res.string.driver_stopping), tone = Tone.Info)
             }
             // First, because choosing is what the job is waiting for.
             if (state.isCustomer && job.status == JobStatus.OPEN) Quotes(state, onIntent)

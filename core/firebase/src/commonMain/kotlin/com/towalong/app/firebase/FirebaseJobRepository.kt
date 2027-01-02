@@ -4,7 +4,6 @@ import com.towalong.app.data.JobRepository
 import com.towalong.app.data.Telemetry
 import com.towalong.app.data.expiring
 import com.towalong.app.model.AppError
-import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
@@ -18,7 +17,6 @@ import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 import com.towalong.app.model.TowRequest
 import com.towalong.app.model.TripMatch
-import com.towalong.app.model.distanceKmTo
 import com.towalong.app.model.townOrName
 import kotlin.math.round
 import kotlin.time.Clock
@@ -131,19 +129,13 @@ internal class FirebaseJobRepository(
     }
 
     private fun openNear(provider: ProviderDetails?, me: String): Flow<List<Job>> {
-        val at = provider?.availableAt
-        if (at == null || provider.status != ProviderStatus.APPROVED) return flowOf(emptyList())
+        if (provider == null || provider.status != ProviderStatus.APPROVED) return flowOf(emptyList())
         val unclaimed = mapOf("status" to JobStatus.OPEN.name, "offeredTo" to "")
         val taken = documents.observeWhere("jobs", mapOf("providerId" to me), among = "status" to CURRENT_STATES)
         return combine(documents.observeWhere("jobs", unclaimed), taken) { found, mine ->
-            // Nothing is offered to a truck that is switched off or has a job to do.
-            val free = provider.availability(me, mine.map { (id, data) -> jobOf(id, data) })
-            if (free != Availability.AVAILABLE) return@combine emptyList()
+            val current = mine.map { (id, data) -> jobOf(id, data) }
             found.map { (id, data) -> jobOf(id, data) }
-                .filter { job ->
-                    job.customerId != me && job.declinedBy != me && provider.truck.canCarry(job.request.vehicles) &&
-                        job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
-                }
+                .filter { it.customerId != me && it.declinedBy != me && provider.isOffered(it, me, current) }
                 .sortedByDescending { it.createdAt }
         }.expiring(clock).map { jobs -> jobs.filter { it.status == JobStatus.OPEN }.map { it.withAddressesHidden() } }
     }
