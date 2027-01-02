@@ -178,7 +178,7 @@ private fun MapboxView(
         style = { MapStyle(style = TOWALONG_MAP_STYLE) },
         // A press on the map itself, not on a car, puts away whatever was picked.
         onMapClickListener = {
-            if (browsing) onPin("")
+            if (browsing || route.stops.isNotEmpty()) onPin("")
             false
         },
     ) {

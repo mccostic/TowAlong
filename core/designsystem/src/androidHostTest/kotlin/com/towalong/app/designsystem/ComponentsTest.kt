@@ -3,6 +3,7 @@ package com.towalong.app.designsystem
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +32,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import com.towalong.app.designsystem.components.TowAlongBanner
 import com.towalong.app.designsystem.components.TowAlongBottomSheet
@@ -42,12 +45,14 @@ import com.towalong.app.designsystem.components.TowAlongDateTimeField
 import com.towalong.app.designsystem.components.TowAlongOfflineFrame
 import com.towalong.app.designsystem.components.TowAlongPasswordField
 import com.towalong.app.designsystem.components.TowAlongRating
+import com.towalong.app.designsystem.components.TowAlongScreen
 import com.towalong.app.designsystem.components.TowAlongScrollingChoices
 import com.towalong.app.designsystem.components.TowAlongSelect
 import com.towalong.app.designsystem.components.TowAlongSwitch
 import com.towalong.app.designsystem.components.TowAlongText
 import com.towalong.app.designsystem.components.TowAlongTextField
 import com.towalong.app.designsystem.components.TowAlongToast
+import com.towalong.app.designsystem.components.holdsScroll
 import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.theme.TowAlongTheme
 import kotlin.test.assertEquals
@@ -144,6 +149,24 @@ class ComponentsTest {
     fun aShortChipIsStillWiderThanItIsTall() {
         show { TowAlongChoiceGroup(listOf("A"), null, { it }, {}) }
         compose.onNodeWithText("A").assertWidthIsAtLeast(72.dp)
+    }
+
+    @Test
+    fun draggingWhatHoldsTheScrollLeavesThePageWhereItIs() {
+        show {
+            TowAlongScreen {
+                TowAlongText("Map", Modifier.fillMaxWidth().height(200.dp).holdsScroll())
+                TowAlongText("Below")
+                Spacer(Modifier.height(2000.dp))
+            }
+        }
+        val before = compose.onNodeWithText("Below").getUnclippedBoundsInRoot().top
+        compose.onNodeWithText("Map").performTouchInput { swipeUp() }
+        assertEquals(before, compose.onNodeWithText("Below").getUnclippedBoundsInRoot().top)
+
+        // Dragged from anywhere else, it scrolls as before.
+        compose.onNodeWithText("Below").performTouchInput { swipeUp(startY = centerY, endY = centerY - 300f) }
+        assertTrue(compose.onNodeWithText("Below").getUnclippedBoundsInRoot().top < before)
     }
 
     @Test

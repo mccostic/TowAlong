@@ -141,7 +141,7 @@ private fun GoogleMapView(
         } else {
             PaddingValues()
         },
-        onMapClick = { if (route.browsing) onPin("") },
+        onMapClick = { if (route.browsing || route.stops.isNotEmpty()) onPin("") },
         onMapLoaded = {
             loaded = true
             onReady()

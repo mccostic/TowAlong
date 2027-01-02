@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -75,8 +73,10 @@ fun TowAlongSteps(
             },
         ) { step ->
             // Each step scrolls for itself, so it starts at its top.
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-                ScreenColumn { content(step) }
+            HoldableScroll { scroll ->
+                Box(Modifier.fillMaxSize().then(scroll), contentAlignment = Alignment.TopCenter) {
+                    ScreenColumn { content(step) }
+                }
             }
         }
         ScreenColumn(Arrangement.spacedBy(spacing.sm), actions)
