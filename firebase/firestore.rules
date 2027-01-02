@@ -164,6 +164,15 @@ service cloud.firestore {
       allow delete: if isMe(uid) || staff(['OWNER', 'MANAGER']);
     }
 
+    // The order a truck means to make its stops in, worked out on its driver's phone. A function counts from it
+    // how many come before each customer's.
+    match /routes/{provider} {
+      allow read: if isMe(provider);
+      allow create, update: if isMe(provider) && !suspended(provider)
+        && request.resource.data.keys().hasOnly(['order'])
+        && request.resource.data.order is list && request.resource.data.order.size() <= 16;
+    }
+
     // A tow. The customer, the truck that took it and the truck it was booked with can see it; so can any
     // approved company while nobody has it.
     match /jobs/{job} {

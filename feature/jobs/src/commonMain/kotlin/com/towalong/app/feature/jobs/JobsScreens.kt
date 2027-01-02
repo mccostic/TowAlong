@@ -52,6 +52,7 @@ import com.towalong.app.designsystem.styles.ButtonSize
 import com.towalong.app.designsystem.styles.ButtonVariant
 import com.towalong.app.designsystem.styles.CardVariant
 import com.towalong.app.designsystem.theme.TowAlong
+import com.towalong.app.maps.AskToLocate
 import com.towalong.app.maps.LiveTruckMap
 import com.towalong.app.maps.RouteDistance
 import com.towalong.app.maps.RoutePreview
@@ -133,14 +134,18 @@ private fun Stops(stops: List<Stop>, truckAt: LatLng?, onMap: Boolean, onOpenJob
     if (stops.isEmpty()) return
     TowAlongDivider()
     TowAlongText(stringResource(Res.string.your_stops), role = TextRole.Subtitle)
+    // To order them from where the truck is.
+    AskToLocate()
     if (!onMap) {
         stops.forEachIndexed { index, stop -> StopCard(stop, index, onOpenJob) }
         return
     }
-    // The next stop's card, until another is pressed on the map.
-    var picked by remember(stops) { mutableStateOf(0) }
-    StopsMap(stops.map { it.place.location }, truckAt) { picked = it }
-    stops.getOrNull(picked)?.let { StopCard(it, picked, onOpenJob) }
+    // A stop's card shows once its pin is pressed, and goes with a press elsewhere on the map. It is remembered by
+    // what it is rather than its place, which changes as the truck moves.
+    var picked by remember { mutableStateOf<String?>(null) }
+    StopsMap(stops.map { it.place.location }, truckAt) { pressed -> picked = pressed?.let { stops.getOrNull(it)?.key } }
+    val index = stops.indexOfFirst { it.key == picked }
+    if (index >= 0) StopCard(stops[index], index, onOpenJob)
 }
 
 @Composable

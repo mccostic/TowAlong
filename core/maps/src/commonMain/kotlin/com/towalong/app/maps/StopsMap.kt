@@ -17,9 +17,9 @@ import org.koin.compose.koinInject
 import towalong.core.designsystem.generated.resources.*
 import towalong.core.designsystem.generated.resources.Res
 
-/** The truck and the [stops] it has ahead, numbered in order, with the road through them. */
+/** The truck and the [stops] it has ahead, numbered in order, with the road through them. [onStop] is told the one pressed. */
 @Composable
-fun StopsMap(stops: List<LatLng>, truck: LatLng?, onStop: (Int) -> Unit) {
+fun StopsMap(stops: List<LatLng>, truck: LatLng?, onStop: (Int?) -> Unit) {
     if (!isMapAvailable() || stops.isEmpty()) return
     val router: Router = koinInject()
     // Asked for again only when the stops change, or the truck is first found; as it drives, what is behind it
@@ -42,7 +42,8 @@ fun StopsMap(stops: List<LatLng>, truck: LatLng?, onStop: (Int) -> Unit) {
             truck = truck,
             truckHeading = truck?.headingTo(stops.first()) ?: 0f,
         ),
-        onPin = { id -> id.toIntOrNull()?.let(onStop) },
+        // A press on the map rather than on a pin reports nothing, which puts the picked stop away.
+        onPin = { id -> onStop(id.toIntOrNull()) },
         fullScreenTitle = stringResource(Res.string.map),
     )
 }

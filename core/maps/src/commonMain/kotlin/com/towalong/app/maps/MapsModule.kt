@@ -24,6 +24,7 @@ fun mapsModule(config: MapsConfig) = module {
     }
     single<MapEngine> { mapEngine(config) }
     single<DeviceLocation> { deviceLocation() }
-    single { TruckSharer(get(), get(), ::followLocation, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
+    single { RoutePlanner(get(), get()) }
+    single { TruckSharer(get(), get(), get(), ::followLocation, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     viewModelOf(::PlaceViewModel)
 }

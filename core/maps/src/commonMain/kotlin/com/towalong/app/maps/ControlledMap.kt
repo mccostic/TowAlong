@@ -26,6 +26,7 @@ import com.towalong.app.designsystem.components.TowAlongFullScreen
 import com.towalong.app.designsystem.components.TowAlongIconButton
 import com.towalong.app.designsystem.components.TowAlongIcons
 import com.towalong.app.designsystem.components.TowAlongText
+import com.towalong.app.designsystem.components.holdsScroll
 import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.model.LatLng
 import org.jetbrains.compose.resources.stringResource
@@ -60,7 +61,7 @@ internal fun ControlledMap(
         NativeMap(
             scene.copy(request = scene.request + reframes),
             onCenter,
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().holdsScroll(),
             route,
             onReady,
             onPin,

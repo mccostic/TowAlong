@@ -37,6 +37,20 @@ class StopsTest {
     }
 
     @Test
+    fun theNearestPickUpIsFirstWhicheverJobIsListedFirst() {
+        val far = job("far", JobStatus.ACCEPTED, -66.0, -67.0)
+        val near = job("near", JobStatus.ACCEPTED, -64.1, -64.2)
+        assertEquals(listOf("from near", "to near", "from far", "to far"), order(far, near))
+    }
+
+    @Test
+    fun aDropOffCloserThanTheNextPickUpIsMadeFirst() {
+        val aboard = job("a", JobStatus.LOADED, -63.0, -64.2)
+        val waiting = job("w", JobStatus.ACCEPTED, -64.5, -65.0)
+        assertEquals(listOf("to a", "from w", "to w"), order(waiting, aboard))
+    }
+
+    @Test
     fun finishedJobsAreNoStop() {
         assertEquals(emptyList(), order(job("d", JobStatus.DELIVERED, -64.0, -65.0)))
     }

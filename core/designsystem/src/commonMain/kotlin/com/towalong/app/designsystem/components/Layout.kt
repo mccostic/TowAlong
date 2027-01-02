@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -105,11 +103,13 @@ fun TowAlongScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            contentAlignment = if (centered) Alignment.Center else Alignment.TopCenter,
-        ) {
-            ScreenColumn(content = content)
+        HoldableScroll { scroll ->
+            Box(
+                Modifier.weight(1f).fillMaxWidth().then(scroll),
+                contentAlignment = if (centered) Alignment.Center else Alignment.TopCenter,
+            ) {
+                ScreenColumn(content = content)
+            }
         }
         if (actions != null) ScreenColumn(Arrangement.spacedBy(TowAlong.spacing.sm), actions)
     }

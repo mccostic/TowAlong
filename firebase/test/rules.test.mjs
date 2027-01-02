@@ -164,6 +164,14 @@ test('a truck on a job is chosen only for what it has room for', async () => {
   await assertSucceeds(choose('b'))
 })
 
+test('only a truck writes the order of its own stops', async () => {
+  const order = ['j:pickup', 'j:dropoff']
+  await assertSucceeds(setDoc(doc(as('b'), 'routes/b'), { order }))
+  await assertFails(setDoc(doc(as('a'), 'routes/b'), { order }))
+  await assertFails(setDoc(doc(as('b'), 'routes/b'), { order, other: 1 }))
+  await assertFails(getDoc(doc(as('a'), 'routes/b')))
+})
+
 test('only the customer gives the job, at the price quoted', async () => {
   await seed('companies/b', approved)
   await seed('jobs/j', job)

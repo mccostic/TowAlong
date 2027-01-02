@@ -49,6 +49,14 @@ class MapboxTest {
     }
 
     @Test
+    fun roadDistancesAreReadInKmAndAGapIsMeasuredStraight() = runTest {
+        val found = mapbox(
+            """{"distances":[[190000,null]]}""",
+        ).distances(listOf(moncton.location), listOf(fredericton.location, moncton.location))
+        assertEquals(listOf(listOf(190.0, 0.0)), (found as Outcome.Success).value)
+    }
+
+    @Test
     fun thePlacePickedCarriesItsTown() = runTest {
         val found = mapbox(
             """{"features":[{"geometry":{"coordinates":[-66.64654,45.946073]},"properties":{"name":"787 Windsor Street",
