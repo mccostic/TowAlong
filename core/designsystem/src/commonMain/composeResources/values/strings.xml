@@ -186,7 +186,6 @@
     <string name="edit">Edit</string>
     <string name="match_summary">%1$s · about %2$s min added</string>
     <string name="match_no_detour">%1$s · no detour</string>
-    <string name="asking">Asking $%1$s</string>
     <string name="heading_now">%1$s → %2$s, heading out now</string>
     <string name="within_now">Towing within %1$s, heading out now</string>
     <string name="book_truck">Book this truck</string>
@@ -257,7 +256,6 @@
     <string name="leaving_from">Leaving from</string>
     <string name="choose_start">Choose starting point</string>
     <string name="heading_to">Heading to</string>
-    <string name="asking_price">Asking price in CAD (optional)</string>
     <string name="truck_saved">Your truck is saved.</string>
     <string name="save_truck">Save truck</string>
     <string name="available_for_jobs">Available for jobs</string>

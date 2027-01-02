@@ -65,7 +65,7 @@ class DriveViewModel(private val profiles: ProfileRepository, private val trips:
         val form = state.value.tripForm
         if (!form.isComplete) return
         act(onSuccess = DriveMutation.TripPosted) {
-            trips.post(TripDraft(form.origin!!, form.destination!!, form.price.toIntOrNull()))
+            trips.post(TripDraft(form.origin!!, form.destination!!))
         }
     }
 

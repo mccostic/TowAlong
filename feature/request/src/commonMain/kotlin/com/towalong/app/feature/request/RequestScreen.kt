@@ -487,7 +487,6 @@ private fun MatchCard(match: TripMatch, form: RequestForm, busy: Boolean, onInte
                 stringResource(Res.string.match_no_detour, trip.truck.type.label)
             },
             leading = { TowAlongAvatar(trip.providerName) },
-            trailing = { trip.priceCad?.let { TowAlongBadge(stringResource(Res.string.asking, it), tone = Tone.Success) } },
         )
         TowAlongRatingSummary(trip.rating.tenths, trip.rating.count)
         val from = form.pickup?.let { it.city.ifEmpty { it.name } }.orEmpty()

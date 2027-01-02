@@ -89,7 +89,9 @@ internal class FirebaseJobRepository(
         }.expiring(clock).map { jobs -> jobs.filter { it.status.isFinished } }
     }
 
-    override fun observeJob(jobId: String): Flow<Outcome<Job?>> = signedIn { uid ->
+    // Not asked for again once refused: a job that was deleted, or is no longer this account's, stays refused, and
+    // each try would show the copy the phone has kept for a moment before the server says no.
+    override fun observeJob(jobId: String): Flow<Outcome<Job?>> = signedIn(retryRefused = false) { uid ->
         documents.observe(path(jobId))
             .map { data -> listOfNotNull(data?.let { jobOf(jobId, it) }) }
             .expiring(clock)
@@ -298,9 +300,9 @@ internal class FirebaseJobRepository(
         return if (outcome == Outcome.Failure(AppError.NotAllowed)) Outcome.Failure(AppError.Conflict) else outcome
     }
 
-    private fun <T> signedIn(watch: (String) -> Flow<T>): Flow<Outcome<T>> = auth.userId
+    private fun <T> signedIn(retryRefused: Boolean = true, watch: (String) -> Flow<T>): Flow<Outcome<T>> = auth.userId
         .distinctUntilChanged()
-        .flatMapLatest { uid -> if (uid == null) emptyFlow() else watch(uid).outcomes(telemetry) }
+        .flatMapLatest { uid -> if (uid == null) emptyFlow() else watch(uid).outcomes(telemetry, retryRefused) }
 
     private companion object {
         /** Up to sixteen photos on a slow connection. */
