@@ -189,7 +189,7 @@ internal fun jobOf(id: String, data: Map<String, Any?>): Job = Job(
         (data["moreVehicles"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { it.paths() },
     deliveryPhoto = data.text("deliveryPhoto").ifEmpty { null },
     priceCad = data.whole("priceCad").toInt().takeIf { it > 0 },
-    driverStopping = data["driverStopping"] == true,
+    stopsBefore = data.whole("stopsBefore").toInt(),
 )
 
 internal fun quoteOf(data: Map<String, Any?>): Quote = Quote(

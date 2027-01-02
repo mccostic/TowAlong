@@ -9,6 +9,8 @@ import com.towalong.app.model.LatLng
 import com.towalong.app.model.Place
 import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
+import com.towalong.app.model.Stop
+import com.towalong.app.model.stops
 
 data class JobsState(
     /** Open jobs are to be shown as a map. */
@@ -26,7 +28,13 @@ data class JobsState(
     val me: String = "",
     /** With vehicles on board, what is offered is what is on their way. */
     val carrying: Boolean = false,
+    /** Where the truck is, as far as a job it is out on has been told. */
+    val truckAt: LatLng? = null,
 ) {
+    /** Where to go and in what order, once there is more than one job in hand. */
+    val stops: List<Stop>
+        get() = jobs.orEmpty().takeIf { found -> found.count { it.keepsBusy(me) } > 1 }?.let { stops(me, it, truckAt) }.orEmpty()
+
     /** Customers waiting on this truck in particular: nobody else can take these until it declines. */
     val bookings: List<Job> get() = jobs.orEmpty().filter { it.status == JobStatus.OPEN && it.offeredTo == me }
 }
@@ -34,6 +42,7 @@ data class JobsState(
 sealed interface JobsMutation {
     data class Shown(val onMap: Boolean) : JobsMutation
     data class Loaded(val jobs: List<Job>) : JobsMutation
+    data class TruckMoved(val at: LatLng?) : JobsMutation
     data class NearbyLoaded(val jobs: List<Job>) : JobsMutation
     data class Located(
         val at: Place?,

@@ -13,10 +13,16 @@ import com.towalong.app.model.ProviderStatus
 import com.towalong.app.model.Quote
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: ViewSettings) :
     MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap.value)) {
 
@@ -25,6 +31,14 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
         launch { views.jobsOnMap.collect { mutate(JobsMutation.Shown(it)) } }
         launch {
             jobs.observeMyJobs().collect { mutate(it.fold(JobsMutation::Loaded, JobsMutation::Failed)) }
+        }
+        launch {
+            // The stops are ordered from where the truck is.
+            jobs.observeMyJobs()
+                .map { outcome -> (outcome as? Outcome.Success)?.value?.firstOrNull { it.status.isTracked }?.id }
+                .distinctUntilChanged()
+                .flatMapLatest { tracked -> if (tracked == null) flowOf(null) else jobs.observeTruck(tracked) }
+                .collect { mutate(JobsMutation.TruckMoved(it)) }
         }
         launch {
             jobs.observeNearbyJobs().collect { outcome ->
@@ -57,6 +71,8 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
         is JobsMutation.Shown -> state.copy(onMap = mutation.onMap)
 
         is JobsMutation.Loaded -> state.copy(jobs = mutation.jobs, error = null)
+
+        is JobsMutation.TruckMoved -> state.copy(truckAt = mutation.at)
 
         is JobsMutation.NearbyLoaded -> state.copy(nearby = mutation.jobs)
 

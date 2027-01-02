@@ -403,5 +403,8 @@
     <string name="error_price">Enter a price between $1 and $100,000.</string>
     <string name="open_on_way">Open on your way</string>
     <string name="on_way_none">No requests on your way right now.</string>
-    <string name="driver_stopping">Your driver is making a stop to pick up another vehicle. Yours stays on the truck.</string>
+    <string name="stops_before">Your driver is making other stops first. Stops before yours: %1$d.</string>
+    <string name="your_stops">Your stops, nearest first</string>
+    <string name="stop_pickup">%1$d · Pick up</string>
+    <string name="stop_dropoff">%1$d · Drop off</string>
 </resources>

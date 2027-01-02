@@ -75,9 +75,10 @@ test('a customer hears of a new quote, and of one whose price changes', async ()
   assert.deepEqual(f.sent.map((m) => m.notification.body), ['Bo Towing: $150. Open to compare and choose.'])
 })
 
-test('a customer whose vehicle is aboard hears of a stop for another, once', async () => {
+test('a customer hears as stops before theirs come and go', async () => {
   const f = fakes([{ id: 'a', platform: 'ANDROID', language: 'en' }])
-  await notifyCustomer(job, { ...job, driverStopping: true }, 'j', f)
-  await notifyCustomer({ ...job, driverStopping: true }, { ...job, driverStopping: false }, 'j', f)
-  assert.deepEqual(f.sent.map((m) => m.notification.title), ['Your driver is making a stop'])
+  await notifyCustomer(job, { ...job, stopsBefore: 2 }, 'j', f)
+  await notifyCustomer({ ...job, stopsBefore: 2 }, { ...job, stopsBefore: 1 }, 'j', f)
+  await notifyCustomer({ ...job, stopsBefore: 1 }, { ...job, stopsBefore: 0 }, 'j', f)
+  assert.deepEqual(f.sent.map((m) => m.notification.title), ['Your driver is making a stop first', 'Your driver is getting closer', 'You are next'])
 })

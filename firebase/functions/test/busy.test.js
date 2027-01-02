@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { markBusyTruck } from '../busy.js'
+import { markBusyTruck, stopsBefore } from '../busy.js'
 
 const flatbed = { truckType: 'FLATBED', maxWeightKg: 3500 }
 
@@ -10,7 +10,7 @@ function fake(jobs, company = flatbed) {
   const where = (filters) => ({
     where: (field, op, value) => where([...filters, (job) => (op === 'in' ? value.includes(job[field]) : job[field] === value)]),
     find: () => ({
-      docs: jobs.map((job, i) => ({ data: () => job, ref: { path: `jobs/${i}` } })).filter((doc) => filters.every((matches) => matches(doc.data()))),
+      docs: jobs.map((job, i) => ({ id: `${i}`, data: () => job, ref: { path: `jobs/${i}` } })).filter((doc) => filters.every((matches) => matches(doc.data()))),
     }),
   })
   const db = {
@@ -18,7 +18,8 @@ function fake(jobs, company = flatbed) {
     collection: () => where([]),
     runTransaction: (run) =>
       run({
-        get: async (ref) => (ref.find ? ref.find() : { exists: ref.path === 'companies/bo', data: () => company }),
+        get: async (ref) =>
+          ref.find ? ref.find() : { exists: ref.path === 'companies/bo', data: () => (ref.path === 'companies/bo' ? company : undefined) },
         update: (ref, data) => written.push([ref.path, data]),
       }),
   }
@@ -48,19 +49,28 @@ test('a wheel lift carries one', async () => {
   assert.deepEqual(written, [['companies/bo', { onJob: true, spareKg: 0 }]])
 })
 
-test('taking another says so on the vehicle already aboard, until that one is loaded too', async () => {
-  const first = fake([loaded, taken])
-  await markBusyTruck(open, taken, first.db)
-  assert.deepEqual(first.written, [
-    ['companies/bo', { onJob: true, spareKg: 0 }],
-    ['jobs/0', { driverStopping: true }],
-  ])
+const at = (status, from, to) => ({ status, providerId: 'bo', weightKg: 1000, pickupLat: 46, pickupLng: from, dropoffLat: 46, dropoffLng: to })
 
-  const then = fake([{ ...loaded, driverStopping: true }, loaded])
-  await markBusyTruck(taken, loaded, then.db)
-  assert.deepEqual(then.written, [
-    ['companies/bo', { onJob: true, spareKg: 500 }],
-    ['jobs/0', { driverStopping: false }],
+test('stops are taken nearest first, each drop-off after its pick-up', () => {
+  assert.deepEqual(stopsBefore([at('IN_TRANSIT', -64, -67), at('LOADED', -64, -65)], { lat: 46, lng: -64 }), [1, 0])
+  assert.deepEqual(stopsBefore([at('LOADED', -64, -67), at('ACCEPTED', -64.5, -65.5)], { lat: 46, lng: -64 }), [2, 0])
+})
+
+test('each job is told how many stops come before its own', async () => {
+  const { db, written } = fake([at('LOADED', -64, -67), at('ACCEPTED', -64.5, -65.5)])
+  await markBusyTruck(open, taken, db)
+  assert.deepEqual(written, [
+    ['companies/bo', { onJob: true, spareKg: 0 }],
+    ['jobs/0', { stopsBefore: 2 }],
+  ])
+})
+
+test('the one left is next again', async () => {
+  const { db, written } = fake([{ ...at('LOADED', -64, -67), stopsBefore: 1 }])
+  await markBusyTruck(loaded, done, db)
+  assert.deepEqual(written, [
+    ['companies/bo', { onJob: true, spareKg: 2500 }],
+    ['jobs/0', { stopsBefore: 0 }],
   ])
 })
 

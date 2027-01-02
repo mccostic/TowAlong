@@ -80,14 +80,22 @@ export async function notifyOfQuote(before, after, jobId, services) {
   await send(job.customerId, jobId, (language) => (QUOTED[language] ?? QUOTED.en)(after), services)
 }
 
-const STOPPING = {
-  en: () => ({ title: 'Your driver is making a stop', body: 'They are picking up another vehicle on the way. Yours stays on the truck.' }),
-  fr: () => ({ title: 'Votre conducteur fait un arrêt', body: 'Un autre véhicule sera chargé en route. Le vôtre reste sur la remorqueuse.' }),
+// Said as other stops come to be, or no longer are, before a customer's own.
+const STOPS = {
+  en: (n, more) =>
+    n === 0
+      ? { title: 'You are next', body: 'Your driver has no other stop before yours.' }
+      : { title: more ? 'Your driver is making a stop first' : 'Your driver is getting closer', body: `Stops before yours: ${n}.` },
+  fr: (n, more) =>
+    n === 0
+      ? { title: 'Vous êtes le prochain', body: 'Aucun autre arrêt avant le vôtre.' }
+      : { title: more ? 'Votre conducteur fait d’abord un arrêt' : 'Votre conducteur se rapproche', body: `Arrêts avant le vôtre : ${n}.` },
 }
 
 export async function notifyCustomer(before, after, jobId, services) {
-  if (after.driverStopping && !before.driverStopping) {
-    return send(after.customerId, jobId, (language) => (STOPPING[language] ?? STOPPING.en)(), services)
+  const [was, ahead] = [before.stopsBefore ?? 0, after.stopsBefore ?? 0]
+  if (was !== ahead && before.status === after.status) {
+    return send(after.customerId, jobId, (language) => (STOPS[language] ?? STOPS.en)(ahead, ahead > was), services)
   }
   if (before.status === after.status) return
   // The customer chose, so it is the truck that hasn't heard.

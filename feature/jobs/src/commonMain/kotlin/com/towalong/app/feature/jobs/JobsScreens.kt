@@ -60,6 +60,7 @@ import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
 import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
+import com.towalong.app.model.Stop
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -73,8 +74,8 @@ fun JobsScreen(isCompany: Boolean, onOpenJob: (String) -> Unit, viewModel: JobsV
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A company that could take a job now can look for one as a list or on a map.
     val canLook = isCompany && state.approved && state.availability == Availability.AVAILABLE
-    // A booking waiting for an answer is only on the list, so the list shows until it is answered.
-    val onMap = canLook && state.onMap && state.bookings.isEmpty()
+    // A booking waiting for an answer, and the order of several stops, are only on the list, so the list shows then.
+    val onMap = canLook && state.onMap && state.bookings.isEmpty() && state.stops.isEmpty()
     TowAlongScaffold(topBar = {
         TowAlongTopBar(if (isCompany) stringResource(Res.string.jobs_title) else stringResource(Res.string.your_jobs))
     }) {
@@ -104,7 +105,10 @@ private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String
         if (offered) OpenNearby(state, onOpenJob)
         // One that has only run out of time is over too.
         val current = jobs.filterNot { it.status.isFinished }
-        val others = current - state.bookings.toSet()
+        // With several to get through, they show as stops in the order to make them.
+        val stops = state.stops
+        val others = current - state.bookings.toSet() - stops.map { it.job }.toSet()
+        Stops(stops, onOpenJob)
         // A company has what it could take to look at, so with no jobs of its own nothing is said about them.
         if (offered && others.isNotEmpty()) {
             TowAlongDivider()
@@ -118,6 +122,17 @@ private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String
             )
         }
         others.forEach { job -> JobCard(job) { onOpenJob(job.id) } }
+    }
+}
+
+@Composable
+private fun Stops(stops: List<Stop>, onOpenJob: (String) -> Unit) {
+    if (stops.isEmpty()) return
+    TowAlongDivider()
+    TowAlongText(stringResource(Res.string.your_stops), role = TextRole.Subtitle)
+    stops.forEachIndexed { index, stop ->
+        val badge = stringResource(if (stop.isPickup) Res.string.stop_pickup else Res.string.stop_dropoff, index + 1)
+        JobCard(stop.job, detail = stop.place.name, badge = badge) { onOpenJob(stop.job.id) }
     }
 }
 
@@ -230,8 +245,8 @@ internal fun JobDetailContent(
                     loading = state.busy,
                 )
             }
-            if (state.isCustomer && job.driverStopping && job.isAboard) {
-                TowAlongAlert(stringResource(Res.string.driver_stopping), tone = Tone.Info)
+            if (state.isCustomer && job.stopsBefore > 0 && !job.status.isFinished) {
+                TowAlongAlert(stringResource(Res.string.stops_before, job.stopsBefore), tone = Tone.Info)
             }
             // First, because choosing is what the job is waiting for.
             if (state.isCustomer && job.status == JobStatus.OPEN) Quotes(state, onIntent)

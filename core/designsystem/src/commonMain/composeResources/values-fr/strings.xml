@@ -403,5 +403,8 @@
     <string name="error_price">Entrez un prix entre 1 $ et 100 000 $.</string>
     <string name="open_on_way">Sur votre route</string>
     <string name="on_way_none">Aucune demande sur votre route pour l’instant.</string>
-    <string name="driver_stopping">Votre conducteur fait un arrêt pour charger un autre véhicule. Le vôtre reste sur la remorqueuse.</string>
+    <string name="stops_before">Votre conducteur fait d’abord d’autres arrêts. Arrêts avant le vôtre : %1$d.</string>
+    <string name="your_stops">Vos arrêts, le plus près d’abord</string>
+    <string name="stop_pickup">%1$d · Ramassage</string>
+    <string name="stop_dropoff">%1$d · Livraison</string>
 </resources>

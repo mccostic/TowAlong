@@ -142,8 +142,8 @@ data class Job(
     val deliveryPhoto: String? = null,
     /** What the customer agreed to pay, from the quote they took. */
     val priceCad: Int? = null,
-    /** With this vehicle on board, the truck is going to pick up another. Set by a function. */
-    val driverStopping: Boolean = false,
+    /** How many stops the truck makes for others before its next one for this job. Set by a function. */
+    val stopsBefore: Int = 0,
 ) {
     /**
      * Until when a truck may take it: a while past the time asked for, or a day after asking for one as soon as
