@@ -189,20 +189,27 @@ private fun Drawing(route: RouteDrawing, pictures: VehiclePictures, onPin: (Stri
     route.pins.forEach { pin -> key(pin.id) { CarMarker(pin, pictures, accent) { onPin(pin.id) } } }
     route.pickup?.let { LetterMarker(it, "A", accent, Color.White) }
     route.dropoff?.let { LetterMarker(it, "B", ink, paper) }
+    route.stops.forEachIndexed { index, at ->
+        key(index) { LetterMarker(at, "${index + 1}", accent, Color.White) { onPin("$index") } }
+    }
     route.truck?.let { TruckMarker(it, route.truckHeading, pictures.tow) }
 }
 
 /** A lettered pin standing on [at], as on the Mapbox map. */
 @Composable
 @GoogleMapComposable
-private fun LetterMarker(at: LatLng, letter: String, fill: Color, onFill: Color) {
+private fun LetterMarker(at: LatLng, letter: String, fill: Color, onFill: Color, onClick: () -> Unit = {}) {
     MarkerComposable(
         letter,
         fill,
         state = rememberUpdatedMarkerState(at.google()),
         anchor = Offset(0.5f, 1f),
         zIndex = 2f,
-        contentDescription = if (letter == "A") "Pick-up" else "Drop-off",
+        contentDescription = pinLabel(letter),
+        onClick = {
+            onClick()
+            true
+        },
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(

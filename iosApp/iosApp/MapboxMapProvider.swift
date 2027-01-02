@@ -24,6 +24,7 @@ private final class MapboxMapHandle: MapViewHandle {
     private let pins: PointAnnotationManager
     private let labels: PointAnnotationManager
     private let trucks: PointAnnotationManager
+    private let stopPins: PointAnnotationManager
     private let onPin: (String) -> Void
     private let drags: DragWatcher
     private var cameraObserver: AnyCancelable?
@@ -52,6 +53,8 @@ private final class MapboxMapHandle: MapViewHandle {
         pins.iconAllowOverlap = true
         labels = map.annotations.makePointAnnotationManager()
         labels.iconAllowOverlap = true
+        stopPins = map.annotations.makePointAnnotationManager()
+        stopPins.iconAllowOverlap = true
         // Made last, so the truck is drawn over everything else.
         trucks = map.annotations.makePointAnnotationManager()
         trucks.iconAllowOverlap = true
@@ -129,6 +132,17 @@ private final class MapboxMapHandle: MapViewHandle {
         truck.iconSize = 0.5
         truck.iconRotate = Double(heading)
         trucks.annotations = [truck]
+    }
+
+    func drawStops(stops: [LatLng]) {
+        stopPins.annotations = stops.enumerated().map { index, at in
+            var annotation = pin(at: at, letter: "\(index + 1)", fill: .brand)
+            annotation.tapHandler = { [onPin] _ in
+                onPin("\(index)")
+                return true
+            }
+            return annotation
+        }
     }
 
     func drawCars(pins: [MapPin], browsing: Bool) {

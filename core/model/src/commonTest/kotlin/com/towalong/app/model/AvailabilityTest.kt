@@ -26,7 +26,7 @@ class AvailabilityTest {
         providerId = "b",
     )
 
-    private fun of(job: Job) = company.availability("b", listOf(job))
+    private fun of(job: Job) = company.copy(truck = Truck(TruckType.WHEEL_LIFT, 3500)).availability("b", listOf(job))
 
     @Test
     fun aJobInHandMakesTheTruckBusyUntilItIsOver() {
@@ -47,10 +47,21 @@ class AvailabilityTest {
     }
 
     @Test
+    fun aFlatbedWithRoomTakesAnotherBeforeTheFirstIsLoaded() {
+        val next = job(JobStatus.OPEN).copy(id = "k", providerId = null)
+        listOf(JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.AT_PICKUP).forEach {
+            assertTrue(company.isOffered(next, "b", listOf(job(it))))
+        }
+        // The one still to be picked up counts towards the load.
+        val heavy = next.copy(request = next.request.copy(vehicle = next.request.vehicle.copy(weightKg = 2500)))
+        assertFalse(company.isOffered(heavy, "b", listOf(job(JobStatus.EN_ROUTE))))
+    }
+
+    @Test
     fun aLoadedFlatbedTakesWhatStillFitsAlongItsWay() {
         val aboard = job(JobStatus.LOADED)
         val next = job(JobStatus.OPEN).copy(id = "k", providerId = null)
-        assertEquals(Availability.AVAILABLE, of(aboard))
+        assertEquals(Availability.AVAILABLE, company.availability("b", listOf(aboard)))
         assertTrue(company.isOffered(next, "b", listOf(aboard)))
         // Too heavy with what is already there.
         val heavy = next.copy(request = next.request.copy(vehicle = next.request.vehicle.copy(weightKg = 2500)))

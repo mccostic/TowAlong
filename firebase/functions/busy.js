@@ -3,14 +3,13 @@
 
 // As Job.keepsBusy and Job.isAboard have them.
 const ON = ['ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
-const CARRIED = ['LOADED', 'IN_TRANSIT']
 const AWAITING = ['ACCEPTED', 'EN_ROUTE', 'AT_PICKUP']
 
 const weight = (job) => [job, ...(job.moreVehicles ?? [])].reduce((sum, vehicle) => sum + (vehicle.weightKg ?? 0), 0)
 
-// As ProviderDetails.availability has it: room only on a flatbed with everything loaded.
+// As ProviderDetails.canTake has it: a flatbed has what its jobs leave, whether loaded yet or not.
 function spare(company, jobs) {
-  if (company.truckType !== 'FLATBED' || !jobs.every((job) => CARRIED.includes(job.status))) return 0
+  if (company.truckType !== 'FLATBED') return 0
   return Math.max(0, company.maxWeightKg - jobs.reduce((sum, job) => sum + weight(job), 0))
 }
 

@@ -42,6 +42,7 @@ private final class GoogleMapHandle: NSObject, MapViewHandle, GMSMapViewDelegate
     private var lines: [GMSPolyline] = []
     private var ends: [GMSMarker] = []
     private var cars: [GMSMarker] = []
+    private var stopPins: [GMSMarker] = []
     private var truck: GMSMarker?
     private var drawnEnds: [CLLocationCoordinate2D?] = [nil, nil]
     private var pendingFit: (() -> Void)?
@@ -145,6 +146,15 @@ private final class GoogleMapHandle: NSObject, MapViewHandle, GMSMapViewDelegate
         marker.position = at.coordinate
         marker.rotation = CLLocationDegrees(heading)
         marker.map = map
+    }
+
+    func drawStops(stops: [LatLng]) {
+        stopPins.forEach { $0.map = nil }
+        stopPins = stops.enumerated().map { index, at in
+            let marker = end(at: at, letter: "\(index + 1)", fill: .route)
+            marker.userData = "\(index)"
+            return marker
+        }
     }
 
     func drawCars(pins: [MapPin], browsing: Bool) {

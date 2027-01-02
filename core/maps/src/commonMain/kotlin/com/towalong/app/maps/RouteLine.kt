@@ -15,6 +15,8 @@ data class RouteDrawing(
     /** Looking around for cars, not at one route. */
     val browsing: Boolean = false,
     val pins: List<MapPin> = emptyList(),
+    /** Places to call at, numbered in the order given; pressing one reports its place in the list, from 0. */
+    val stops: List<LatLng> = emptyList(),
     /** The tow truck being followed, and which way it faces. */
     val truck: LatLng? = null,
     val truckHeading: Float = 0f,
@@ -32,6 +34,13 @@ data class MapPin(
     /** Drawn as a tow truck rather than a car. */
     val tow: Boolean = false,
 )
+
+/** What a lettered or numbered pin is read out as. */
+internal fun pinLabel(letter: String): String = when (letter) {
+    "A" -> "Pick-up"
+    "B" -> "Drop-off"
+    else -> "Stop $letter"
+}
 
 /** The points [radiusKm] from [center], all the way round and back to the first. */
 internal fun circleAround(center: LatLng, radiusKm: Double, points: Int = 72): List<LatLng> {

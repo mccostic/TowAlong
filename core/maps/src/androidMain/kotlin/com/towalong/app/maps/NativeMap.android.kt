@@ -206,6 +206,7 @@ private fun MapboxView(
         }
         route.pickup?.let { Pin(it, "A", accent, Color.White) }
         route.dropoff?.let { Pin(it, "B", ink, paper) }
+        route.stops.forEachIndexed { index, at -> Pin(at, "${index + 1}", accent, Color.White) { onPin("$index") } }
         route.truck?.let { TruckPin(it, route.truckHeading) }
     }
 }
@@ -215,7 +216,7 @@ private fun MapboxView(
 @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
 @Composable
 @MapboxMapComposable
-private fun Pin(at: LatLng, letter: String, fill: Color, onFill: Color) {
+private fun Pin(at: LatLng, letter: String, fill: Color, onFill: Color, onClick: (() -> Unit)? = null) {
     ViewAnnotation(
         viewAnnotationOptions {
             geometry(at.point())
@@ -224,7 +225,8 @@ private fun Pin(at: LatLng, letter: String, fill: Color, onFill: Color) {
         },
     ) {
         Column(
-            Modifier.semantics { contentDescription = if (letter == "A") "Pick-up" else "Drop-off" },
+            Modifier.clickable(enabled = onClick != null) { onClick?.invoke() }
+                .semantics { contentDescription = pinLabel(letter) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
