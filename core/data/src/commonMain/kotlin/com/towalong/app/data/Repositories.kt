@@ -8,6 +8,7 @@ import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.Profile
+import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 import com.towalong.app.model.Role
 import com.towalong.app.model.TowRequest
@@ -100,8 +101,22 @@ interface JobRepository {
      */
     suspend fun request(request: TowRequest, match: TripMatch?, photos: List<List<DocumentFile>> = emptyList()): Outcome<Job>
 
-    /** First provider wins; everyone after gets [com.towalong.app.model.AppError.Conflict]. */
-    suspend fun accept(jobId: String): Outcome<Unit>
+    /** Offers to tow an open job for [priceCad], replacing any quote already sent for it. */
+    suspend fun quote(jobId: String, priceCad: Int, note: String): Outcome<Unit>
+
+    suspend fun withdrawQuote(jobId: String): Outcome<Unit>
+
+    /** The signed-in truck's own quote for a job; null if it hasn't sent one. */
+    fun observeMyQuote(jobId: String): Flow<Outcome<Quote?>>
+
+    /** Every truck's quote for one of the customer's jobs, cheapest first. */
+    fun observeQuotes(jobId: String): Flow<Outcome<List<Quote>>>
+
+    /**
+     * The customer takes a quote, which gives that truck the job. [com.towalong.app.model.AppError.Conflict] if
+     * the price has changed since, or the truck can no longer take it.
+     */
+    suspend fun acceptQuote(jobId: String, quote: Quote): Outcome<Unit>
 
     /** The booked provider turns it down; the customer is told and chooses what next. */
     suspend fun decline(jobId: String): Outcome<Unit>

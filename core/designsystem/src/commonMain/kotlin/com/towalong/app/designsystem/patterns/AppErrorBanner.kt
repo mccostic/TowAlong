@@ -46,6 +46,7 @@ private fun Problem.message(): String = when (this) {
     Problem.SAME_PLACES -> stringResource(Res.string.error_same_places)
     Problem.SAME_PICKUP -> stringResource(Res.string.error_same_pickup)
     Problem.RATING_OUT_OF_RANGE -> stringResource(Res.string.error_rating)
+    Problem.PRICE_OUT_OF_RANGE -> stringResource(Res.string.error_price)
     Problem.BUSY -> stringResource(Res.string.error_busy)
     Problem.NOT_A_PHOTO -> stringResource(Res.string.error_not_photo)
     Problem.NOT_A_PHOTO_OR_PDF -> stringResource(Res.string.error_not_photo_or_pdf)

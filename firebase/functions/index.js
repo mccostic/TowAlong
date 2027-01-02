@@ -2,12 +2,13 @@ import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { setGlobalOptions } from 'firebase-functions/v2'
-import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore'
+import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { markBusyTruck } from './busy.js'
 import { removeExpiredListings } from './expire.js'
 import { removeListingOfBusyTruck } from './listing.js'
-import { notifyBookedTruck, notifyCustomer } from './notify.js'
+import { notifyBookedTruck, notifyCustomer, notifyOfQuote } from './notify.js'
+import { settleQuote } from './quotes.js'
 import { countRating } from './rating.js'
 
 initializeApp()
@@ -36,6 +37,18 @@ export const stopListingOfBusyTruck = onDocumentUpdated('jobs/{jobId}', (event) 
   removeListingOfBusyTruck(event.data.before.data(), event.data.after.data(), getFirestore()),
 )
 
-export const recordTruckOnJob = onDocumentUpdated('jobs/{jobId}', (event) =>
+// On any write, so that a job deleted in the console lifts the mark too.
+export const keepTruckOnJobMark = onDocumentWritten('jobs/{jobId}', (event) =>
   markBusyTruck(event.data.before.data(), event.data.after.data(), getFirestore()),
+)
+
+export const settleAcceptedQuote = onDocumentUpdated('jobs/{jobId}', (event) =>
+  settleQuote(event.data.before.data(), event.data.after.data(), event.params.jobId, getFirestore()),
+)
+
+export const tellCustomerOfQuote = onDocumentWritten('jobs/{jobId}/quotes/{providerId}', (event) =>
+  notifyOfQuote(event.data.before.data(), event.data.after.data(), event.params.jobId, {
+    db: getFirestore(),
+    messaging: getMessaging(),
+  }),
 )

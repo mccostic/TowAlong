@@ -57,8 +57,21 @@ class DemoBackendTest {
     @Test
     fun aJobCanOnlyBeAcceptedOnce() = runTest {
         becomeProvider()
-        assertIs<Outcome.Success<Unit>>(backend.accept("demo-job"))
-        assertEquals(Outcome.Failure(AppError.Conflict), backend.accept("demo-job"))
+        assertIs<Outcome.Success<Unit>>(backend.quote("demo-job", 150, ""))
+        assertEquals(Outcome.Failure(AppError.Conflict), backend.quote("demo-job", 150, ""))
+    }
+
+    @Test
+    fun theCustomerChoosesAQuoteAndThatTruckGetsTheJob() = runTest {
+        backend.request(request, null)
+        val id = backend.observeMyJobs().value().single().id
+        val quote = backend.observeQuotes(id).value().single()
+        // One that has changed since it was seen is refused.
+        assertEquals(Outcome.Failure(AppError.Conflict), backend.acceptQuote(id, quote.copy(priceCad = quote.priceCad - 1)))
+        assertIs<Outcome.Success<Unit>>(backend.acceptQuote(id, quote))
+        val job = backend.observeMyJobs().value().single()
+        assertEquals(JobStatus.ACCEPTED, job.status)
+        assertEquals(quote.providerId to quote.priceCad, job.providerId to job.priceCad)
     }
 
     @Test
@@ -73,7 +86,7 @@ class DemoBackendTest {
     @Test
     fun jobStatusMovesOneStepAtATime() = runTest {
         becomeProvider()
-        backend.accept("demo-job")
+        backend.quote("demo-job", 150, "")
         assertEquals(Outcome.Failure(AppError.Conflict), backend.advance("demo-job", JobStatus.DELIVERED))
         backend.advance("demo-job", JobStatus.EN_ROUTE)
         backend.advance("demo-job", JobStatus.AT_PICKUP)

@@ -38,13 +38,15 @@ private const val TRIES = 3
 /** What the phone says while the app follows it, where it has to say something. */
 internal data class TrackingNotice(val channel: String, val title: String, val text: String)
 
-/** The job whose customer is following the truck, if there is one. */
-internal fun JobRepository.trackedJob(): Flow<String?> = observeMyJobs()
-    .map { outcome -> (outcome as? Outcome.Success)?.value?.firstOrNull { it.status.isTracked && it.providerId != null }?.id }
+/** The jobs whose customers are following the truck: more than one when it carries vehicles for several. */
+internal fun JobRepository.trackedJobs(): Flow<List<String>> = observeMyJobs()
+    .map { outcome ->
+        (outcome as? Outcome.Success)?.value.orEmpty().filter { it.status.isTracked && it.providerId != null }.map { it.id }.sorted()
+    }
     .distinctUntilChanged()
 
 /**
- * Tells the customer where the truck is while it is out on their job. It belongs to the app rather than to a
+ * Tells each customer where the truck is while it is out on their job. It belongs to the app rather than to a
  * screen, so it carries on while the driver is in another app. [follow] is only collected while there is a job:
  * that is what turns the phone's location, and the sign that it is on, off again.
  */
@@ -60,22 +62,24 @@ internal class TruckSharer(
         running?.cancel()
         running = scope.launch {
             auth.session
-                .flatMapLatest { if (it is Session.SignedIn) jobs.trackedJob() else flowOf(null) }
+                .flatMapLatest { if (it is Session.SignedIn) jobs.trackedJobs() else flowOf(emptyList()) }
                 .distinctUntilChanged()
-                .collectLatest { job -> if (job != null) share(job, notice) }
+                .collectLatest { tracked -> if (tracked.isNotEmpty()) share(tracked, notice) }
         }
     }
 
-    private suspend fun share(job: String, notice: TrackingNotice) {
+    private suspend fun share(tracked: List<String>, notice: TrackingNotice) {
         follow(notice)
             // Without the phone's location there is nothing to share; the job itself goes on.
             .catch { }
             // Only the newest place is worth sending after a slow one.
             .conflate()
             .collect { at ->
-                // Refused for a moment just after the job's status changes, so it is tried again.
-                var tries = 0
-                while (jobs.shareTruck(job, at) !is Outcome.Success && ++tries < TRIES) delay(EVERY_MS)
+                tracked.forEach { job ->
+                    // Refused for a moment just after the job's status changes, so it is tried again.
+                    var tries = 0
+                    while (jobs.shareTruck(job, at) !is Outcome.Success && ++tries < TRIES) delay(EVERY_MS)
+                }
                 delay(EVERY_MS)
             }
     }
@@ -89,8 +93,8 @@ internal class TruckSharer(
 fun ShareTruckLocation() {
     val jobs: JobRepository = koinInject()
     val sharer: TruckSharer = koinInject()
-    val job by produceState<String?>(null, jobs) { jobs.trackedJob().collect { value = it } }
-    if (job == null) return
+    val tracked by produceState(emptyList<String>(), jobs) { jobs.trackedJobs().collect { value = it } }
+    if (tracked.isEmpty()) return
     val notice = TrackingNotice(
         stringResource(Res.string.tracking_channel),
         stringResource(Res.string.tracking_title),
@@ -99,7 +103,7 @@ fun ShareTruckLocation() {
     var allowed by remember { mutableStateOf(false) }
     val ask = rememberWithLocation { allowed = true }
     LaunchedEffect(Unit) { ask() }
-    LaunchedEffect(allowed, job, notice) {
+    LaunchedEffect(allowed, tracked, notice) {
         if (allowed) sharer.start(notice)
     }
 }

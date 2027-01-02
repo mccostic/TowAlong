@@ -1,21 +1,25 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { markBusyTruck } from '../busy.js'
+import { markBusyTruck, stopsBefore } from '../busy.js'
+
+const flatbed = { truckType: 'FLATBED', maxWeightKg: 3500 }
 
 /** A database holding [jobs], with one company, 'bo'. */
-function fake(jobs) {
+function fake(jobs, company = flatbed) {
   const written = []
   const where = (filters) => ({
     where: (field, op, value) => where([...filters, (job) => (op === 'in' ? value.includes(job[field]) : job[field] === value)]),
-    limit: () => where(filters),
-    find: () => ({ empty: !jobs.some((job) => filters.every((matches) => matches(job))) }),
+    find: () => ({
+      docs: jobs.map((job, i) => ({ id: `${i}`, data: () => job, ref: { path: `jobs/${i}` } })).filter((doc) => filters.every((matches) => matches(doc.data()))),
+    }),
   })
   const db = {
     doc: (path) => ({ path }),
     collection: () => where([]),
     runTransaction: (run) =>
       run({
-        get: async (ref) => (ref.find ? ref.find() : { exists: ref.path === 'companies/bo' }),
+        get: async (ref) =>
+          ref.find ? ref.find() : { exists: ref.path === 'companies/bo', data: () => (ref.path === 'companies/bo' ? company : undefined) },
         update: (ref, data) => written.push([ref.path, data]),
       }),
   }
@@ -23,19 +27,59 @@ function fake(jobs) {
 }
 
 const open = { status: 'OPEN' }
-const taken = { status: 'ACCEPTED', providerId: 'bo' }
-const done = { status: 'DELIVERED', providerId: 'bo' }
+const taken = { status: 'ACCEPTED', providerId: 'bo', weightKg: 1500 }
+const loaded = { ...taken, status: 'LOADED' }
+const done = { ...taken, status: 'DELIVERED' }
 
-test('a company that takes a job is marked as on one', async () => {
+test('a company that takes a job is marked as on one, with no room yet', async () => {
   const { db, written } = fake([taken])
   await markBusyTruck(open, taken, db)
-  assert.deepEqual(written, [['companies/bo', { onJob: true }]])
+  assert.deepEqual(written, [['companies/bo', { onJob: true, spareKg: 0 }]])
 })
 
-test('the mark is lifted once its last job is over', async () => {
-  const { db, written } = fake([done])
-  await markBusyTruck({ ...done, status: 'ARRIVED' }, done, db)
-  assert.deepEqual(written, [['companies/bo', { onJob: false }]])
+test('once loaded, a flatbed has the room its load leaves', async () => {
+  const { db, written } = fake([{ ...loaded, moreVehicles: [{ weightKg: 500 }] }])
+  await markBusyTruck(taken, loaded, db)
+  assert.deepEqual(written, [['companies/bo', { onJob: true, spareKg: 1500 }]])
+})
+
+test('a wheel lift carries one', async () => {
+  const { db, written } = fake([loaded], { ...flatbed, truckType: 'WHEEL_LIFT' })
+  await markBusyTruck(taken, loaded, db)
+  assert.deepEqual(written, [['companies/bo', { onJob: true, spareKg: 0 }]])
+})
+
+const at = (status, from, to) => ({ status, providerId: 'bo', weightKg: 1000, pickupLat: 46, pickupLng: from, dropoffLat: 46, dropoffLng: to })
+
+test('stops are taken nearest first, each drop-off after its pick-up', () => {
+  assert.deepEqual(stopsBefore([at('IN_TRANSIT', -64, -67), at('LOADED', -64, -65)], { lat: 46, lng: -64 }), [1, 0])
+  assert.deepEqual(stopsBefore([at('LOADED', -64, -67), at('ACCEPTED', -64.5, -65.5)], { lat: 46, lng: -64 }), [2, 0])
+})
+
+test('each job is told how many stops come before its own', async () => {
+  const { db, written } = fake([at('LOADED', -64, -67), at('ACCEPTED', -64.5, -65.5)])
+  await markBusyTruck(open, taken, db)
+  assert.deepEqual(written, [
+    ['companies/bo', { onJob: true, spareKg: 0 }],
+    ['jobs/0', { stopsBefore: 2 }],
+  ])
+})
+
+test('the one left is next again', async () => {
+  const { db, written } = fake([{ ...at('LOADED', -64, -67), stopsBefore: 1 }])
+  await markBusyTruck(loaded, done, db)
+  assert.deepEqual(written, [
+    ['companies/bo', { onJob: true, spareKg: 2500 }],
+    ['jobs/0', { stopsBefore: 0 }],
+  ])
+})
+
+test('the mark is lifted once its last job is over, or deleted', async () => {
+  for (const after of [done, undefined]) {
+    const { db, written } = fake([])
+    await markBusyTruck(loaded, after, db)
+    assert.deepEqual(written, [['companies/bo', { onJob: false, spareKg: 3500 }]])
+  }
 })
 
 test('changes that take or finish nothing write nothing', async () => {

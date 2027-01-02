@@ -9,7 +9,6 @@ import com.towalong.app.data.TownPlaces
 import com.towalong.app.data.TripRepository
 import com.towalong.app.data.expiring
 import com.towalong.app.model.AppError
-import com.towalong.app.model.Availability
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
 import com.towalong.app.model.Job
@@ -21,6 +20,7 @@ import com.towalong.app.model.Problem
 import com.towalong.app.model.Profile
 import com.towalong.app.model.ProviderDetails
 import com.towalong.app.model.ProviderStatus
+import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 import com.towalong.app.model.RoadNetwork
 import com.towalong.app.model.Role
@@ -34,7 +34,6 @@ import com.towalong.app.model.TruckType
 import com.towalong.app.model.Vehicle
 import com.towalong.app.model.VehicleClass
 import com.towalong.app.model.VehicleStatus
-import com.towalong.app.model.distanceKmTo
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +59,8 @@ class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true,
         val trips: List<Trip> = emptyList(),
         val jobs: List<Job> = emptyList(),
         val nextId: Int = 1,
+        /** By job. */
+        val quotes: Map<String, List<Quote>> = emptyMap(),
     )
 
     private val db = MutableStateFlow(if (seed) seeded() else Db())
@@ -224,16 +225,9 @@ class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true,
 
     override fun observeNearbyJobs(): Flow<Outcome<List<Job>>> = db.map { db ->
         val provider = db.profile.provider
-        val at = provider?.availableAt
-        val free = provider?.availability(db.me, db.jobs) == Availability.AVAILABLE
-        if (provider == null || at == null || !free) {
-            emptyList()
-        } else {
-            db.jobs.filter { job ->
-                job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me && job.declinedBy != db.me &&
-                    provider.truck.canCarry(job.request.vehicles) &&
-                    job.request.pickup.location.distanceKmTo(at.location) <= provider.availableRadiusKm
-            }
+        db.jobs.filter { job ->
+            job.status == JobStatus.OPEN && job.offeredTo == null && job.customerId != db.me && job.declinedBy != db.me &&
+                provider?.isOffered(job, db.me, db.jobs) == true
         }
     }.expiring(clock).map { jobs -> Outcome.Success(jobs.filter { it.status == JobStatus.OPEN }) }.distinctUntilChanged()
 
@@ -258,24 +252,53 @@ class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true,
                 },
             )
             created = job
-            db.copy(jobs = db.jobs + job, nextId = db.nextId + 1)
+            // The made-up truck quotes for whatever it is asked, or may be, so that a customer can be tried alone.
+            val theirs = Quote(OTHER, "Hub City Towing (demo)", DEMO_PRICE, "", clock.now())
+            db.copy(jobs = db.jobs + job, nextId = db.nextId + 1).withQuote(job.id, theirs)
         }
         val job = created!!
         job.photos.flatten().zip(photos.flatten()).forEach { (path, file) -> pictures[path] = file.bytes }
         return Outcome.Success(job)
     }
 
-    override suspend fun accept(jobId: String): Outcome<Unit> {
-        if (approvedProvider() == null) return fail(AppError.NotAllowed)
-        val accepted = onJob(jobId, {
-            it.asOf(clock.now()).status == JobStatus.OPEN && it.customerId != me && it.declinedBy != me &&
-                (it.offeredTo ?: me) == me
-        }) {
-            it.copy(status = JobStatus.ACCEPTED, providerId = me, offeredTo = null)
+    /** The made-up customer takes the first quote there is, so that a truck can be tried alone. */
+    override suspend fun quote(jobId: String, priceCad: Int, note: String): Outcome<Unit> {
+        if (priceCad !in Quote.PRICE_CAD) return invalid(Problem.PRICE_OUT_OF_RANGE)
+        val provider = approvedProvider() ?: return fail(AppError.NotAllowed)
+        val job = db.value.jobs.firstOrNull { it.id == jobId }
+        if (job == null || !job.isOpenTo(me) || !provider.canTake(job, me, db.value.jobs)) return fail(AppError.Conflict)
+        val quote = Quote(me, provider.businessName, priceCad, note.trim(), clock.now())
+        change { it.withQuote(jobId, quote) }
+        return if (job.customerId == OTHER) take(jobId, quote) { it.customerId == OTHER } else ok()
+    }
+
+    override suspend fun withdrawQuote(jobId: String) =
+        change { db -> db.copy(quotes = db.quotes + (jobId to db.quotes[jobId].orEmpty().filterNot { it.providerId == db.me })) }
+
+    override fun observeMyQuote(jobId: String): Flow<Outcome<Quote?>> =
+        watch { db -> db.quotes[jobId].orEmpty().firstOrNull { it.providerId == db.me } }
+
+    override fun observeQuotes(jobId: String): Flow<Outcome<List<Quote>>> =
+        watch { db -> db.quotes[jobId].orEmpty().sortedBy { it.priceCad } }
+
+    override suspend fun acceptQuote(jobId: String, quote: Quote): Outcome<Unit> {
+        if (quote !in db.value.quotes[jobId].orEmpty()) return fail(AppError.Conflict)
+        return take(jobId, quote) { it.customerId == me }
+    }
+
+    private fun Job.isOpenTo(provider: String) = asOf(clock.now()).status == JobStatus.OPEN && customerId != provider &&
+        declinedBy != provider && (offeredTo ?: provider) == provider
+
+    private fun Db.withQuote(jobId: String, quote: Quote) =
+        copy(quotes = quotes + (jobId to quotes[jobId].orEmpty().filterNot { it.providerId == quote.providerId } + quote))
+
+    private fun take(jobId: String, quote: Quote, by: (Job) -> Boolean): Outcome<Unit> {
+        val taken = onJob(jobId, { by(it) && it.isOpenTo(quote.providerId) }) {
+            it.copy(status = JobStatus.ACCEPTED, providerId = quote.providerId, offeredTo = null, priceCad = quote.priceCad)
         }
         // Having taken a job, the truck stops being listed.
-        if (accepted is Outcome.Success) change { db -> db.copy(trips = db.trips.filterNot { it.providerId == db.me }) }
-        return accepted
+        if (taken is Outcome.Success) change { db -> db.copy(trips = db.trips.filterNot { it.providerId == quote.providerId }) }
+        return taken
     }
 
     override suspend fun decline(jobId: String) = onJob(jobId, { it.status == JobStatus.OPEN && it.offeredTo == me }) {
@@ -380,6 +403,7 @@ class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true,
 
     companion object {
         const val CODE_LENGTH = 6
+        private const val DEMO_PRICE = 180
         const val ME = "me"
         private const val OTHER = "other"
     }

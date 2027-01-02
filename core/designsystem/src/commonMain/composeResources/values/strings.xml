@@ -15,7 +15,7 @@
     <string name="send_again">Send again</string>
     <string name="other_number">Use a different number</string>
     <string name="slide_accepted_title">A tow truck, without the phone calls</string>
-    <string name="slide_accepted_body">Send one request and see who takes it.</string>
+    <string name="slide_accepted_body">Send one request, compare quotes and choose.</string>
     <string name="slide_heading_title">Book a truck already going your way</string>
     <string name="slide_heading_body">Trucks heading home list where they're driving.</string>
     <string name="slide_nearby_title">Stuck? Reach trucks around you</string>
@@ -194,12 +194,12 @@
     <string name="jobs_title">Jobs</string>
     <string name="your_jobs">Your jobs</string>
     <string name="no_jobs">No jobs yet</string>
-    <string name="no_jobs_company">Jobs you accept and bookings for your truck show here.</string>
+    <string name="no_jobs_company">Jobs you win and bookings for your truck show here.</string>
     <string name="no_jobs_customer">Tows you request show here.</string>
     <string name="finished">Finished</string>
     <string name="open_nearby">Open nearby</string>
     <string name="nearby_off">You're set to not available. Change that on the Settings tab to be offered jobs.</string>
-    <string name="nearby_busy">New jobs are paused while you're on one.</string>
+    <string name="nearby_busy">New jobs are paused until your load is on the truck, or while there's no room.</string>
     <string name="nearby_set_place">Set where you are on the Settings tab to be offered jobs around there.</string>
     <string name="nearby_none">No open jobs near %1$s yet.</string>
     <string name="job_title">Job</string>
@@ -215,7 +215,6 @@
     <string name="head_to_dropoff">Head to drop-off</string>
     <string name="confirm_delivery">Confirm delivery</string>
     <string name="mark_as">Mark: %1$s</string>
-    <string name="accept_job">Accept job</string>
     <string name="decline">Decline</string>
     <string name="proof_title">Where you left the vehicle</string>
     <string name="delivery">Delivery</string>
@@ -225,7 +224,7 @@
     <string name="choose_another">Choose another</string>
     <string name="cancel_request">Cancel request</string>
     <string name="cancel_title">Cancel this request?</string>
-    <string name="cancel_body">Any truck that accepted it will see it as cancelled.</string>
+    <string name="cancel_body">Any truck you chose will see it as cancelled.</string>
     <string name="cancel_confirm">Yes, cancel it</string>
     <string name="keep_it">Keep it</string>
     <string name="rate_tow">Rate your tow</string>
@@ -280,7 +279,7 @@
     <string name="role_company">Towing company</string>
     <string name="role_customer">I need tows</string>
     <string name="customer">Customer</string>
-    <string name="phone_shared_company">Your phone number is shared with a customer only once you accept their job.</string>
+    <string name="phone_shared_company">Your phone number is shared with a customer only once they accept your quote.</string>
     <string name="phone_shared_customer">Your phone number is shared only with the truck that takes your job, once your vehicle is loaded and the request can no longer be cancelled.</string>
     <string name="name">Name</string>
     <string name="company_phone">Company phone</string>
@@ -361,9 +360,9 @@
     <string name="rating_summary_spoken">Rated %1$d.%2$d out of 5 by %3$d</string>
     <string name="no_ratings">No ratings yet</string>
     <string name="booking_requests">Booking requests</string>
-    <string name="waiting_for_driver">Waiting for the driver to accept. No other truck can take it.</string>
+    <string name="waiting_for_driver">Only the driver you booked can send a quote.</string>
     <string name="job_declined">Declined</string>
-    <string name="booking_declined">The driver you booked didn't accept. Send it to any truck nearby, or cancel.</string>
+    <string name="booking_declined">The driver you booked turned it down. Send it to any truck nearby, or cancel.</string>
     <string name="build_label">Build: %1$s</string>
     <string name="network_inspector">Network inspector</string>
     <string name="job_radius">Job radius</string>
@@ -387,4 +386,25 @@
     <string name="offline">No internet connection</string>
     <string name="offline_help">Check your connection and try again.</string>
     <string name="try_again">Try again</string>
+    <string name="your_quote">Your quote</string>
+    <string name="quote_sent">Sent at $%1$d. The customer hasn't chosen yet.</string>
+    <string name="quote_price">Price in CAD</string>
+    <string name="quote_note">Message to the customer (optional)</string>
+    <string name="send_quote">Send quote</string>
+    <string name="update_quote">Update quote</string>
+    <string name="withdraw_quote">Withdraw quote</string>
+    <string name="quotes_title">Quotes</string>
+    <string name="no_quotes">No quotes yet. You'll be told when one arrives.</string>
+    <string name="price_cad">$%1$d</string>
+    <string name="accept_quote">Accept quote</string>
+    <string name="accept_quote_title">Accept this quote?</string>
+    <string name="accept_quote_body">%1$s will tow for $%2$d.</string>
+    <string name="agreed_price">Agreed price: $%1$d</string>
+    <string name="error_price">Enter a price between $1 and $100,000.</string>
+    <string name="open_on_way">Open on your way</string>
+    <string name="on_way_none">No requests on your way right now.</string>
+    <string name="stops_before">Your driver is making other stops first. Stops before yours: %1$d.</string>
+    <string name="your_stops">Your stops, nearest first</string>
+    <string name="stop_pickup">%1$d · Pick up</string>
+    <string name="stop_dropoff">%1$d · Drop off</string>
 </resources>

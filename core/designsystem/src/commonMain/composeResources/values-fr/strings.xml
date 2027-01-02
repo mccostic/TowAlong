@@ -15,7 +15,7 @@
     <string name="send_again">Renvoyer</string>
     <string name="other_number">Utiliser un autre numéro</string>
     <string name="slide_accepted_title">Une remorqueuse, sans les appels</string>
-    <string name="slide_accepted_body">Envoyez une seule demande et voyez qui l'accepte.</string>
+    <string name="slide_accepted_body">Envoyez une demande, comparez les devis et choisissez.</string>
     <string name="slide_heading_title">Réservez un camion qui va déjà de votre côté</string>
     <string name="slide_heading_body">Les camions qui rentrent affichent leur trajet.</string>
     <string name="slide_nearby_title">En panne? Joignez les camions autour de vous</string>
@@ -194,12 +194,12 @@
     <string name="jobs_title">Travaux</string>
     <string name="your_jobs">Vos travaux</string>
     <string name="no_jobs">Aucun travail pour le moment</string>
-    <string name="no_jobs_company">Les travaux acceptés et les réservations de votre camion s'affichent ici.</string>
+    <string name="no_jobs_company">Les travaux obtenus et les réservations de votre remorqueuse s’affichent ici.</string>
     <string name="no_jobs_customer">Vos demandes de remorquage s'affichent ici.</string>
     <string name="finished">Terminés</string>
     <string name="open_nearby">Disponibles à proximité</string>
     <string name="nearby_off">Vous êtes non disponible. Changez-le dans l'onglet Réglages pour recevoir des offres.</string>
-    <string name="nearby_busy">Les nouvelles offres sont suspendues pendant un travail.</string>
+    <string name="nearby_busy">Les nouvelles offres sont suspendues tant que le chargement n’est pas fait ou qu’il n’y a plus de place.</string>
     <string name="nearby_set_place">Indiquez votre position dans l'onglet Réglages pour recevoir des travaux autour.</string>
     <string name="nearby_none">Aucun travail disponible près de %1$s pour le moment.</string>
     <string name="job_title">Travail</string>
@@ -215,7 +215,6 @@
     <string name="head_to_dropoff">Partir vers la destination</string>
     <string name="confirm_delivery">Confirmer la livraison</string>
     <string name="mark_as">Marquer : %1$s</string>
-    <string name="accept_job">Accepter le travail</string>
     <string name="decline">Refuser</string>
     <string name="proof_title">Où vous avez laissé le véhicule</string>
     <string name="delivery">Livraison</string>
@@ -225,7 +224,7 @@
     <string name="choose_another">En choisir une autre</string>
     <string name="cancel_request">Annuler la demande</string>
     <string name="cancel_title">Annuler cette demande?</string>
-    <string name="cancel_body">Le camion qui l'a acceptée verra qu'elle est annulée.</string>
+    <string name="cancel_body">La remorqueuse choisie la verra comme annulée.</string>
     <string name="cancel_confirm">Oui, annuler</string>
     <string name="keep_it">La garder</string>
     <string name="rate_tow">Évaluez votre remorquage</string>
@@ -280,7 +279,7 @@
     <string name="role_company">Entreprise de remorquage</string>
     <string name="role_customer">J'ai besoin de remorquage</string>
     <string name="customer">Client</string>
-    <string name="phone_shared_company">Votre numéro n'est partagé avec un client que lorsque vous acceptez son travail.</string>
+    <string name="phone_shared_company">Votre numéro n’est communiqué à un client qu’une fois votre devis accepté.</string>
     <string name="phone_shared_customer">Votre numéro n'est partagé qu'avec le camion qui accepte, une fois le véhicule chargé et la demande impossible à annuler.</string>
     <string name="name">Nom</string>
     <string name="company_phone">Téléphone de l'entreprise</string>
@@ -361,9 +360,9 @@
     <string name="rating_summary_spoken">Noté %1$d,%2$d sur 5 par %3$d</string>
     <string name="no_ratings">Aucune évaluation</string>
     <string name="booking_requests">Demandes de réservation</string>
-    <string name="waiting_for_driver">En attente de l’acceptation du conducteur. Aucune autre remorqueuse ne peut la prendre.</string>
+    <string name="waiting_for_driver">Seul le conducteur réservé peut envoyer un devis.</string>
     <string name="job_declined">Refusée</string>
-    <string name="booking_declined">Le conducteur réservé n’a pas accepté. Envoyez la demande à toute remorqueuse à proximité, ou annulez.</string>
+    <string name="booking_declined">Le conducteur réservé a refusé. Envoyez-la à toute remorqueuse à proximité ou annulez.</string>
     <string name="build_label">Version : %1$s</string>
     <string name="network_inspector">Inspecteur réseau</string>
     <string name="job_radius">Rayon des travaux</string>
@@ -387,4 +386,25 @@
     <string name="offline">Aucune connexion Internet</string>
     <string name="offline_help">Vérifiez votre connexion et réessayez.</string>
     <string name="try_again">Réessayer</string>
+    <string name="your_quote">Votre devis</string>
+    <string name="quote_sent">Envoyé à %1$d $. Le client n’a pas encore choisi.</string>
+    <string name="quote_price">Prix en $ CA</string>
+    <string name="quote_note">Message au client (facultatif)</string>
+    <string name="send_quote">Envoyer le devis</string>
+    <string name="update_quote">Modifier le devis</string>
+    <string name="withdraw_quote">Retirer le devis</string>
+    <string name="quotes_title">Devis</string>
+    <string name="no_quotes">Aucun devis pour l’instant. Vous serez avisé dès qu’il y en aura un.</string>
+    <string name="price_cad">%1$d $</string>
+    <string name="accept_quote">Accepter le devis</string>
+    <string name="accept_quote_title">Accepter ce devis?</string>
+    <string name="accept_quote_body">%1$s remorquera pour %2$d $.</string>
+    <string name="agreed_price">Prix convenu : %1$d $</string>
+    <string name="error_price">Entrez un prix entre 1 $ et 100 000 $.</string>
+    <string name="open_on_way">Sur votre route</string>
+    <string name="on_way_none">Aucune demande sur votre route pour l’instant.</string>
+    <string name="stops_before">Votre conducteur fait d’abord d’autres arrêts. Arrêts avant le vôtre : %1$d.</string>
+    <string name="your_stops">Vos arrêts, le plus près d’abord</string>
+    <string name="stop_pickup">%1$d · Ramassage</string>
+    <string name="stop_dropoff">%1$d · Livraison</string>
 </resources>

@@ -39,7 +39,12 @@ data class DriveState(
     val busy: Boolean = false,
     val error: AppError? = null,
 ) {
-    val availability: Availability get() = provider?.availability(userId, jobs) ?: Availability.AVAILABLE
+    /** A truck with any job isn't listed, even one with room to quote for more on its way. */
+    val availability: Availability
+        get() {
+            val found = provider?.availability(userId, jobs) ?: Availability.AVAILABLE
+            return if (found == Availability.AVAILABLE && jobs.any { it.keepsBusy(userId) }) Availability.ON_JOB else found
+        }
 }
 
 sealed interface DriveIntent {

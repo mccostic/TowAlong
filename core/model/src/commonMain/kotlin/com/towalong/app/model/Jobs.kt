@@ -28,6 +28,15 @@ data class Trip(
     }
 }
 
+/** What one truck would tow a job for. The customer picks among them. */
+data class Quote(val providerId: String, val company: String, val priceCad: Int, val note: String, val createdAt: Instant) {
+    companion object {
+        /** firebase/firestore.rules has the same limits. */
+        val PRICE_CAD = 1..100_000
+        const val MAX_NOTE = 500
+    }
+}
+
 /** "I'm here, heading there." The truck is taken to be leaving now. */
 data class TripDraft(val origin: Place, val destination: Place, val priceCad: Int?)
 
@@ -131,6 +140,10 @@ data class Job(
     val photos: List<List<String>> = emptyList(),
     /** The driver's picture of the vehicle where they left it; there once it is delivered. */
     val deliveryPhoto: String? = null,
+    /** What the customer agreed to pay, from the quote they took. */
+    val priceCad: Int? = null,
+    /** How many stops the truck makes for others before its next one for this job. Set by a function. */
+    val stopsBefore: Int = 0,
 ) {
     /**
      * Until when a truck may take it: a while past the time asked for, or a day after asking for one as soon as
@@ -144,6 +157,11 @@ data class Job(
 
     /** Whether [provider] has taken this job and it is neither delivered nor cancelled. */
     fun keepsBusy(provider: String): Boolean = providerId == provider && !status.isUnclaimed && !status.isFinished
+
+    /** Whether the vehicles are on the truck and it is still driving them. */
+    val isAboard: Boolean get() = status == JobStatus.LOADED || status == JobStatus.IN_TRANSIT
+
+    fun isCarriedBy(provider: String): Boolean = providerId == provider && isAboard
 
     /** Whether the customer can give up on the one truck booked and offer this to all of them. */
     val canGoToAnyTruck: Boolean get() = status == JobStatus.DECLINED || (status == JobStatus.OPEN && offeredTo != null)

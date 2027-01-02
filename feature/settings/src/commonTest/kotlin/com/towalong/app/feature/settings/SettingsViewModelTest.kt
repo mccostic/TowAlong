@@ -58,7 +58,7 @@ class SettingsViewModelTest {
         viewModel.onIntent(SettingsIntent.TruckChanged(Truck(TruckType.WHEEL_LIFT, 5000)))
         assertTrue(viewModel.state.value.canSave)
 
-        backend.accept("demo-job")
+        backend.quote("demo-job", 150, "")
 
         assertTrue(viewModel.state.value.onJob)
         assertEquals(truck, viewModel.state.value.truck)
