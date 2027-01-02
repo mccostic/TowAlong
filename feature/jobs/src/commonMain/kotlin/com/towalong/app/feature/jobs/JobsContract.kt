@@ -30,6 +30,8 @@ data class JobsState(
     val carrying: Boolean = false,
     /** Where the truck is, as far as a job it is out on has been told. */
     val truckAt: LatLng? = null,
+    /** The stops as a map rather than a list. */
+    val stopsOnMap: Boolean = true,
 ) {
     /** Where to go and in what order, once there is more than one job in hand. */
     val stops: List<Stop>
@@ -43,6 +45,7 @@ sealed interface JobsMutation {
     data class Shown(val onMap: Boolean) : JobsMutation
     data class Loaded(val jobs: List<Job>) : JobsMutation
     data class TruckMoved(val at: LatLng?) : JobsMutation
+    data class StopsShown(val onMap: Boolean) : JobsMutation
     data class NearbyLoaded(val jobs: List<Job>) : JobsMutation
     data class Located(
         val at: Place?,

@@ -14,6 +14,8 @@ data class AccountState(
     val company: ProviderDetails? = null,
     /** What the company's customers have made of it. Null until known. */
     val rating: Rating? = null,
+    /** A company's stops as a map rather than a list. */
+    val stopsOnMap: Boolean = true,
     /** Until the saved details arrive. */
     val loading: Boolean = true,
     val busy: Boolean = false,
@@ -29,12 +31,14 @@ sealed interface AccountIntent {
     data class PhoneChanged(val value: String) : AccountIntent
     data class RoleChanged(val value: Role) : AccountIntent
     data object Save : AccountIntent
+    data class ShowStopsOnMap(val onMap: Boolean) : AccountIntent
     data object SignOut : AccountIntent
 }
 
 sealed interface AccountMutation {
     data object NothingToLoad : AccountMutation
     data class Rated(val rating: Rating) : AccountMutation
+    data class StopsViewPicked(val onMap: Boolean) : AccountMutation
     data class Loaded(val name: String, val phone: String, val role: Role?, val company: ProviderDetails? = null) : AccountMutation
     data class RolePicked(val value: Role) : AccountMutation
     data class Name(val value: String) : AccountMutation

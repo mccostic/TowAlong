@@ -31,6 +31,9 @@ interface MapViewHandle {
     /** The tow truck being followed; none without [at]. */
     fun drawTruck(at: LatLng?, heading: Float)
     fun drawCars(pins: List<MapPin>, browsing: Boolean)
+
+    /** Numbered pins in the order given; pressing one reports its place in the list, from 0. */
+    fun drawStops(stops: List<LatLng>)
 }
 
 interface MapViewProvider {
@@ -127,6 +130,7 @@ private fun SwiftMap(
                 drawn[0] = route
                 map.draw(route.pickup, route.dropoff, route.line)
                 map.drawCars(route.pins, route.browsing)
+                map.drawStops(route.stops)
                 map.drawTruck(route.truck, route.truckHeading)
             }
             if (zoomed[0] != camera.zoomSteps) {

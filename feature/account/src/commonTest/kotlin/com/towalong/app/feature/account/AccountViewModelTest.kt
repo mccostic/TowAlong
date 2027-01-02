@@ -1,5 +1,6 @@
 package com.towalong.app.feature.account
 
+import com.towalong.app.data.ViewSettings
 import com.towalong.app.data.demo.DemoBackend
 import com.towalong.app.model.DocumentFile
 import com.towalong.app.model.DocumentKind
@@ -30,7 +31,7 @@ class AccountViewModelTest {
     fun aCompanysDetailsAppearOnceItRegisters() = runTest {
         val backend = DemoBackend()
         backend.saveContact("Bo", "5065550124", Role.TOWING_COMPANY)
-        val viewModel = AccountViewModel(backend, backend, backend)
+        val viewModel = AccountViewModel(backend, backend, backend, ViewSettings())
         assertNull(viewModel.state.value.company)
 
         val papers = DocumentKind.entries.associateWith { DocumentFile("a.pdf", byteArrayOf(1)) }

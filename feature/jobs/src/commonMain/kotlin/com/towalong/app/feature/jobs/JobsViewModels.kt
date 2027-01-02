@@ -24,11 +24,12 @@ import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: ViewSettings) :
-    MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap.value)) {
+    MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap.value, stopsOnMap = views.stopsOnMap.value)) {
 
     init {
         // Chosen on the Settings tab.
         launch { views.jobsOnMap.collect { mutate(JobsMutation.Shown(it)) } }
+        launch { views.stopsOnMap.collect { mutate(JobsMutation.StopsShown(it)) } }
         launch {
             jobs.observeMyJobs().collect { mutate(it.fold(JobsMutation::Loaded, JobsMutation::Failed)) }
         }
@@ -73,6 +74,8 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
         is JobsMutation.Loaded -> state.copy(jobs = mutation.jobs, error = null)
 
         is JobsMutation.TruckMoved -> state.copy(truckAt = mutation.at)
+
+        is JobsMutation.StopsShown -> state.copy(stopsOnMap = mutation.onMap)
 
         is JobsMutation.NearbyLoaded -> state.copy(nearby = mutation.jobs)
 

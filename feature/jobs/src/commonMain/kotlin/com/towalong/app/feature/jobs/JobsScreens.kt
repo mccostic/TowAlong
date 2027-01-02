@@ -55,9 +55,12 @@ import com.towalong.app.designsystem.theme.TowAlong
 import com.towalong.app.maps.LiveTruckMap
 import com.towalong.app.maps.RouteDistance
 import com.towalong.app.maps.RoutePreview
+import com.towalong.app.maps.StopsMap
+import com.towalong.app.maps.isTrucksMapShown
 import com.towalong.app.model.Availability
 import com.towalong.app.model.Job
 import com.towalong.app.model.JobStatus
+import com.towalong.app.model.LatLng
 import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 import com.towalong.app.model.Stop
@@ -108,7 +111,7 @@ private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String
         // With several to get through, they show as stops in the order to make them.
         val stops = state.stops
         val others = current - state.bookings.toSet() - stops.map { it.job }.toSet()
-        Stops(stops, onOpenJob)
+        Stops(stops, state.truckAt, state.stopsOnMap && isTrucksMapShown(), onOpenJob)
         // A company has what it could take to look at, so with no jobs of its own nothing is said about them.
         if (offered && others.isNotEmpty()) {
             TowAlongDivider()
@@ -126,14 +129,24 @@ private fun CurrentJobs(isCompany: Boolean, state: JobsState, onOpenJob: (String
 }
 
 @Composable
-private fun Stops(stops: List<Stop>, onOpenJob: (String) -> Unit) {
+private fun Stops(stops: List<Stop>, truckAt: LatLng?, onMap: Boolean, onOpenJob: (String) -> Unit) {
     if (stops.isEmpty()) return
     TowAlongDivider()
     TowAlongText(stringResource(Res.string.your_stops), role = TextRole.Subtitle)
-    stops.forEachIndexed { index, stop ->
-        val badge = stringResource(if (stop.isPickup) Res.string.stop_pickup else Res.string.stop_dropoff, index + 1)
-        JobCard(stop.job, detail = stop.place.name, badge = badge) { onOpenJob(stop.job.id) }
+    if (!onMap) {
+        stops.forEachIndexed { index, stop -> StopCard(stop, index, onOpenJob) }
+        return
     }
+    // The next stop's card, until another is pressed on the map.
+    var picked by remember(stops) { mutableStateOf(0) }
+    StopsMap(stops.map { it.place.location }, truckAt) { picked = it }
+    stops.getOrNull(picked)?.let { StopCard(it, picked, onOpenJob) }
+}
+
+@Composable
+private fun StopCard(stop: Stop, index: Int, onOpenJob: (String) -> Unit) {
+    val badge = stringResource(if (stop.isPickup) Res.string.stop_pickup else Res.string.stop_dropoff, index + 1)
+    JobCard(stop.job, detail = stop.place.name, badge = badge) { onOpenJob(stop.job.id) }
 }
 
 /** The bookings waiting for this company's answer, for a screen other than [JobsScreen] to show. */

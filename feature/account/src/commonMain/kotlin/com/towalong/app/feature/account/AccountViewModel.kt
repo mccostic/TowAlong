@@ -3,14 +3,20 @@ package com.towalong.app.feature.account
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
+import com.towalong.app.data.ViewSettings
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.fold
 import com.towalong.app.mvi.MviViewModel
 
-class AccountViewModel(private val auth: AuthRepository, private val profiles: ProfileRepository, private val jobs: JobRepository) :
-    MviViewModel<AccountIntent, AccountMutation, AccountState, Nothing>(AccountState()) {
+class AccountViewModel(
+    private val auth: AuthRepository,
+    private val profiles: ProfileRepository,
+    private val jobs: JobRepository,
+    private val views: ViewSettings,
+) : MviViewModel<AccountIntent, AccountMutation, AccountState, Nothing>(AccountState(stopsOnMap = views.stopsOnMap.value)) {
 
     init {
+        launch { views.stopsOnMap.collect { mutate(AccountMutation.StopsViewPicked(it)) } }
         // Kept up to date: a company's approval arrives while this screen is open.
         launch {
             profiles.observeProfile().collect { outcome ->
@@ -35,6 +41,7 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
             is AccountIntent.PhoneChanged -> mutate(AccountMutation.Phone(intent.value))
             is AccountIntent.RoleChanged -> mutate(AccountMutation.RolePicked(intent.value))
             AccountIntent.Save -> save()
+            is AccountIntent.ShowStopsOnMap -> views.showStopsOnMap(intent.onMap)
             AccountIntent.SignOut -> launchOnce("signOut") { auth.signOut() }
         }
     }
@@ -54,6 +61,8 @@ class AccountViewModel(private val auth: AuthRepository, private val profiles: P
         AccountMutation.NothingToLoad -> state.copy(loading = false)
 
         is AccountMutation.Rated -> state.copy(rating = mutation.rating)
+
+        is AccountMutation.StopsViewPicked -> state.copy(stopsOnMap = mutation.onMap)
 
         is AccountMutation.Loaded -> state.copy(
             loading = false,

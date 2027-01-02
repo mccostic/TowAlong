@@ -407,4 +407,5 @@
     <string name="your_stops">Your stops, nearest first</string>
     <string name="stop_pickup">%1$d · Pick up</string>
     <string name="stop_dropoff">%1$d · Drop off</string>
+    <string name="stops_view">Show your stops as</string>
 </resources>

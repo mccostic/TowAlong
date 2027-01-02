@@ -24,6 +24,7 @@ import com.towalong.app.designsystem.components.TowAlongLoading
 import com.towalong.app.designsystem.components.TowAlongRatingSummary
 import com.towalong.app.designsystem.components.TowAlongScaffold
 import com.towalong.app.designsystem.components.TowAlongScreen
+import com.towalong.app.designsystem.components.TowAlongSegmentedChoice
 import com.towalong.app.designsystem.components.TowAlongSegmentedControl
 import com.towalong.app.designsystem.components.TowAlongSkeletonButton
 import com.towalong.app.designsystem.components.TowAlongSkeletonField
@@ -141,6 +142,18 @@ internal fun AccountContent(
                 keyboardType = KeyboardType.Phone,
             )
             TowAlongDivider()
+            if (isSetUp && isCompany) {
+                TowAlongText(stringResource(Res.string.stops_view), role = TextRole.Subtitle)
+                val map = stringResource(Res.string.map)
+                val list = stringResource(Res.string.list_view)
+                TowAlongSegmentedChoice(
+                    listOf(true, false),
+                    state.stopsOnMap,
+                    { if (it) map else list },
+                    { onIntent(AccountIntent.ShowStopsOnMap(it)) },
+                )
+                TowAlongDivider()
+            }
             if (isSetUp) {
                 TowAlongListItem(
                     stringResource(Res.string.job_history),
