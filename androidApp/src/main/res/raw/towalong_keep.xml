@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The maps' settings and Google sign-in's client are looked up by name, which the resource
+     shrinker of a release build can't see: without this it drops them, and there is no map or Google sign-in. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/mapbox_access_token,@string/google_maps_api_key,@string/google_maps_services_key,@string/map_provider,@string/default_web_client_id,@drawable/ic_notification" />
