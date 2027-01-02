@@ -199,7 +199,7 @@
     <string name="finished">Finished</string>
     <string name="open_nearby">Open nearby</string>
     <string name="nearby_off">You're set to not available. Change that on the Settings tab to be offered jobs.</string>
-    <string name="nearby_busy">New jobs are paused until your load is on the truck, or while there's no room.</string>
+    <string name="nearby_busy">New jobs are paused while your truck has no room for another.</string>
     <string name="nearby_set_place">Set where you are on the Settings tab to be offered jobs around there.</string>
     <string name="nearby_none">No open jobs near %1$s yet.</string>
     <string name="job_title">Job</string>

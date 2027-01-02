@@ -59,7 +59,7 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
                     approved = provider?.status == ProviderStatus.APPROVED,
                     availability = provider?.availability(profile.value.userId, found) ?: Availability.AVAILABLE,
                     me = profile.value.userId,
-                    carrying = found.any { it.isCarriedBy(profile.value.userId) },
+                    carrying = found.any { it.keepsBusy(profile.value.userId) },
                 )
             }.filterNotNull().collect { mutate(it) }
         }

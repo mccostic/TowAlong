@@ -199,7 +199,7 @@
     <string name="finished">Terminés</string>
     <string name="open_nearby">Disponibles à proximité</string>
     <string name="nearby_off">Vous êtes non disponible. Changez-le dans l'onglet Réglages pour recevoir des offres.</string>
-    <string name="nearby_busy">Les nouvelles offres sont suspendues tant que le chargement n’est pas fait ou qu’il n’y a plus de place.</string>
+    <string name="nearby_busy">Les nouvelles offres sont suspendues tant que votre remorqueuse n’a pas de place pour un autre véhicule.</string>
     <string name="nearby_set_place">Indiquez votre position dans l'onglet Réglages pour recevoir des travaux autour.</string>
     <string name="nearby_none">Aucun travail disponible près de %1$s pour le moment.</string>
     <string name="job_title">Travail</string>

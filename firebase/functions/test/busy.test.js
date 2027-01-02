@@ -31,10 +31,10 @@ const taken = { status: 'ACCEPTED', providerId: 'bo', weightKg: 1500 }
 const loaded = { ...taken, status: 'LOADED' }
 const done = { ...taken, status: 'DELIVERED' }
 
-test('a company that takes a job is marked as on one, with no room yet', async () => {
+test('a company that takes a job is marked as on one, with the room it leaves', async () => {
   const { db, written } = fake([taken])
   await markBusyTruck(open, taken, db)
-  assert.deepEqual(written, [['companies/bo', { onJob: true, spareKg: 0 }]])
+  assert.deepEqual(written, [['companies/bo', { onJob: true, spareKg: 2000 }]])
 })
 
 test('once loaded, a flatbed has the room its load leaves', async () => {
@@ -60,7 +60,7 @@ test('each job is told how many stops come before its own', async () => {
   const { db, written } = fake([at('LOADED', -64, -67), at('ACCEPTED', -64.5, -65.5)])
   await markBusyTruck(open, taken, db)
   assert.deepEqual(written, [
-    ['companies/bo', { onJob: true, spareKg: 0 }],
+    ['companies/bo', { onJob: true, spareKg: 1500 }],
     ['jobs/0', { stopsBefore: 2 }],
   ])
 })
