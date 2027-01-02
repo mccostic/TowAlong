@@ -1,25 +1,19 @@
 package com.towalong.app.maps
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.towalong.app.data.Router
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import towalong.core.designsystem.generated.resources.*
-import towalong.core.designsystem.generated.resources.Res
 
 /** The truck and the [stops] it has ahead, numbered in order, with the road through them. [onStop] is told the one pressed. */
 @Composable
-fun StopsMap(stops: List<LatLng>, truck: LatLng?, onStop: (Int?) -> Unit) {
+fun StopsMap(stops: List<LatLng>, truck: LatLng?, onStop: (Int?) -> Unit, modifier: Modifier = Modifier) {
     if (!isMapAvailable() || stops.isEmpty()) return
     val router: Router = koinInject()
     // Asked for again only when the stops change, or the truck is first found; as it drives, what is behind it
@@ -35,7 +29,7 @@ fun StopsMap(stops: List<LatLng>, truck: LatLng?, onStop: (Int?) -> Unit) {
     val scene = remember(stops, road.isEmpty()) { sceneFor(listOfNotNull(truck) + stops, road) }
     ControlledMap(
         scene,
-        Modifier.fillMaxWidth().height(360.dp),
+        modifier,
         RouteDrawing(
             line = truck?.let { remaining(road, it) } ?: road,
             stops = stops,
@@ -44,7 +38,6 @@ fun StopsMap(stops: List<LatLng>, truck: LatLng?, onStop: (Int?) -> Unit) {
         ),
         // A press on the map rather than on a pin reports nothing, which puts the picked stop away.
         onPin = { id -> onStop(id.toIntOrNull()) },
-        fullScreenTitle = stringResource(Res.string.map),
     )
 }
 

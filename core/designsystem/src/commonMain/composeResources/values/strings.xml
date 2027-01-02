@@ -403,6 +403,9 @@
     <string name="on_way_none">No requests on your way right now.</string>
     <string name="stops_before">Your driver is making other stops first. Stops before yours: %1$d.</string>
     <string name="your_stops">Your stops, nearest first</string>
+    <string name="jobs_and_requests">Jobs and requests: %1$d</string>
+    <string name="back_to_map">Back to the map</string>
+    <string name="booking_requests_count">Booking requests: %1$d</string>
     <string name="stop_pickup">%1$d · Pick up</string>
     <string name="stop_dropoff">%1$d · Drop off</string>
     <string name="stops_view">Show your stops as</string>
