@@ -71,6 +71,15 @@ test('before setting off, stops are counted from where the company is', async ()
   assert.deepEqual(written.slice(1), [['jobs/0', { stopsBefore: 2 }]])
 })
 
+test('the order the phone gives is counted from, once it covers every stop', () => {
+  const jobs = [{ ...at('LOADED', -64, -67), id: 'a' }, { ...at('ACCEPTED', -64.5, -65.5), id: 'b' }]
+  const truck = { lat: 46, lng: -64 }
+  assert.deepEqual(stopsBefore(jobs, truck, ['a:dropoff', 'b:pickup', 'b:dropoff']), [0, 1])
+  // Short of a stop, or a drop-off before its pick-up, is not gone by.
+  assert.deepEqual(stopsBefore(jobs, truck, ['a:dropoff']), [2, 0])
+  assert.deepEqual(stopsBefore(jobs, truck, ['b:dropoff', 'b:pickup', 'a:dropoff']), [2, 0])
+})
+
 test('the one left is next again', async () => {
   const { db, written } = fake([{ ...at('LOADED', -64, -67), stopsBefore: 1 }])
   await markBusyTruck(loaded, done, db)

@@ -10,6 +10,7 @@ import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.Problem
+import com.towalong.app.model.distanceKmTo
 import com.towalong.app.network.AppLogger
 import com.towalong.app.network.safeApiCall
 import io.ktor.client.HttpClient
@@ -29,6 +30,10 @@ import towalong.core.designsystem.generated.resources.*
 
 private const val SEARCH = "https://api.mapbox.com/search/searchbox/v1"
 private const val DIRECTIONS = "https://api.mapbox.com/directions/v5/mapbox/driving"
+private const val MATRIX = "https://api.mapbox.com/directions-matrix/v1/mapbox/driving"
+
+/** As many places as one matrix request takes. */
+private const val MATRIX_PLACES = 25
 
 /** Mapbox Search Box and Directions over HTTP. [token] is the public `pk.` one. */
 @OptIn(ExperimentalUuidApi::class)
@@ -104,6 +109,27 @@ class Mapbox(private val http: HttpClient, private val logger: AppLogger, privat
         }
     }
 
+    override suspend fun distances(from: List<LatLng>, to: List<LatLng>): Outcome<List<List<Double>>> {
+        val places = (from + to).distinct()
+        if (places.size < 2 || places.size > MATRIX_PLACES) return super.distances(from, to)
+        val through = places.joinToString(";") { "${it.lng},${it.lat}" }
+        val found = fetch<Matrix, _>("$MATRIX/$through", {
+            parameter("sources", from.joinToString(";") { places.indexOf(it).toString() })
+            parameter("destinations", to.joinToString(";") { places.indexOf(it).toString() })
+            parameter("annotations", "distance")
+        }) { it.distances }
+        return when (found) {
+            is Outcome.Failure -> found
+
+            // No road between two of them leaves a gap, measured straight instead.
+            is Outcome.Success -> Outcome.Success(
+                from.mapIndexed { i, a ->
+                    to.mapIndexed { j, b -> found.value.getOrNull(i)?.getOrNull(j)?.let { it / 1000 } ?: a.distanceKmTo(b) }
+                },
+            )
+        }
+    }
+
     private suspend fun <T> directions(url: String, from: Place, to: Place, overview: String, read: (Road) -> T): Outcome<T> {
         val ends = listOf(from, to).joinToString(";") { "${it.location.lng},${it.location.lat}" }
         val found = fetch<Directions, _>("$url/$ends", {
@@ -169,6 +195,12 @@ private data class Context(val place: Named? = null, val locality: Named? = null
 
 @Serializable
 private data class Named(val name: String? = null)
+
+@Serializable
+private data class Matrix(
+    /** Metres. */
+    val distances: List<List<Double?>> = emptyList(),
+)
 
 @Serializable
 private data class Directions(val routes: List<Road> = emptyList())

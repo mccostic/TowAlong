@@ -136,6 +136,12 @@ interface JobRepository {
     /** Reports where the truck is, to the customer of the job it is out on. */
     suspend fun shareTruck(jobId: String, at: LatLng): Outcome<Unit>
 
+    /**
+     * Says in what order this truck means to make its stops, as `Stop.key`s, so that each customer can be told
+     * how many come before theirs.
+     */
+    suspend fun publishStops(order: List<String>): Outcome<Unit>
+
     /** Marks a loaded vehicle delivered, with a picture of it where it was left. */
     suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit>
 

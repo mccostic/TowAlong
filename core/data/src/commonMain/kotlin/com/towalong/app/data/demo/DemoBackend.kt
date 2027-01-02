@@ -337,6 +337,9 @@ class DemoBackend(private val clock: Clock = Clock.System, seed: Boolean = true,
 
     override fun observeTruck(jobId: String): Flow<LatLng?> = trucks.map { it[jobId] }.distinctUntilChanged()
 
+    // Telling customers of it is a function's work.
+    override suspend fun publishStops(order: List<String>): Outcome<Unit> = Outcome.Success(Unit)
+
     override suspend fun shareTruck(jobId: String, at: LatLng): Outcome<Unit> {
         trucks.update { it + (jobId to at) }
         return Outcome.Success(Unit)

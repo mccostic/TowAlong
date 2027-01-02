@@ -249,6 +249,9 @@ internal class FirebaseJobRepository(
     override suspend fun shareTruck(jobId: String, at: LatLng): Outcome<Unit> =
         telemetry.attempt { documents.set(truck(jobId), mapOf("lat" to at.lat, "lng" to at.lng)) }
 
+    override suspend fun publishStops(order: List<String>): Outcome<Unit> =
+        telemetry.attempt { documents.set("routes/${userId()}", mapOf("order" to order)) }
+
     override suspend fun deliver(jobId: String, photo: DocumentFile): Outcome<Unit> {
         photo.photoProblem?.let { return Outcome.Failure(AppError.Invalid(it)) }
         val outcome = telemetry.attempt(UPLOADING) {

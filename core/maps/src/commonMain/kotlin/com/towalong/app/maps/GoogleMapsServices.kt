@@ -10,6 +10,7 @@ import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import com.towalong.app.model.Place
 import com.towalong.app.model.Problem
+import com.towalong.app.model.distanceKmTo
 import com.towalong.app.network.AppLogger
 import com.towalong.app.network.safeApiCall
 import io.ktor.client.HttpClient
@@ -33,6 +34,7 @@ import towalong.core.designsystem.generated.resources.*
 private const val PLACES = "https://places.googleapis.com/v1"
 private const val GEOCODE = "https://maps.googleapis.com/maps/api/geocode/json"
 private const val ROUTES = "https://routes.googleapis.com/directions/v2:computeRoutes"
+private const val MATRIX = "https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix"
 private const val KEY = "X-Goog-Api-Key"
 private const val FIELDS = "X-Goog-FieldMask"
 
@@ -136,6 +138,30 @@ class GoogleMapsServices(private val http: HttpClient, private val logger: AppLo
 
             is Outcome.Success -> found.value.routes.firstOrNull()?.let { Outcome.Success(seconds(it.duration)) }
                 ?: Outcome.Failure(AppError.Invalid(Problem.NO_ROUTE))
+        }
+    }
+
+    override suspend fun distances(from: List<LatLng>, to: List<LatLng>): Outcome<List<List<Double>>> {
+        val found = safeApiCall("Maps", logger) {
+            http.post(MATRIX) {
+                header(KEY, key)
+                header(FIELDS, "originIndex,destinationIndex,distanceMeters")
+                contentType(ContentType.Application.Json)
+                setBody(MatrixRequest(from.map { MatrixEnd(Waypoint.at(it)) }, to.map { MatrixEnd(Waypoint.at(it)) }, "DRIVE"))
+            }.body<List<Element>>()
+        }
+        return when (found) {
+            is Outcome.Failure -> found
+
+            // One with no road to it is measured straight instead, as is one from a place to itself.
+            is Outcome.Success -> Outcome.Success(
+                from.mapIndexed { i, a ->
+                    to.mapIndexed { j, b ->
+                        found.value.firstOrNull { it.originIndex == i && it.destinationIndex == j }?.distanceMeters
+                            ?.let { it / 1000 } ?: a.distanceKmTo(b)
+                    }
+                },
+            )
         }
     }
 
@@ -288,3 +314,12 @@ private data class Shape(val geoJsonLinestring: LineCoordinates)
 
 @Serializable
 private data class LineCoordinates(val coordinates: List<List<Double>>)
+
+@Serializable
+private data class MatrixEnd(val waypoint: Waypoint)
+
+@Serializable
+private data class MatrixRequest(val origins: List<MatrixEnd>, val destinations: List<MatrixEnd>, val travelMode: String)
+
+@Serializable
+private data class Element(val originIndex: Int = 0, val destinationIndex: Int = 0, val distanceMeters: Double? = null)

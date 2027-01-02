@@ -38,7 +38,12 @@ class TruckSharerTest {
 
         val phone = MutableSharedFlow<LatLng>()
         var following = false
-        val sharer = TruckSharer(demo, demo, { phone.onStart { following = true }.onCompletion { following = false } }, backgroundScope)
+        val sharer = TruckSharer(demo, demo, RoutePlanner(TownPlaces, demo), {
+            phone.onStart { following = true }.onCompletion {
+                following =
+                    false
+            }
+        }, backgroundScope)
         sharer.start(TrackingNotice("", "", ""))
         runCurrent()
         assertEquals(false, following)

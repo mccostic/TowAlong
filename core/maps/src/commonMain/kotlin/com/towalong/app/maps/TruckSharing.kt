@@ -12,17 +12,21 @@ import androidx.compose.runtime.setValue
 import com.towalong.app.data.AuthRepository
 import com.towalong.app.data.JobRepository
 import com.towalong.app.data.Session
+import com.towalong.app.model.Job as Tow
 import com.towalong.app.model.LatLng
 import com.towalong.app.model.Outcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -53,6 +57,7 @@ internal fun JobRepository.trackedJobs(): Flow<List<String>> = observeMyJobs()
 internal class TruckSharer(
     private val auth: AuthRepository,
     private val jobs: JobRepository,
+    private val planner: RoutePlanner,
     private val follow: (TrackingNotice) -> Flow<LatLng>,
     private val scope: CoroutineScope,
 ) {
@@ -68,7 +73,12 @@ internal class TruckSharer(
         }
     }
 
-    private suspend fun share(tracked: List<String>, notice: TrackingNotice) {
+    private suspend fun share(tracked: List<String>, notice: TrackingNotice) = coroutineScope {
+        val me = auth.session.filterIsInstance<Session.SignedIn>().first().userId
+        var mine = emptyList<Tow>()
+        val watching = launch {
+            jobs.observeMyJobs().collect { mine = (it as? Outcome.Success)?.value ?: mine }
+        }
         follow(notice)
             // Without the phone's location there is nothing to share; the job itself goes on.
             .catch { }
@@ -80,8 +90,11 @@ internal class TruckSharer(
                     var tries = 0
                     while (jobs.shareTruck(job, at) !is Outcome.Success && ++tries < TRIES) delay(EVERY_MS)
                 }
+                // With several to get to, their order is kept up as the truck moves, screen open or not.
+                if (mine.count { it.keepsBusy(me) } > 1) planner.plan(me, mine, at)
                 delay(EVERY_MS)
             }
+        watching.cancel()
     }
 }
 

@@ -10,6 +10,7 @@ import com.towalong.app.model.Place
 import com.towalong.app.model.Quote
 import com.towalong.app.model.Rating
 import com.towalong.app.model.Stop
+import com.towalong.app.model.inOrderOf
 import com.towalong.app.model.stops
 
 data class JobsState(
@@ -30,12 +31,16 @@ data class JobsState(
     val carrying: Boolean = false,
     /** Where the truck is, as far as a job it is out on has been told. */
     val truckAt: LatLng? = null,
+    /** The order of stops worked out by road, once it has been. */
+    val planned: List<String> = emptyList(),
     /** The stops as a map rather than a list. */
     val stopsOnMap: Boolean = true,
 ) {
     /** Where to go and in what order, once there is more than one job in hand. */
     val stops: List<Stop>
-        get() = jobs.orEmpty().takeIf { found -> found.count { it.keepsBusy(me) } > 1 }?.let { stops(me, it, truckAt) }.orEmpty()
+        get() = jobs.orEmpty().takeIf { found ->
+            found.count { it.keepsBusy(me) } > 1
+        }?.let { stops(me, it, truckAt).inOrderOf(planned) }.orEmpty()
 
     /** Customers waiting on this truck in particular: nobody else can take these until it declines. */
     val bookings: List<Job> get() = jobs.orEmpty().filter { it.status == JobStatus.OPEN && it.offeredTo == me }
@@ -45,6 +50,7 @@ sealed interface JobsMutation {
     data class Shown(val onMap: Boolean) : JobsMutation
     data class Loaded(val jobs: List<Job>) : JobsMutation
     data class TruckMoved(val at: LatLng?) : JobsMutation
+    data class Planned(val order: List<String>) : JobsMutation
     data class StopsShown(val onMap: Boolean) : JobsMutation
     data class NearbyLoaded(val jobs: List<Job>) : JobsMutation
     data class Located(

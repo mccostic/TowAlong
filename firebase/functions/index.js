@@ -4,7 +4,7 @@ import { getMessaging } from 'firebase-admin/messaging'
 import { setGlobalOptions } from 'firebase-functions/v2'
 import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
-import { markBusyTruck } from './busy.js'
+import { markBusyTruck, updateTruck } from './busy.js'
 import { removeExpiredListings } from './expire.js'
 import { removeListingOfBusyTruck } from './listing.js'
 import { notifyBookedTruck, notifyCustomer, notifyOfQuote } from './notify.js'
@@ -40,6 +40,11 @@ export const stopListingOfBusyTruck = onDocumentUpdated('jobs/{jobId}', (event) 
 // On any write, so that a job deleted in the console lifts the mark too.
 export const keepTruckOnJobMark = onDocumentWritten('jobs/{jobId}', (event) =>
   markBusyTruck(event.data.before.data(), event.data.after.data(), getFirestore()),
+)
+
+// The driver's phone has put the stops in a new order, so each customer's count of them may have changed.
+export const countStopsOnNewRoute = onDocumentWritten('routes/{providerId}', (event) =>
+  updateTruck(event.params.providerId, getFirestore()),
 )
 
 export const settleAcceptedQuote = onDocumentUpdated('jobs/{jobId}', (event) =>

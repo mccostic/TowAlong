@@ -40,6 +40,10 @@ interface Router {
      * straight from each to the next at an ordinary pace.
      */
     suspend fun drivingTime(stops: List<LatLng>): Outcome<Duration> = Outcome.Success((stops.lengthKm() / TOWING_KMH).hours)
+
+    /** How far it is by road, in km, from each of [from] (the rows) to each of [to]. Straight without roads to go by. */
+    suspend fun distances(from: List<LatLng>, to: List<LatLng>): Outcome<List<List<Double>>> =
+        Outcome.Success(from.map { a -> to.map { b -> a.distanceKmTo(b) } })
 }
 
 /** A way by road: [path] with every bend, and how long it takes. */

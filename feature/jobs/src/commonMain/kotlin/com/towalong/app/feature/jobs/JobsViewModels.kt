@@ -6,6 +6,7 @@ import com.towalong.app.data.JobRepository
 import com.towalong.app.data.ProfileRepository
 import com.towalong.app.data.Session
 import com.towalong.app.data.ViewSettings
+import com.towalong.app.maps.RoutePlanner
 import com.towalong.app.model.AppError
 import com.towalong.app.model.Availability
 import com.towalong.app.model.JobStatus
@@ -24,8 +25,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 
-class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: ViewSettings, location: DeviceLocation) :
-    MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap.value, stopsOnMap = views.stopsOnMap.value)) {
+class JobsViewModel(
+    jobs: JobRepository,
+    profiles: ProfileRepository,
+    views: ViewSettings,
+    location: DeviceLocation,
+    planner: RoutePlanner,
+) : MviViewModel<Nothing, JobsMutation, JobsState, Nothing>(JobsState(onMap = views.jobsOnMap.value, stopsOnMap = views.stopsOnMap.value)) {
 
     init {
         // Chosen on the Settings tab.
@@ -35,24 +41,26 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
             jobs.observeMyJobs().collect { mutate(it.fold(JobsMutation::Loaded, JobsMutation::Failed)) }
         }
         launch {
-            // With several jobs in hand the stops are ordered from where the truck is, which this phone is on,
-            // and ordered again as it moves.
+            // With several jobs in hand the stops are ordered by road from where the truck is, which this phone
+            // is on, and ordered again as it moves.
             combine(profiles.observeProfile(), jobs.observeMyJobs()) { profile, mine ->
-                val me = (profile as? Outcome.Success)?.value?.userId ?: return@combine false
-                (mine as? Outcome.Success)?.value.orEmpty().count { it.keepsBusy(me) } > 1
-            }.distinctUntilChanged().collectLatest { several ->
-                var from: LatLng? = null
-                while (several) {
-                    // Without the location, say if not allowed yet, the order starts from a pick-up instead.
-                    val at = (location.current() as? Outcome.Success)?.value
-                    // A reading wanders by a few metres, which is no reason to change the order.
-                    if (at != null && (from == null || at.distanceKmTo(from) >= MOVED_KM)) {
-                        from = at
-                        mutate(JobsMutation.TruckMoved(at))
+                val me = (profile as? Outcome.Success)?.value?.userId.orEmpty()
+                me to (mine as? Outcome.Success)?.value.orEmpty().filter { it.keepsBusy(me) }
+            }.distinctUntilChanged { a, b -> a.second.map { it.id to it.status } == b.second.map { it.id to it.status } }
+                .collectLatest { (me, inHand) ->
+                    var from: LatLng? = null
+                    while (inHand.size > 1) {
+                        // Without the location, say if not allowed yet, the order starts from a pick-up instead.
+                        val at = (location.current() as? Outcome.Success)?.value
+                        // A reading wanders by a few metres, which is no reason to draw it all again.
+                        if (at != null && (from == null || at.distanceKmTo(from) >= MOVED_KM)) {
+                            from = at
+                            mutate(JobsMutation.TruckMoved(at))
+                        }
+                        if (at != null) mutate(JobsMutation.Planned(planner.plan(me, inHand, at)))
+                        delay(LOCATE_EVERY)
                     }
-                    delay(LOCATE_EVERY)
                 }
-            }
         }
         launch {
             jobs.observeNearbyJobs().collect { outcome ->
@@ -87,6 +95,8 @@ class JobsViewModel(jobs: JobRepository, profiles: ProfileRepository, views: Vie
         is JobsMutation.Loaded -> state.copy(jobs = mutation.jobs, error = null)
 
         is JobsMutation.TruckMoved -> state.copy(truckAt = mutation.at)
+
+        is JobsMutation.Planned -> state.copy(planned = mutation.order)
 
         is JobsMutation.StopsShown -> state.copy(stopsOnMap = mutation.onMap)
 
