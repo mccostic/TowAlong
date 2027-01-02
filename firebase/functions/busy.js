@@ -2,13 +2,13 @@
 // themselves; and on each of its jobs how many stops the truck makes before theirs.
 
 // As Job.keepsBusy and Job.isAboard have them.
-const ON = ['ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
+export const ON = ['ACCEPTED', 'EN_ROUTE', 'AT_PICKUP', 'LOADED', 'IN_TRANSIT', 'ARRIVED']
 const AWAITING = ['ACCEPTED', 'EN_ROUTE', 'AT_PICKUP']
 
-const weight = (job) => [job, ...(job.moreVehicles ?? [])].reduce((sum, vehicle) => sum + (vehicle.weightKg ?? 0), 0)
+export const weight = (job) => [job, ...(job.moreVehicles ?? [])].reduce((sum, vehicle) => sum + (vehicle.weightKg ?? 0), 0)
 
 // As ProviderDetails.canTake has it: a flatbed has what its jobs leave, whether loaded yet or not.
-function spare(company, jobs) {
+export function spare(company, jobs) {
   if (company.truckType !== 'FLATBED') return 0
   return Math.max(0, company.maxWeightKg - jobs.reduce((sum, job) => sum + weight(job), 0))
 }

@@ -2,6 +2,12 @@ rootProject.name = "TowAlong"
 
 pluginManagement {
     includeBuild("build-logic")
+    // The code shrinker that comes with the Android plugin is older than our Kotlin and can't read its metadata,
+    // which it says over and over in a release build. Drop this once the plugin brings one new enough.
+    buildscript {
+        repositories { google() }
+        dependencies { classpath("com.android.tools:r8:9.6.3") }
+    }
     repositories {
         google {
             mavenContent {
